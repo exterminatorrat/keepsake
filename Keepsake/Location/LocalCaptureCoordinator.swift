@@ -158,11 +158,20 @@ final class LocalCaptureCoordinator {
         var retryAllowed = false
         var receipt: CaptureControlReceipt?
         var waiters: [CheckedContinuation<LocalCaptureStopResult, any Error>] = []
+        var disposalWaiters: [CheckedContinuation<LocalCaptureStopResult, any Error>] = []
 
         init(operationID: UUID, generation: UUID, controlBefore: CaptureControlSnapshot) {
             self.operationID = operationID
             self.generation = generation
             self.controlBefore = controlBefore
+        }
+
+        func addWaiter(_ waiter: CheckedContinuation<LocalCaptureStopResult, any Error>, disposing: Bool) {
+            if disposing {
+                disposalWaiters.append(waiter)
+            } else {
+                waiters.append(waiter)
+            }
         }
     }
 
@@ -439,13 +448,17 @@ final class LocalCaptureCoordinator {
     }
 
     func stopRecording() async throws -> LocalCaptureStopResult {
+        try await requestStop(disposing: false)
+    }
+
+    private func requestStop(disposing: Bool) async throws -> LocalCaptureStopResult {
         try await withCheckedThrowingContinuation { continuation in
             if let pendingStop {
                 guard pendingStop.status == .queued || pendingStop.status == .running else {
                     continuation.resume(throwing: LocalCaptureCoordinatorError.stopUnconfirmed(pendingStop.operationID))
                     return
                 }
-                pendingStop.waiters.append(continuation)
+                pendingStop.addWaiter(continuation, disposing: disposing)
                 return
             }
             guard uncertainty == nil else {
@@ -472,7 +485,7 @@ final class LocalCaptureCoordinator {
                 controlBefore: controlSnapshot
             )
             request.epoch = controlSnapshot.activeEpoch
-            request.waiters.append(continuation)
+            request.addWaiter(continuation, disposing: disposing)
             pendingStop = request
             state = .stopping(operationID: request.operationID, epoch: controlSnapshot.activeEpoch)
             queue.append(.stop(request))
@@ -483,10 +496,19 @@ final class LocalCaptureCoordinator {
     func dispose() async throws -> LocalCaptureStopResult {
         isDisposed = true
         do {
-            let result = try await stopRecording()
+            if let uncertainty {
+                throw LocalCaptureCoordinatorError.unresolvedOperation(uncertainty.operationID)
+            }
+            let result = try await requestStop(disposing: true)
             await worker?.value
             if let uncertainty {
                 throw LocalCaptureCoordinatorError.unresolvedOperation(uncertainty.operationID)
+            }
+            guard let controlSnapshot else {
+                throw LocalCaptureCoordinatorError.storageNotReady
+            }
+            guard controlSnapshot.activeEpoch == nil else {
+                throw CapturePersistenceError.recordingActive
             }
             return result
         } catch {
@@ -792,25 +814,24 @@ final class LocalCaptureCoordinator {
 
     private func processStop(_ request: StopRequest) async {
         guard let snapshot = controlSnapshot else {
-            request.status = .failed
-            request.retryAllowed = true
-            state = .stopUnconfirmed(operationID: request.operationID, epoch: request.epoch)
-            failStop(request, with: LocalCaptureCoordinatorError.stopUnconfirmed(request.operationID))
+            rejectUndispatchedStop(request, with: LocalCaptureCoordinatorError.storageNotReady)
             return
         }
         guard let epoch = snapshot.activeEpoch else {
             request.status = .running
-            await runtimeShutdown?.value
-            controlSnapshot = snapshot
-            pendingStop = nil
-            request.status = .completed
-            state = .stopped(controlRevision: snapshot.revision)
-            resume(&request.waiters, returning: .alreadyStopped(snapshot))
+            do {
+                let current = try await verifyControlAfterJoin(awaiting: runtimeShutdown)
+                guard current.activeEpoch == nil else {
+                    throw CapturePersistenceError.staleEpoch
+                }
+                completeStop(request, snapshot: current, result: .alreadyStopped(current))
+            } catch {
+                rejectUndispatchedStop(request, with: error)
+            }
             return
         }
         guard request.epoch == epoch else {
-            setUncertainty(.stop(request), reason: .controlChanged)
-            failStop(request, with: LocalCaptureCoordinatorError.unresolvedOperation(request.operationID))
+            rejectUndispatchedStop(request, with: CapturePersistenceError.staleEpoch)
             return
         }
 
@@ -831,24 +852,9 @@ final class LocalCaptureCoordinator {
                 throw LocalCaptureCoordinatorError.receiptMismatch(request.operationID)
             }
 
-            let current = try await persistence.readControl()
-            guard isValid(current), isCurrentStop(receipt, in: current) else {
-                if isValid(current) {
-                    controlSnapshot = current
-                }
-                throw LocalCaptureCoordinatorError.receiptMismatch(request.operationID)
-            }
-            guard runtimeGeneration == request.generation, pendingStop === request else {
-                throw LocalCaptureCoordinatorError.receiptMismatch(request.operationID)
-            }
-
-            controlSnapshot = current
-            await runtimeShutdown?.value
-            pendingStop = nil
-            request.status = .completed
-            state = .stopped(controlRevision: current.revision)
-            admissionOpen = false
-            resume(&request.waiters, returning: .stopped(receipt))
+            let shutdown = runtimeShutdown
+            let observed = try await persistence.readControl()
+            try await finishVerifiedStop(request, receipt: receipt, observed: observed, awaiting: shutdown)
         } catch {
             if returnedReceipt == nil, isDefinitelyNotCommitted(error) {
                 request.status = .failed
@@ -858,18 +864,14 @@ final class LocalCaptureCoordinator {
                 return
             }
 
-            request.status = .uncertain
-            setUncertainty(
-                .stop(request),
-                reason: uncertaintyReason(for: error, receiptWasReturned: returnedReceipt != nil)
-            )
-            failStop(request, with: LocalCaptureCoordinatorError.unresolvedOperation(request.operationID))
+            failUncertainStop(request, reason: uncertaintyReason(for: error, receiptWasReturned: returnedReceipt != nil))
         }
     }
 
     private func processStopRetry(_ request: StopRequest) async {
         do {
             let reopened = try await reopenVerifiedStore()
+            let shutdown = runtimeShutdown
             let snapshot = try await reopened.readControl()
             guard isValid(snapshot) else {
                 throw LocalCaptureCoordinatorError.invalidControlSnapshot
@@ -888,21 +890,19 @@ final class LocalCaptureCoordinator {
                     digest: CaptureCommandDigest.stop(epoch: epoch, expectedControlRevision: expectedRevision)
                ),
                isCurrentStop(receipt, in: snapshot) {
-                controlSnapshot = snapshot
-                await runtimeShutdown?.value
-                pendingStop = nil
-                request.status = .completed
-                state = .stopped(controlRevision: snapshot.revision)
-                resume(&request.waiters, returning: .stopped(receipt))
+                request.receipt = receipt
+                do {
+                    try await finishVerifiedStop(request, receipt: receipt, observed: snapshot, awaiting: shutdown)
+                } catch {
+                    failUncertainStop(request, reason: uncertaintyReason(for: error, receiptWasReturned: true))
+                }
                 return
             }
 
             guard snapshot.hasSameRecordingIntent(as: request.controlBefore),
                   snapshot.activeEpoch == request.epoch else {
                 controlSnapshot = snapshot
-                request.status = .uncertain
-                setUncertainty(.stop(request), reason: .controlChanged)
-                failStop(request, with: LocalCaptureCoordinatorError.unresolvedOperation(request.operationID))
+                failUncertainStop(request, reason: .controlChanged)
                 return
             }
 
@@ -918,17 +918,68 @@ final class LocalCaptureCoordinator {
         }
     }
 
+    private func verifyControlAfterJoin(
+        observed: CaptureControlSnapshot? = nil,
+        awaiting shutdown: Task<Void, Never>?
+    ) async throws -> CaptureControlSnapshot {
+        do {
+            let current: CaptureControlSnapshot
+            if shutdown == nil, let observed {
+                current = observed
+            } else {
+                await shutdown?.value
+                current = try await persistence.readControl()
+            }
+            guard isValid(current) else {
+                throw LocalCaptureCoordinatorError.invalidControlSnapshot
+            }
+            controlSnapshot = current
+            return current
+        } catch {
+            controlSnapshot = nil
+            throw error
+        }
+    }
+
+    private func finishVerifiedStop(
+        _ request: StopRequest,
+        receipt: CaptureControlReceipt,
+        observed: CaptureControlSnapshot,
+        awaiting shutdown: Task<Void, Never>?
+    ) async throws {
+        let current = try await verifyControlAfterJoin(observed: observed, awaiting: shutdown)
+        guard isCurrentStop(receipt, in: current),
+              runtimeGeneration == request.generation, pendingStop === request else {
+            throw LocalCaptureCoordinatorError.receiptMismatch(request.operationID)
+        }
+        completeStop(request, snapshot: current, result: .stopped(receipt))
+    }
+
+    private func completeStop(_ request: StopRequest, snapshot: CaptureControlSnapshot, result: LocalCaptureStopResult) {
+        pendingStop = nil
+        request.status = .completed
+        stateFromSnapshotWithoutRuntime(snapshot)
+        resume(&request.waiters, returning: result)
+        resume(&request.disposalWaiters, returning: result)
+    }
+
+    private func rejectUndispatchedStop(_ request: StopRequest, with error: any Error) {
+        pendingStop = nil
+        request.status = .failed
+        if let controlSnapshot {
+            stateFromSnapshotWithoutRuntime(controlSnapshot)
+        } else {
+            state = .unready
+        }
+        failStop(request, with: error)
+    }
+
     private func processClear(_ request: ClearRequest) async {
         if let precedingStop = request.precedingStop,
            precedingStop.status != .completed {
             failClear(request, with: LocalCaptureCoordinatorError.stopUnconfirmed(precedingStop.operationID))
             return
         }
-        if let pendingStop {
-            failClear(request, with: LocalCaptureCoordinatorError.stopUnconfirmed(pendingStop.operationID))
-            return
-        }
-
         let before: CaptureControlSnapshot
         do {
             before = try await persistence.readControl()
@@ -1159,15 +1210,21 @@ final class LocalCaptureCoordinator {
         }
 
         if let matched {
+            request.receipt = matched
+            let current: CaptureControlSnapshot
+            do {
+                current = try await verifyControlAfterJoin(awaiting: runtimeShutdown)
+            } catch {
+                return unresolved(request.operationID, kind: .stop, reason: .reopenUnavailable)
+            }
             guard runtimeGeneration == request.generation, pendingStop === request else {
                 return unresolved(request.operationID, kind: .stop, reason: .controlChanged)
             }
-            await runtimeShutdown?.value
+            guard current.revision > matched.controlRevision || isCurrentStop(matched, in: current) else {
+                return unresolved(request.operationID, kind: .stop, reason: .controlChanged)
+            }
             uncertainty = nil
-            pendingStop = nil
-            request.status = .completed
-            stateFromSnapshotWithoutRuntime(snapshot)
-            resume(&request.waiters, returning: .stopped(matched))
+            completeStop(request, snapshot: current, result: .stopped(matched))
             return .stopCommitted(matched)
         }
 
@@ -1270,11 +1327,13 @@ final class LocalCaptureCoordinator {
     }
 
     private func failStop(_ request: StopRequest, with error: any Error) {
-        let waiters = request.waiters
-        request.waiters = []
-        for waiter in waiters {
-            waiter.resume(throwing: error)
-        }
+        resume(&request.waiters, throwing: error)
+        resume(&request.disposalWaiters, throwing: error)
+    }
+
+    private func failUncertainStop(_ request: StopRequest, reason: LocalCaptureUncertaintyReason) {
+        setUncertainty(.stop(request), reason: reason)
+        failStop(request, with: LocalCaptureCoordinatorError.unresolvedOperation(request.operationID))
     }
 
     private func failClear(_ request: ClearRequest, with error: any Error) {
@@ -1294,6 +1353,9 @@ final class LocalCaptureCoordinator {
         state = .uncertain(operationID: operation.operationID, kind: operation.kind, reason: reason)
         if case .stop(let request) = operation {
             request.status = .uncertain
+        }
+        if let pendingStop {
+            resume(&pendingStop.disposalWaiters, throwing: LocalCaptureCoordinatorError.unresolvedOperation(operation.operationID))
         }
     }
 
