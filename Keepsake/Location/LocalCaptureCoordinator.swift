@@ -258,6 +258,7 @@ final class LocalCaptureCoordinator {
     private(set) var pendingSampleCount = 0
     private(set) var pendingEncodedPayloadBytes = 0
     var onStateChange: (@MainActor () -> Void)?
+    var onAwaitingRuntimeShutdown: (@MainActor () -> Void)?
 
     var isStorageReady: Bool {
         controlSnapshot != nil && uncertainty == nil
@@ -512,7 +513,7 @@ final class LocalCaptureCoordinator {
             }
             return result
         } catch {
-            await runtimeShutdown?.value
+            await joinRuntimeShutdown(runtimeShutdown)
             throw error
         }
     }
@@ -927,7 +928,7 @@ final class LocalCaptureCoordinator {
             if shutdown == nil, let observed {
                 current = observed
             } else {
-                await shutdown?.value
+                await joinRuntimeShutdown(shutdown)
                 current = try await persistence.readControl()
             }
             guard isValid(current) else {
@@ -939,6 +940,12 @@ final class LocalCaptureCoordinator {
             controlSnapshot = nil
             throw error
         }
+    }
+
+    private func joinRuntimeShutdown(_ shutdown: Task<Void, Never>?) async {
+        guard let shutdown else { return }
+        onAwaitingRuntimeShutdown?()
+        await shutdown.value
     }
 
     private func finishVerifiedStop(

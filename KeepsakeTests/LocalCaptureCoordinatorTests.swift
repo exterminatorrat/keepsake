@@ -11,6 +11,8 @@ struct LocalCaptureCoordinatorTests {
         let shutdown = RecorderQuiescenceGate()
         runtime.nextShutdownGate = shutdown
         let coordinator = try await activeCoordinator(store: store, runtime: runtime)
+        let awaitingJoin = RecorderQuiescenceGate()
+        coordinator.onAwaitingRuntimeShutdown = { awaitingJoin.open() }
         await store.gateNextStop()
         var returned = false
         let first = Task {
@@ -42,6 +44,7 @@ struct LocalCaptureCoordinatorTests {
         first.cancel()
         await store.releaseStop()
         await store.waitForStopCommit()
+        await awaitingJoin.wait()
         #expect(!returned)
         #expect(try await store.readControl().activeEpoch == nil)
         guard case .stopping = coordinator.state else {
@@ -153,16 +156,16 @@ struct LocalCaptureCoordinatorTests {
         let operationID = try #require(coordinatorOperationID(from: error))
         await shutdown.waitUntilWaiting()
         #expect(!coordinator.isRuntimeQuiescent)
-        let entered = RecorderQuiescenceGate()
+        let awaitingJoin = RecorderQuiescenceGate()
+        coordinator.onAwaitingRuntimeShutdown = { awaitingJoin.open() }
         var returned = false
         let disposal = Task {
-            entered.open()
             let error = await capturedError { try await coordinator.dispose() }
             #expect(coordinator.isRuntimeQuiescent)
             returned = true
             return error
         }
-        await entered.wait()
+        await awaitingJoin.wait()
         #expect(coordinator.isDisposed)
         #expect(!returned)
         #expect(!coordinator.isRuntimeQuiescent)
@@ -310,19 +313,25 @@ struct LocalCaptureCoordinatorTests {
         }
 
         let nextRead = await store.controlReadCallCount() + 1
+        let awaitingJoin = RecorderQuiescenceGate()
+        coordinator.onAwaitingRuntimeShutdown = { awaitingJoin.open() }
         var returned = false
         let completion = Task {
             switch path {
             case .stop, .readFailure:
                 let error = await capturedError { try await coordinator.stopRecording() }
+                #expect(coordinator.isRuntimeQuiescent)
                 let stopID = try #require(coordinatorOperationID(from: error))
                 #expect(await store.stopIDs() == [stopID])
             case .retry:
                 let error = await capturedError { try await coordinator.retryStop() }
+                #expect(coordinator.isRuntimeQuiescent)
                 let stopID = try #require(coordinatorOperationID(from: error))
                 #expect(await store.stopIDs() == [stopID, stopID])
             case .reconciliation:
-                guard case .stopCommitted(let receipt) = try await coordinator.reconcileUncertain() else {
+                let result = try await coordinator.reconcileUncertain()
+                #expect(coordinator.isRuntimeQuiescent)
+                guard case .stopCommitted(let receipt) = result else {
                     Issue.record("Reconciliation did not preserve the historical Stop receipt")
                     return
                 }
@@ -332,6 +341,8 @@ struct LocalCaptureCoordinatorTests {
         }
         await shutdown.waitUntilWaiting()
         await store.waitForControlReadCount(nextRead)
+        await awaitingJoin.wait()
+        #expect(await store.controlReadCallCount() == nextRead)
         #expect(!returned)
         #expect(!coordinator.isRuntimeQuiescent)
         let newerEpoch: CaptureEpoch?
