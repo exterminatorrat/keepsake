@@ -4,6 +4,420 @@ import Testing
 
 @MainActor
 struct LocalCaptureCoordinatorTests {
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    func stopAndDisposalWaitForJoinAndCoalesceRepeatStop(dispose: Bool) async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let shutdown = RecorderQuiescenceGate()
+        runtime.nextShutdownGate = shutdown
+        let coordinator = try await activeCoordinator(store: store, runtime: runtime)
+        let awaitingJoin = RecorderQuiescenceGate()
+        coordinator.onAwaitingRuntimeShutdown = { awaitingJoin.open() }
+        await store.gateNextStop()
+        var returned = false
+        let first = Task {
+            let result: LocalCaptureStopResult
+            if dispose {
+                result = try await coordinator.dispose()
+            } else {
+                result = try await coordinator.stopRecording()
+            }
+            #expect(coordinator.isRuntimeQuiescent)
+            returned = true
+            return result
+        }
+        await store.waitForStopCall()
+        await shutdown.waitUntilWaiting()
+        #expect(runtime.stopCallCount == 1)
+        #expect(!coordinator.isAcceptingSamples)
+        #expect(!coordinator.isRuntimeQuiescent)
+
+        let repeatedEntered = RecorderQuiescenceGate()
+        let repeated = Task {
+            repeatedEntered.open()
+            return try await coordinator.stopRecording()
+        }
+        await repeatedEntered.wait()
+        await expectError(dispose ? LocalCaptureCoordinatorError.disposed : .stopPending) {
+            try await coordinator.startRecording(recordingID: UUID())
+        }
+        first.cancel()
+        await store.releaseStop()
+        await store.waitForStopCommit()
+        await awaitingJoin.wait()
+        #expect(!returned)
+        #expect(try await store.readControl().activeEpoch == nil)
+        guard case .stopping = coordinator.state else {
+            Issue.record("Durable Stop released the pending fence before runtime join")
+            shutdown.open()
+            _ = try await first.value
+            _ = try await repeated.value
+            return
+        }
+
+        shutdown.open()
+        let result = try await first.value
+        #expect(try await repeated.value == result)
+        #expect(returned)
+        #expect(coordinator.isRuntimeQuiescent)
+        #expect(await store.stopCallCount() == 1)
+        if dispose {
+            await expectError(LocalCaptureCoordinatorError.disposed) {
+                try await coordinator.startRecording(recordingID: UUID())
+            }
+        } else {
+            _ = try await coordinator.startRecording(recordingID: UUID())
+            #expect(runtime.startedEpochs.count == 2)
+            _ = try await coordinator.stopRecording()
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    func interruptionJoinsOldRuntimeBeforeAnotherBegin(stopWhileWaiting: Bool) async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let shutdown = RecorderQuiescenceGate()
+        runtime.nextShutdownGate = shutdown
+        let coordinator = try await activeCoordinator(store: store, runtime: runtime)
+        guard case .active(let epoch, let generation, _) = coordinator.state else {
+            Issue.record("Expected an active runtime")
+            return
+        }
+        #expect(coordinator.runtimeInterrupted(epoch: epoch, generation: generation))
+        await shutdown.waitUntilWaiting()
+        let startEntered = RecorderQuiescenceGate()
+        let resume = Task {
+            startEntered.open()
+            return try await coordinator.startRecording(recordingID: epoch.recordingID)
+        }
+        await startEntered.wait()
+        #expect(await store.beginCallCount() == 1)
+        #expect(runtime.startedEpochs.count == 1)
+        #expect(!coordinator.isRuntimeQuiescent)
+        if stopWhileWaiting {
+            let stop = Task { try await coordinator.stopRecording() }
+            await store.waitForStopCommit()
+            shutdown.open()
+            await expectError(LocalCaptureCoordinatorError.supersededByStop) { try await resume.value }
+            _ = try await stop.value
+            #expect(await store.beginCallCount() == 1)
+            #expect(runtime.startedEpochs.count == 1)
+            return
+        }
+        shutdown.open()
+        let resumedEpoch = try await resume.value
+        #expect(resumedEpoch.revision > epoch.revision)
+        #expect(runtime.startedEpochs.count == 2)
+        #expect(!coordinator.runtimeInterrupted(epoch: epoch, generation: generation))
+        _ = try await coordinator.stopRecording()
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func disposalDuringBeginFencesTheLateCommitWithoutStartingRuntime() async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let coordinator = makeCoordinator(store: store, runtime: runtime)
+        _ = try await coordinator.refreshControl()
+        await store.gateNextBegin()
+        let begin = Task { try await coordinator.startRecording(recordingID: UUID()) }
+        await store.waitForBeginCall()
+        let stopping = RecorderQuiescenceGate()
+        coordinator.onStateChange = { [weak coordinator] in
+            if let coordinator, case .stopping = coordinator.state { stopping.open() }
+        }
+        let disposal = Task { try await coordinator.dispose() }
+        await stopping.wait()
+        #expect(runtime.startedEpochs.isEmpty)
+        #expect(await store.stopCallCount() == 0)
+        await expectError(LocalCaptureCoordinatorError.disposed) {
+            try await coordinator.startRecording(recordingID: UUID())
+        }
+        await store.releaseBegin()
+        await expectError(LocalCaptureCoordinatorError.supersededByStop) { try await begin.value }
+        guard case .stopped(let receipt) = try await disposal.value else {
+            Issue.record("Disposal did not durably Stop the late Begin")
+            return
+        }
+        #expect(receipt.epoch.revision == 1)
+        #expect(runtime.startedEpochs.isEmpty)
+        #expect(coordinator.isRuntimeQuiescent)
+        coordinator.onStateChange = nil
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func disposedRuntimeJoinDoesNotResolveUncertainStopOrChangeItsIdentity() async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let shutdown = RecorderQuiescenceGate()
+        runtime.nextShutdownGate = shutdown
+        let coordinator = try await activeCoordinator(store: store, runtime: runtime)
+        await store.setNextStopBehavior(.uncertainAfterCommit)
+        let error = await capturedError { try await coordinator.stopRecording() }
+        let operationID = try #require(coordinatorOperationID(from: error))
+        await shutdown.waitUntilWaiting()
+        #expect(!coordinator.isRuntimeQuiescent)
+        let awaitingJoin = RecorderQuiescenceGate()
+        coordinator.onAwaitingRuntimeShutdown = { awaitingJoin.open() }
+        var returned = false
+        let disposal = Task {
+            let error = await capturedError { try await coordinator.dispose() }
+            #expect(coordinator.isRuntimeQuiescent)
+            returned = true
+            return error
+        }
+        await awaitingJoin.wait()
+        #expect(coordinator.isDisposed)
+        #expect(!returned)
+        #expect(!coordinator.isRuntimeQuiescent)
+        shutdown.open()
+        #expect((await disposal.value) as? LocalCaptureCoordinatorError == .unresolvedOperation(operationID))
+        #expect(coordinator.isRuntimeQuiescent)
+        guard case .uncertain(let retainedID, .stop, _) = coordinator.state else {
+            Issue.record("Runtime shutdown incorrectly resolved durable uncertainty")
+            return
+        }
+        #expect(retainedID == operationID)
+        await expectError(LocalCaptureCoordinatorError.disposed) { try await coordinator.startRecording(recordingID: UUID()) }
+        guard case .stopCommitted(let receipt) = try await coordinator.reconcileUncertain() else {
+            Issue.record("Exact Stop could not reconcile after disposal")
+            return
+        }
+        #expect(receipt.operationID == operationID)
+        #expect(await store.stopIDs() == [operationID])
+        #expect(runtime.startedEpochs.count == 1)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func disposalAlsoWaitsForPreviouslyAdmittedHistoryMutation() async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let coordinator = makeCoordinator(store: store, runtime: runtime)
+        _ = try await coordinator.refreshControl()
+        let nextRead = await store.controlReadCallCount() + 1
+        await store.gateNextControlRead()
+        let refresh = Task { try await coordinator.refreshControl() }
+        await store.waitForControlReadCount(nextRead)
+        await store.gateNextClear()
+        let clearEntered = RecorderQuiescenceGate()
+        let clear = Task {
+            clearEntered.open()
+            return try await coordinator.clearHistory(expectedControlRevision: 0)
+        }
+        await clearEntered.wait()
+        let stopping = RecorderQuiescenceGate()
+        coordinator.onStateChange = { [weak coordinator] in
+            if let coordinator, case .stopping = coordinator.state { stopping.open() }
+        }
+        var returned = false
+        let disposal = Task {
+            let result = try await coordinator.dispose()
+            returned = true
+            return result
+        }
+        await stopping.wait()
+        await expectError(LocalCaptureCoordinatorError.disposed) { try await coordinator.clearHistory(expectedControlRevision: 0) }
+        #expect(await store.clearCallCount() == 0)
+        await store.releaseControlRead()
+        _ = try await refresh.value
+        await store.waitForClearCall()
+        #expect(!returned)
+        await store.releaseClear()
+        _ = try await clear.value
+        _ = try await disposal.value
+        #expect(returned)
+        #expect(coordinator.isRuntimeQuiescent)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    func disposalReportsUncertainBeginWithoutConsumingOrdinaryStop(alreadyUncertain: Bool) async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let coordinator = makeCoordinator(store: store, runtime: runtime)
+        _ = try await coordinator.refreshControl()
+        await store.gateNextBegin()
+        await store.failNextControlReadAfterMutation(.begin)
+        let begin = Task { try await coordinator.startRecording(recordingID: UUID()) }
+        await store.waitForBeginCall()
+
+        let stopping = RecorderQuiescenceGate()
+        coordinator.onStateChange = { [weak coordinator] in
+            if let coordinator, case .stopping = coordinator.state { stopping.open() }
+        }
+        var ordinaryStopReturned = false
+        let ordinaryStop = Task {
+            let result = try await coordinator.stopRecording()
+            ordinaryStopReturned = true
+            return result
+        }
+        await stopping.wait()
+        guard case .stopping(let stopID, _) = coordinator.state else {
+            Issue.record("Ordinary Stop did not retain a queued identity")
+            return
+        }
+        if alreadyUncertain {
+            await store.releaseBegin()
+            _ = await begin.result
+        }
+        let entered = RecorderQuiescenceGate()
+        let disposal = Task {
+            entered.open()
+            return await capturedError { try await coordinator.dispose() }
+        }
+        await entered.wait()
+        #expect(coordinator.isDisposed)
+        if !alreadyUncertain {
+            await store.releaseBegin()
+        }
+        let beginError = await capturedError { try await begin.value }
+        let beginID = try #require(coordinatorOperationID(from: beginError))
+        #expect((await disposal.value) as? LocalCaptureCoordinatorError == .unresolvedOperation(beginID))
+        #expect(!ordinaryStopReturned)
+        #expect(await store.stopCallCount() == 0)
+        #expect(runtime.startedEpochs.isEmpty)
+
+        guard case .beginCommitted(let beginReceipt) = try await coordinator.reconcileUncertain(),
+              case .stopped(let stopReceipt) = try await ordinaryStop.value else {
+            Issue.record("Exact queued Stop did not resume after Begin reconciliation")
+            return
+        }
+        #expect(beginReceipt.operationID == beginID)
+        #expect(stopReceipt.operationID == stopID)
+        #expect(stopReceipt.epoch == beginReceipt.epoch)
+        #expect(await store.stopIDs() == [stopID])
+    }
+
+    enum StopJoinPath: CaseIterable, Equatable, Sendable {
+        case stop
+        case retry
+        case reconciliation
+        case readFailure
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: StopJoinPath.allCases)
+    func stopCompletionUsesPostJoinControlWithoutLosingExactReceipt(path: StopJoinPath) async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let shutdown = RecorderQuiescenceGate()
+        runtime.nextShutdownGate = shutdown
+        let coordinator = try await activeCoordinator(store: store, runtime: runtime)
+        let epoch = try #require(coordinator.controlSnapshot?.activeEpoch)
+        if path == .retry {
+            await store.setNextStopBehavior(.notCommitted)
+            let error = await capturedError { try await coordinator.stopRecording() }
+            let stopID = try #require(coordinatorStopOperationID(from: error))
+            _ = try await store.stopRecording(epoch: epoch, expectedControlRevision: epoch.revision, operationID: stopID)
+        } else if path == .reconciliation {
+            await store.setNextStopBehavior(.uncertainAfterCommit)
+            let error = await capturedError { try await coordinator.stopRecording() }
+            #expect(coordinatorOperationID(from: error) != nil)
+        }
+
+        let nextRead = await store.controlReadCallCount() + 1
+        let awaitingJoin = RecorderQuiescenceGate()
+        coordinator.onAwaitingRuntimeShutdown = { awaitingJoin.open() }
+        var returned = false
+        let completion = Task {
+            switch path {
+            case .stop, .readFailure:
+                let error = await capturedError { try await coordinator.stopRecording() }
+                #expect(coordinator.isRuntimeQuiescent)
+                let stopID = try #require(coordinatorOperationID(from: error))
+                #expect(await store.stopIDs() == [stopID])
+            case .retry:
+                let error = await capturedError { try await coordinator.retryStop() }
+                #expect(coordinator.isRuntimeQuiescent)
+                let stopID = try #require(coordinatorOperationID(from: error))
+                #expect(await store.stopIDs() == [stopID, stopID])
+            case .reconciliation:
+                let result = try await coordinator.reconcileUncertain()
+                #expect(coordinator.isRuntimeQuiescent)
+                guard case .stopCommitted(let receipt) = result else {
+                    Issue.record("Reconciliation did not preserve the historical Stop receipt")
+                    return
+                }
+                #expect(await store.stopIDs() == [receipt.operationID])
+            }
+            returned = true
+        }
+        await shutdown.waitUntilWaiting()
+        await store.waitForControlReadCount(nextRead)
+        await awaitingJoin.wait()
+        #expect(await store.controlReadCallCount() == nextRead)
+        #expect(!returned)
+        #expect(!coordinator.isRuntimeQuiescent)
+        let newerEpoch: CaptureEpoch?
+        if path == .readFailure {
+            newerEpoch = nil
+            await store.failNextControlRead()
+        } else {
+            newerEpoch = try await store.beginExternally(recordingID: UUID()).epoch
+        }
+        shutdown.open()
+        try await completion.value
+        #expect(returned)
+        #expect(coordinator.isRuntimeQuiescent)
+        let stopIDs = await store.stopIDs()
+        let stopID = try #require(stopIDs.first)
+        if path != .reconciliation {
+            guard case .uncertain(let retainedID, .stop, _) = coordinator.state else {
+                Issue.record("Stop incorrectly published success without current-control proof")
+                return
+            }
+            #expect(retainedID == stopID)
+            #expect(coordinator.controlSnapshot?.activeEpoch == newerEpoch)
+            if path == .readFailure {
+                #expect(coordinator.controlSnapshot == nil)
+            }
+            guard case .stopCommitted(let receipt) = try await coordinator.reconcileUncertain() else {
+                Issue.record("Exact historical receipt could not be reconciled")
+                return
+            }
+            #expect(receipt.operationID == stopID)
+            #expect(receipt.epoch == epoch)
+        }
+        #expect(coordinator.controlSnapshot?.activeEpoch == newerEpoch)
+        if let newerEpoch {
+            #expect(coordinator.state == .resumeRequired(epoch: newerEpoch, controlRevision: newerEpoch.revision))
+        } else {
+            #expect(coordinator.state == .stopped(controlRevision: epoch.revision + 1))
+        }
+        #expect(!coordinator.isAcceptingSamples)
+        #expect(await store.stopIDs() == stopIDs)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func stopRejectsUndispatchedStaleEpochWithoutParkingTheQueue() async throws {
+        let store = CoordinatorPersistenceFake()
+        let runtime = CoordinatorRuntimeFake()
+        let coordinator = makeCoordinator(store: store, runtime: runtime)
+        _ = try await coordinator.refreshControl()
+        let nextRead = await store.controlReadCallCount() + 1
+        await store.gateNextControlRead()
+        let refresh = Task { try await coordinator.refreshControl() }
+        await store.waitForControlReadCount(nextRead)
+        let newer = try await store.beginExternally(recordingID: UUID())
+        let stopping = RecorderQuiescenceGate()
+        coordinator.onStateChange = { [weak coordinator] in
+            if let coordinator, case .stopping = coordinator.state { stopping.open() }
+        }
+        let staleStop = Task { try await coordinator.stopRecording() }
+        await stopping.wait()
+        await store.releaseControlRead()
+        #expect(try await refresh.value.activeEpoch == newer.epoch)
+        await expectError(CapturePersistenceError.staleEpoch) { try await staleStop.value }
+        #expect(coordinator.state == .resumeRequired(epoch: newer.epoch, controlRevision: newer.controlRevision))
+        #expect(await store.stopIDs().isEmpty)
+        #expect(try await coordinator.reconcileUncertain() == .nothingToReconcile)
+        await expectError(LocalCaptureCoordinatorError.noPendingStop) { try await coordinator.retryStop() }
+
+        guard case .stopped(let receipt) = try await coordinator.stopRecording() else {
+            Issue.record("Fresh explicit Stop could not act on the adopted epoch")
+            return
+        }
+        #expect(receipt.epoch == newer.epoch)
+        #expect(await store.stopIDs() == [receipt.operationID])
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func historyMaintenanceDuringAppendDoesNotStopTheRecordingOwner() async throws {
         let store = CoordinatorPersistenceFake()
@@ -1380,6 +1794,7 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
     private var stopBarrier: CheckedContinuation<Void, Never>?
     private var clearBarrier: CheckedContinuation<Void, Never>?
     private var stopCallWaiters: [CheckedContinuation<Void, Never>] = []
+    private var stopCommitWaiters: [CheckedContinuation<Void, Never>] = []
     private var clearCallWaiters: [CheckedContinuation<Void, Never>] = []
     private var events: [String] = []
     private var lookupUnavailable = false
@@ -1392,12 +1807,24 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
     private var nextClearBehavior = FakeClearBehavior.success
     private var readControlFailureAfterMutation: CoordinatorMutation?
     private var nextReadControlFailure: CapturePersistenceError?
+    private var controlReadCalls = 0
+    private var controlReadGated = false
+    private var controlReadBarrier: CheckedContinuation<Void, Never>?
+    private var controlReadWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
     private var beginBarrier: CheckedContinuation<Void, Never>?
     private var appendBarrier: CheckedContinuation<Void, Never>?
     private var beginCallWaiters: [CheckedContinuation<Void, Never>] = []
     private var appendCallWaiters: [CheckedContinuation<Void, Never>] = []
 
     func readControl() async throws -> CaptureControlSnapshot {
+        controlReadCalls += 1
+        let ready = controlReadWaiters.filter { $0.0 <= controlReadCalls }
+        controlReadWaiters.removeAll { $0.0 <= controlReadCalls }
+        ready.forEach { $0.1.resume() }
+        if controlReadGated {
+            controlReadGated = false
+            await withCheckedContinuation { controlReadBarrier = $0 }
+        }
         if let nextReadControlFailure {
             self.nextReadControlFailure = nil
             throw nextReadControlFailure
@@ -1574,6 +2001,7 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
         )
         receipts[operationID] = .control(receipt)
         events.append("stop.committed")
+        resume(&stopCommitWaiters)
         if behavior == .uncertainAfterCommit {
             throw CapturePersistenceError.outcomeUncertain(operationID)
         }
@@ -1706,6 +2134,8 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
     }
 
     func gateNextBegin() { beginGated = true }
+    func gateNextControlRead() { controlReadGated = true }
+    func failNextControlRead() { nextReadControlFailure = .invalidControlState }
     func gateNextAppend() { appendGated = true }
     func gateNextStop() { stopGated = true }
     func gateNextClear() { clearGated = true }
@@ -1736,6 +2166,11 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
         await withCheckedContinuation { beginCallWaiters.append($0) }
     }
 
+    func waitForControlReadCount(_ expected: Int) async {
+        guard controlReadCalls < expected else { return }
+        await withCheckedContinuation { controlReadWaiters.append((expected, $0)) }
+    }
+
     func waitForAppendCall() async {
         guard appendCalls == 0 else { return }
         await withCheckedContinuation { appendCallWaiters.append($0) }
@@ -1746,17 +2181,24 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
         await withCheckedContinuation { stopCallWaiters.append($0) }
     }
 
+    func waitForStopCommit() async {
+        guard !events.contains("stop.committed") else { return }
+        await withCheckedContinuation { stopCommitWaiters.append($0) }
+    }
+
     func waitForClearCall() async {
         guard clearCalls == 0 else { return }
         await withCheckedContinuation { clearCallWaiters.append($0) }
     }
 
     func releaseBegin() { beginBarrier?.resume(); beginBarrier = nil }
+    func releaseControlRead() { controlReadBarrier?.resume(); controlReadBarrier = nil }
     func releaseAppend() { appendBarrier?.resume(); appendBarrier = nil }
     func releaseStop() { stopBarrier?.resume(); stopBarrier = nil }
     func releaseClear() { clearBarrier?.resume(); clearBarrier = nil }
 
     func beginCallCount() -> Int { beginCalls }
+    func controlReadCallCount() -> Int { controlReadCalls }
     func appendCallCount() -> Int { appendCalls }
     func stopCallCount() -> Int { stopCalls }
     func clearCallCount() -> Int { clearCalls }
@@ -1834,6 +2276,7 @@ actor CoordinatorPersistenceFake: LocalCapturePersistence {
 
 @MainActor
 private final class CoordinatorRuntimeFake: LocalCaptureRuntimeControl {
+    var nextShutdownGate: RecorderQuiescenceGate?
     private(set) var startedEpochs: [CaptureEpoch] = []
     private(set) var startedGenerations: [UUID] = []
     private(set) var handles: [CoordinatorRuntimeHandleFake] = []
@@ -1845,7 +2288,8 @@ private final class CoordinatorRuntimeFake: LocalCaptureRuntimeControl {
     func start(epoch: CaptureEpoch, generation: UUID) -> any LocalCaptureRuntimeHandle {
         startedEpochs.append(epoch)
         startedGenerations.append(generation)
-        let handle = CoordinatorRuntimeHandleFake()
+        let handle = CoordinatorRuntimeHandleFake(shutdownGate: nextShutdownGate)
+        nextShutdownGate = nil
         handles.append(handle)
         return handle
     }
@@ -1853,10 +2297,48 @@ private final class CoordinatorRuntimeFake: LocalCaptureRuntimeControl {
 
 @MainActor
 private final class CoordinatorRuntimeHandleFake: LocalCaptureRuntimeHandle {
+    private let shutdownGate: RecorderQuiescenceGate?
     private(set) var stopCallCount = 0
+
+    init(shutdownGate: RecorderQuiescenceGate?) {
+        self.shutdownGate = shutdownGate
+    }
 
     func stop() {
         stopCallCount += 1
+    }
+
+    func waitUntilStopped() async {
+        await shutdownGate?.wait()
+    }
+}
+
+@MainActor
+final class RecorderQuiescenceGate {
+    private var isOpen = false
+    private var isWaiting = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var entryWaiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        isWaiting = true
+        let entered = entryWaiters
+        entryWaiters = []
+        entered.forEach { $0.resume() }
+        guard !isOpen else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func waitUntilWaiting() async {
+        guard !isWaiting else { return }
+        await withCheckedContinuation { entryWaiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        let waiting = waiters
+        waiters = []
+        waiting.forEach { $0.resume() }
     }
 }
 
