@@ -320,7 +320,7 @@ struct LocalCaptureLifecycleTests {
         let authorization = LocalCaptureLifecycleAuthorizationFake(capabilities: capabilities(.always))
         let platform = LocalCaptureLifecycleRuntimePlatformFake()
         let created = RecorderQuiescenceGate()
-        let interrupt = {
+        let interrupt: @MainActor @Sendable () -> Void = {
             authorization.update(capabilities(.denied))
             created.open()
         }
