@@ -1,0 +1,511 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0D37614D1C2CDAA2DCF7841C /* LocalCapturePersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9DB37FEF9921C02710DC398 /* LocalCapturePersistence.swift */; };
+		2C346659F40A8C283F110384 /* LocalCaptureWriteAdmission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813197FAB7F713BF77BF72F9 /* LocalCaptureWriteAdmission.swift */; };
+		2D06ED5642AC0014159026F6 /* RecordingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28C73B61C89F67455578B9A9 /* RecordingState.swift */; };
+		34D5E514CB80CDD3C048C267 /* PilotPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D980C8795F4CE51653B649 /* PilotPersistence.swift */; };
+		3C84F17BE2DF89A80A102F6B /* RecorderLifecycleSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241271EE4DFA723A2BA51D62 /* RecorderLifecycleSupport.swift */; };
+		3D0D36729D4E53BD1FB13394 /* PilotNamespace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101C9B91E3BECEA4FF19DF94 /* PilotNamespace.swift */; };
+		406CD0AD2036C0667C592187 /* AccountCaptureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20092EF81B24AA2784BD0ABE /* AccountCaptureStore.swift */; };
+		41965E82FE514CEE8599959A /* LocalCaptureLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8605EE0419687D3A6EB43F41 /* LocalCaptureLifecycle.swift */; };
+		444DEB036606E205DF1637B9 /* LocalCaptureHistoryReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59D072143420703A0FDA878 /* LocalCaptureHistoryReading.swift */; };
+		4A57708489AFC1C6134AC8E1 /* RouteRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C40B1C0A52902065735B24 /* RouteRepository.swift */; };
+		610E75A0B4D60A3B27DC9BFF /* RecorderPilotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35ACB3F8725F104FDE67707F /* RecorderPilotTests.swift */; };
+		6408C778C59E3E1020CA1A05 /* RouteHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0535FAE2512812D2084DF40 /* RouteHistory.swift */; };
+		8468CAAB3555C9CB31A1314F /* RouteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E3795100B6B3BFEF75AAD5 /* RouteStore.swift */; };
+		8C9DBACD7489FB4CD3AC743F /* RouteSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789D7374C71877123AEAE1EA /* RouteSample.swift */; };
+		B36A4962F61A46FB5D33EB8C /* LocationAuthorizationObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17051F2492168CC50B5AE8E /* LocationAuthorizationObserver.swift */; };
+		B72BC88A34CDD2E75710928C /* RecorderPilotSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A97CB1BD7521730CC0578D17 /* RecorderPilotSession.swift */; };
+		B9DE0D7130BC9D436A68C862 /* RouteStoreFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B6F160AA0DE1CB679D25F0 /* RouteStoreFiles.swift */; };
+		CEDA6A9322B64941B017A279 /* RecorderPilotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC053C28A5E9860D8B8A4944 /* RecorderPilotApp.swift */; };
+		DEB2DE1111B92844D867F1EE /* LocalCaptureCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56F9F547014D33482B101128 /* LocalCaptureCoordinator.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B26099CC24C9FFF266CA373F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 335044EB74A8BA28385ADD96 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A7CFBBCA8375EA429FD25C5A;
+			remoteInfo = KeepsakeRecorderPilot;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		101C9B91E3BECEA4FF19DF94 /* PilotNamespace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PilotNamespace.swift; sourceTree = "<group>"; };
+		13B6F160AA0DE1CB679D25F0 /* RouteStoreFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteStoreFiles.swift; sourceTree = "<group>"; };
+		20092EF81B24AA2784BD0ABE /* AccountCaptureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountCaptureStore.swift; sourceTree = "<group>"; };
+		23FCC36B4BA5EB5C72EF7194 /* RecorderPilotTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RecorderPilotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		241271EE4DFA723A2BA51D62 /* RecorderLifecycleSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderLifecycleSupport.swift; sourceTree = "<group>"; };
+		28C73B61C89F67455578B9A9 /* RecordingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingState.swift; sourceTree = "<group>"; };
+		35ACB3F8725F104FDE67707F /* RecorderPilotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderPilotTests.swift; sourceTree = "<group>"; };
+		3C678F2FA0E8EB2D5EC96A9A /* KeepsakeRecorderPilot.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KeepsakeRecorderPilot.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		56F9F547014D33482B101128 /* LocalCaptureCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCaptureCoordinator.swift; sourceTree = "<group>"; };
+		789D7374C71877123AEAE1EA /* RouteSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteSample.swift; sourceTree = "<group>"; };
+		813197FAB7F713BF77BF72F9 /* LocalCaptureWriteAdmission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCaptureWriteAdmission.swift; sourceTree = "<group>"; };
+		8605EE0419687D3A6EB43F41 /* LocalCaptureLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCaptureLifecycle.swift; sourceTree = "<group>"; };
+		9AF9EFE078AA748D18067531 /* Pilot.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Pilot.xcconfig; sourceTree = "<group>"; };
+		A97CB1BD7521730CC0578D17 /* RecorderPilotSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderPilotSession.swift; sourceTree = "<group>"; };
+		B0535FAE2512812D2084DF40 /* RouteHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteHistory.swift; sourceTree = "<group>"; };
+		B2C40B1C0A52902065735B24 /* RouteRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteRepository.swift; sourceTree = "<group>"; };
+		C0D980C8795F4CE51653B649 /* PilotPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PilotPersistence.swift; sourceTree = "<group>"; };
+		C17051F2492168CC50B5AE8E /* LocationAuthorizationObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationAuthorizationObserver.swift; sourceTree = "<group>"; };
+		D9E3795100B6B3BFEF75AAD5 /* RouteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteStore.swift; sourceTree = "<group>"; };
+		DC053C28A5E9860D8B8A4944 /* RecorderPilotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderPilotApp.swift; sourceTree = "<group>"; };
+		E9DB37FEF9921C02710DC398 /* LocalCapturePersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCapturePersistence.swift; sourceTree = "<group>"; };
+		F59D072143420703A0FDA878 /* LocalCaptureHistoryReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCaptureHistoryReading.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0A05473C757E9B8890B69C34 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				35ACB3F8725F104FDE67707F /* RecorderPilotTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		0E72AA5D03E59A2921311E12 /* Keepsake */ = {
+			isa = PBXGroup;
+			children = (
+				33B2205C53F84D2DFB8D53F4 /* Domain */,
+				969993BDD3227BB8D9B86FA8 /* Location */,
+				1EDE27CE578125B253384184 /* Storage */,
+			);
+			path = Keepsake;
+			sourceTree = "<group>";
+		};
+		1EDE27CE578125B253384184 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				20092EF81B24AA2784BD0ABE /* AccountCaptureStore.swift */,
+				F59D072143420703A0FDA878 /* LocalCaptureHistoryReading.swift */,
+				E9DB37FEF9921C02710DC398 /* LocalCapturePersistence.swift */,
+				B2C40B1C0A52902065735B24 /* RouteRepository.swift */,
+				D9E3795100B6B3BFEF75AAD5 /* RouteStore.swift */,
+				13B6F160AA0DE1CB679D25F0 /* RouteStoreFiles.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		33B2205C53F84D2DFB8D53F4 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				28C73B61C89F67455578B9A9 /* RecordingState.swift */,
+				B0535FAE2512812D2084DF40 /* RouteHistory.swift */,
+				789D7374C71877123AEAE1EA /* RouteSample.swift */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		404B0209AC188654E266F81B /* keepsake */ = {
+			isa = PBXGroup;
+			children = (
+				0E72AA5D03E59A2921311E12 /* Keepsake */,
+				FB96CFA702B7BD3EAC991002 /* RecorderPilot */,
+			);
+			name = keepsake;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		496D8EF3AD78B2994469FB28 = {
+			isa = PBXGroup;
+			children = (
+				101C9B91E3BECEA4FF19DF94 /* PilotNamespace.swift */,
+				C0D980C8795F4CE51653B649 /* PilotPersistence.swift */,
+				DC053C28A5E9860D8B8A4944 /* RecorderPilotApp.swift */,
+				A97CB1BD7521730CC0578D17 /* RecorderPilotSession.swift */,
+				404B0209AC188654E266F81B /* keepsake */,
+				0A05473C757E9B8890B69C34 /* Tests */,
+				EF5811A2BC7822C963F84EE4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		969993BDD3227BB8D9B86FA8 /* Location */ = {
+			isa = PBXGroup;
+			children = (
+				56F9F547014D33482B101128 /* LocalCaptureCoordinator.swift */,
+				8605EE0419687D3A6EB43F41 /* LocalCaptureLifecycle.swift */,
+				813197FAB7F713BF77BF72F9 /* LocalCaptureWriteAdmission.swift */,
+				C17051F2492168CC50B5AE8E /* LocationAuthorizationObserver.swift */,
+				241271EE4DFA723A2BA51D62 /* RecorderLifecycleSupport.swift */,
+			);
+			path = Location;
+			sourceTree = "<group>";
+		};
+		EF5811A2BC7822C963F84EE4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3C678F2FA0E8EB2D5EC96A9A /* KeepsakeRecorderPilot.app */,
+				23FCC36B4BA5EB5C72EF7194 /* RecorderPilotTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FB96CFA702B7BD3EAC991002 /* RecorderPilot */ = {
+			isa = PBXGroup;
+			children = (
+				9AF9EFE078AA748D18067531 /* Pilot.xcconfig */,
+			);
+			path = RecorderPilot;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		78C9AE190FA07099068506BE /* RecorderPilotTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5DD1B3FB348DE5BAEEE4B0F8 /* Build configuration list for PBXNativeTarget "RecorderPilotTests" */;
+			buildPhases = (
+				88652B7C2A847A22948C916F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B75EB9402F8AEDA3108E8D89 /* PBXTargetDependency */,
+			);
+			name = RecorderPilotTests;
+			packageProductDependencies = (
+			);
+			productName = RecorderPilotTests;
+			productReference = 23FCC36B4BA5EB5C72EF7194 /* RecorderPilotTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A7CFBBCA8375EA429FD25C5A /* KeepsakeRecorderPilot */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 88563C4F6A68A48B0C122F51 /* Build configuration list for PBXNativeTarget "KeepsakeRecorderPilot" */;
+			buildPhases = (
+				6EA92542C0C60A113696CC97 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KeepsakeRecorderPilot;
+			packageProductDependencies = (
+			);
+			productName = KeepsakeRecorderPilot;
+			productReference = 3C678F2FA0E8EB2D5EC96A9A /* KeepsakeRecorderPilot.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		335044EB74A8BA28385ADD96 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					A7CFBBCA8375EA429FD25C5A = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 279635333AD84849B8CD93DA /* Build configuration list for PBXProject "KeepsakeRecorderPilot" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 496D8EF3AD78B2994469FB28;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EF5811A2BC7822C963F84EE4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A7CFBBCA8375EA429FD25C5A /* KeepsakeRecorderPilot */,
+				78C9AE190FA07099068506BE /* RecorderPilotTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6EA92542C0C60A113696CC97 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				406CD0AD2036C0667C592187 /* AccountCaptureStore.swift in Sources */,
+				DEB2DE1111B92844D867F1EE /* LocalCaptureCoordinator.swift in Sources */,
+				444DEB036606E205DF1637B9 /* LocalCaptureHistoryReading.swift in Sources */,
+				41965E82FE514CEE8599959A /* LocalCaptureLifecycle.swift in Sources */,
+				0D37614D1C2CDAA2DCF7841C /* LocalCapturePersistence.swift in Sources */,
+				2C346659F40A8C283F110384 /* LocalCaptureWriteAdmission.swift in Sources */,
+				B36A4962F61A46FB5D33EB8C /* LocationAuthorizationObserver.swift in Sources */,
+				3D0D36729D4E53BD1FB13394 /* PilotNamespace.swift in Sources */,
+				34D5E514CB80CDD3C048C267 /* PilotPersistence.swift in Sources */,
+				3C84F17BE2DF89A80A102F6B /* RecorderLifecycleSupport.swift in Sources */,
+				CEDA6A9322B64941B017A279 /* RecorderPilotApp.swift in Sources */,
+				B72BC88A34CDD2E75710928C /* RecorderPilotSession.swift in Sources */,
+				2D06ED5642AC0014159026F6 /* RecordingState.swift in Sources */,
+				6408C778C59E3E1020CA1A05 /* RouteHistory.swift in Sources */,
+				4A57708489AFC1C6134AC8E1 /* RouteRepository.swift in Sources */,
+				8C9DBACD7489FB4CD3AC743F /* RouteSample.swift in Sources */,
+				8468CAAB3555C9CB31A1314F /* RouteStore.swift in Sources */,
+				B9DE0D7130BC9D436A68C862 /* RouteStoreFiles.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		88652B7C2A847A22948C916F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				610E75A0B4D60A3B27DC9BFF /* RecorderPilotTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B75EB9402F8AEDA3108E8D89 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A7CFBBCA8375EA429FD25C5A /* KeepsakeRecorderPilot */;
+			targetProxy = B26099CC24C9FFF266CA373F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		3DE2676021C1BEE19D0680F5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		80AC0971EF17B6DAEA363EA8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "org.example.keepsake-recorder-pilot.tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeepsakeRecorderPilot.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeRecorderPilot";
+			};
+			name = Debug;
+		};
+		8A38BDD9EE398675A6D317F8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		93A17909F2161FAB54EB688C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9AF9EFE078AA748D18067531 /* Pilot.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) -lsqlite3";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C07501A1BEBBEF0CB02DE3DE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "org.example.keepsake-recorder-pilot.tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeepsakeRecorderPilot.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeRecorderPilot";
+			};
+			name = Release;
+		};
+		FB9074E98D1EC6E394BF4F88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9AF9EFE078AA748D18067531 /* Pilot.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) -lsqlite3";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		279635333AD84849B8CD93DA /* Build configuration list for PBXProject "KeepsakeRecorderPilot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3DE2676021C1BEE19D0680F5 /* Debug */,
+				8A38BDD9EE398675A6D317F8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5DD1B3FB348DE5BAEEE4B0F8 /* Build configuration list for PBXNativeTarget "RecorderPilotTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				80AC0971EF17B6DAEA363EA8 /* Debug */,
+				C07501A1BEBBEF0CB02DE3DE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		88563C4F6A68A48B0C122F51 /* Build configuration list for PBXNativeTarget "KeepsakeRecorderPilot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				93A17909F2161FAB54EB688C /* Debug */,
+				FB9074E98D1EC6E394BF4F88 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 335044EB74A8BA28385ADD96 /* Project object */;
+}
