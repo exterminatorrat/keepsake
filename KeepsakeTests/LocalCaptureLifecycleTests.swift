@@ -339,9 +339,11 @@ struct LocalCaptureLifecycleTests {
         #expect(lifecycle.isRuntimeQuiescent)
         #expect(source.streamCount == 0)
         #expect(platform.backgroundActivityHandles.count == 1)
-        #expect(platform.backgroundActivityHandles.allSatisfy(\.isInvalidated))
+        let backgroundActivitiesInvalidated = platform.backgroundActivityHandles.allSatisfy { $0.isInvalidated }
+        #expect(backgroundActivitiesInvalidated)
         #expect(platform.serviceSessionHandles.count == (serviceFactory ? 1 : 0))
-        #expect(platform.serviceSessionHandles.allSatisfy(\.isInvalidated))
+        let serviceSessionsInvalidated = platform.serviceSessionHandles.allSatisfy { $0.isInvalidated }
+        #expect(serviceSessionsInvalidated)
     }
 
     @Test(.timeLimit(.minutes(1)))
