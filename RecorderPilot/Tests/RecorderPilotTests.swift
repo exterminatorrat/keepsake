@@ -1,4 +1,5 @@
 import CoreLocation
+import Darwin
 import Foundation
 import Synchronization
 import Testing
@@ -117,6 +118,11 @@ struct RecorderPilotTests {
         #expect(!pilot.phase.canPrepare)
         #expect(!pilot.phase.canStop)
         #expect(fixture.platform.backgroundStarts == 1)
+        let teardownCompleted = await pilot.waitForFailureTeardown()
+        #expect(teardownCompleted)
+        #expect(fixture.source.ended)
+        try fixture.verifyStoreClosed()
+        #expect(pilot.phase == .uncertain)
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -154,6 +160,11 @@ struct RecorderPilotTests {
         #expect(!pilot.phase.canStop)
         #expect(fixture.authorizationFactories == 0)
         #expect(fixture.platform.backgroundStarts == 0)
+        let teardownCompleted = await pilot.waitForFailureTeardown()
+        #expect(teardownCompleted)
+        #expect(!fixture.source.started)
+        try fixture.verifyStoreClosed()
+        #expect(pilot.phase == .uncertain)
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -188,6 +199,8 @@ struct RecorderPilotTests {
     func lostOwnerClaimImmediatelyHidesEvidenceAndBlocksRestart() async throws {
         let fixture = try Fixture()
         defer { fixture.remove() }
+        fixture.source.holdExit = true
+        defer { fixture.source.releaseExit() }
         let pilot = fixture.pilot
         await pilot.start()
         try #require(pilot.phase == .waiting)
@@ -205,6 +218,18 @@ struct RecorderPilotTests {
         await pilot.start()
         #expect(fixture.platform.backgroundStarts == 1)
         #expect(!pilot.phase.canPrepare)
+        await fixture.source.waitUntilExitIsHeld()
+        #expect(!fixture.source.ended)
+        #expect(throws: RouteStoreError.lockUnavailable) {
+            try fixture.verifyStoreClosed()
+        }
+        fixture.source.releaseExit()
+        let teardownCompleted = await pilot.waitForFailureTeardown()
+        #expect(teardownCompleted)
+        #expect(fixture.source.ended)
+        #expect(fixture.platform.handle.invalidated)
+        try fixture.verifyStoreClosed()
+        #expect(pilot.phase == .profileUnavailable)
     }
 }
 
@@ -279,9 +304,28 @@ private final class Fixture {
         )
     }
 
+    func verifyStoreClosed() throws {
+        let root = namespace.root
+        guard FileManager.default.fileExists(atPath: root.path) else { return }
+        let storeRoot = root.appendingPathComponent("Keepsake", isDirectory: true)
+            .appendingPathComponent("Accounts", isDirectory: true)
+            .appendingPathComponent(PilotNamespace.localProfileID.uuidString.lowercased(), isDirectory: true)
+            .appendingPathComponent("LocalCapture-v3", isDirectory: true)
+        let descriptor = try RouteStoreFiles.acquireExclusiveLock(at: storeRoot, seams: namespace.seams, create: false)
+        guard Darwin.close(descriptor) == 0 else { throw RouteStoreError.lockUnavailable }
+    }
+
     func remove() {
-        source.finish()
-        try? FileManager.default.removeItem(at: support)
+        guard !source.started || source.ended else {
+            Issue.record("Kept fixture because the location collector was not joined.")
+            return
+        }
+        do {
+            try verifyStoreClosed()
+            try FileManager.default.removeItem(at: support)
+        } catch {
+            Issue.record("Could not safely remove the synthetic fixture: \(error)")
+        }
     }
 }
 
@@ -309,14 +353,15 @@ private final class PilotAuthorizationFake: RecorderAuthorizationObservation {
 @MainActor
 private final class PilotLocationFake: RecorderLocationUpdateSource {
     private let startup = AsyncStream<Void>.makeStream()
-    private var ending: AsyncStream<Void>.Continuation?
+    private let exitHeld = AsyncStream<Void>.makeStream()
+    private var exitContinuation: CheckedContinuation<Void, Never>?
     private var receiver: (@MainActor (RecorderLocationUpdate) async -> Bool)?
+    var holdExit = false
     private(set) var ended = false
     var started: Bool { receiver != nil }
 
     func collect(_ receive: @escaping @MainActor (RecorderLocationUpdate) async -> Bool) async throws {
         let (stream, continuation) = AsyncStream<Void>.makeStream()
-        ending = continuation
         receiver = receive
         startup.continuation.finish()
         defer { ended = true }
@@ -324,6 +369,12 @@ private final class PilotLocationFake: RecorderLocationUpdateSource {
             for await _ in stream {}
         } onCancel: {
             continuation.finish()
+        }
+        if holdExit {
+            await withCheckedContinuation { continuation in
+                exitContinuation = continuation
+                exitHeld.continuation.finish()
+            }
         }
     }
 
@@ -336,7 +387,15 @@ private final class PilotLocationFake: RecorderLocationUpdateSource {
         return await receiver(update)
     }
 
-    func finish() { ending?.finish() }
+    func waitUntilExitIsHeld() async {
+        for await _ in exitHeld.stream {}
+    }
+
+    func releaseExit() {
+        holdExit = false
+        exitContinuation?.resume()
+        exitContinuation = nil
+    }
 }
 
 @MainActor

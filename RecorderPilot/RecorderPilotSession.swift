@@ -44,6 +44,7 @@ final class RecorderPilotSession {
     @ObservationIgnored private var authorization: (any RecorderAuthorizationObservation)?
     @ObservationIgnored private var bound: BoundPilotStore?
     @ObservationIgnored private var lifecycle: LocalCaptureLifecycle?
+    @ObservationIgnored private var failureTeardown: Task<Bool, Never>?
 
     init(
         namespace: @escaping () throws -> PilotNamespace,
@@ -173,6 +174,11 @@ final class RecorderPilotSession {
         }
     }
 
+    func waitForFailureTeardown() async -> Bool {
+        guard let failureTeardown else { return false }
+        return await failureTeardown.value
+    }
+
     private func verifyVisibleProfile() {
         guard let bound, phase != .profileUnavailable else { return }
         do {
@@ -216,22 +222,31 @@ final class RecorderPilotSession {
     ) async throws -> LocalCaptureLifecycle {
         self.bound = bound
         let permission = PilotRuntimeAuthorization(authorization)
-        let lifecycle = try await LocalCaptureLifecycle.open(
-            persistence: PilotPersistence(bound: bound, now: now, report: { [weak self] in self?.receive($0) }),
-            reopenVerifiedStore: { throw PilotProfileError.recoveryDisabled },
-            locationUpdateSource: makeLocationSource(),
-            authorization: permission,
-            runtimePlatform: makePlatform(),
-            now: now,
-            isLocationServicesEnabled: { [weak self] in
-                guard let self, await self.servicesEnabled(), self.isForeground(),
-                      permission.capabilities.authorization == .whileInUse else { return false }
-                self.verifyVisibleProfile()
-                return self.phase != .profileUnavailable
-            }
-        )
+        let lifecycle: LocalCaptureLifecycle
+        do {
+            lifecycle = try await LocalCaptureLifecycle.open(
+                persistence: PilotPersistence(bound: bound, now: now, report: { [weak self] in self?.receive($0) }),
+                reopenVerifiedStore: { throw PilotProfileError.recoveryDisabled },
+                locationUpdateSource: makeLocationSource(),
+                authorization: permission,
+                runtimePlatform: makePlatform(),
+                now: now,
+                isLocationServicesEnabled: { [weak self] in
+                    guard let self, await self.servicesEnabled(), self.isForeground(),
+                          permission.capabilities.authorization == .whileInUse else { return false }
+                    self.verifyVisibleProfile()
+                    return self.phase != .profileUnavailable
+                }
+            )
+        } catch {
+            await bound.store.close()
+            throw error
+        }
         self.lifecycle = lifecycle
         lifecycle.onChange = { [weak self] in self?.lifecycleChanged() }
+        if phase == .profileUnavailable || phase == .uncertain {
+            beginFailureTeardown()
+        }
         return lifecycle
     }
 
@@ -276,16 +291,23 @@ final class RecorderPilotSession {
         guard phase != .profileUnavailable else { return }
         hideEvidence()
         phase = .profileUnavailable
-        if let lifecycle {
-            Task {
-                _ = try? await lifecycle.dispose()
-            }
-        }
+        beginFailureTeardown()
     }
 
     private func blockAsUncertain() {
         hideEvidence()
         phase = .uncertain
+        beginFailureTeardown()
+    }
+
+    private func beginFailureTeardown() {
+        guard failureTeardown == nil, let lifecycle, let bound else { return }
+        failureTeardown = Task {
+            _ = try? await lifecycle.dispose()
+            guard lifecycle.isRuntimeQuiescent else { return false }
+            await bound.store.close()
+            return true
+        }
     }
 
     private func hideEvidence() {
