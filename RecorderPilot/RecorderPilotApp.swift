@@ -5,24 +5,29 @@ import UIKit
 @MainActor
 struct RecorderPilotApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var session = RecorderPilotSession(
-        namespace: {
-            guard Bundle.main.bundleIdentifier?.hasSuffix(".keepsake-recorder-pilot") == true else {
-                throw PilotProfileError.unavailable
-            }
-            let support = try FileManager.default.url(
-                for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-            )
-            return PilotNamespace(support: support.resolvingSymlinksInPath())
-        },
-        isForeground: { UIApplication.shared.applicationState == .active },
-        isBackground: { UIApplication.shared.applicationState == .background },
-        protectedDataAvailable: { UIApplication.shared.isProtectedDataAvailable },
-        makeAuthorization: { LocationAuthorizationObserver() },
-        makeLocationSource: { LiveRecorderLocationUpdateSource() },
-        makePlatform: { CoreLocationRecorderRuntimePlatform() },
-        servicesEnabled: { await SystemLocationServicesStatusSource().servicesEnabled() }
-    )
+    @State private var session: RecorderPilotSession
+
+    init() {
+        _session = State(initialValue: RecorderPilotSession(
+            namespace: {
+                guard Bundle.main.bundleIdentifier?.hasSuffix(".keepsake-recorder-pilot") == true else {
+                    throw PilotProfileError.unavailable
+                }
+                let support = try FileManager.default.url(
+                    for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+                )
+                return PilotNamespace(support: support.resolvingSymlinksInPath())
+            },
+            isForeground: { UIApplication.shared.applicationState == .active },
+            isBackground: { UIApplication.shared.applicationState == .background },
+            protectedDataAvailable: { UIApplication.shared.isProtectedDataAvailable },
+            makeAuthorization: { LocationAuthorizationObserver() },
+            makeLocationSource: { LiveRecorderLocationUpdateSource() },
+            makePlatform: { CoreLocationRecorderRuntimePlatform() },
+            servicesEnabled: { await SystemLocationServicesStatusSource().servicesEnabled() },
+            now: { .now }
+        ))
+    }
 
     var body: some Scene {
         WindowGroup {

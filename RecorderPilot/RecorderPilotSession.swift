@@ -54,7 +54,7 @@ final class RecorderPilotSession {
         makeLocationSource: @escaping () -> any RecorderLocationUpdateSource,
         makePlatform: @escaping () -> any RecorderRuntimePlatform,
         servicesEnabled: @escaping @MainActor () async -> Bool,
-        now: @escaping @Sendable () -> Date = { .now }
+        now: @escaping @Sendable () -> Date
     ) {
         self.namespace = namespace
         self.isForeground = isForeground
