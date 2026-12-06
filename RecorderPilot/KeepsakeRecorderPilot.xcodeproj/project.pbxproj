@@ -353,7 +353,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "org.example.keepsake-recorder-pilot.tests";
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeepsakeRecorderPilot.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeRecorderPilot";
 			};
 			name = Debug;
@@ -434,7 +434,7 @@
 				);
 				OTHER_LDFLAGS = "$(inherited) -lsqlite3";
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -450,7 +450,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "org.example.keepsake-recorder-pilot.tests";
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeepsakeRecorderPilot.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeRecorderPilot";
 			};
 			name = Release;
@@ -471,7 +471,7 @@
 				);
 				OTHER_LDFLAGS = "$(inherited) -lsqlite3";
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
