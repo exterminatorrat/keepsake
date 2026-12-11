@@ -3,7 +3,7 @@ import Foundation
 enum PilotCaptureEvent: Sendable {
     case received
     case saved(count: Int, observedAt: Date, confirmedAt: Date)
-    case profileUnavailable
+    case profileUnavailable(PilotDiagnostic)
 }
 
 struct PilotPersistence: LocalCapturePersistence {
@@ -12,13 +12,13 @@ struct PilotPersistence: LocalCapturePersistence {
     let report: @MainActor @Sendable (PilotCaptureEvent) -> Void
 
     func readControl() async throws -> CaptureControlSnapshot {
-        try await checked { try await bound.store.persistence.readControl() }
+        try await checked(.controlRead) { try await bound.store.persistence.readControl() }
     }
 
     func beginRecording(
         recordingID: UUID, expectedControlRevision: Int64, operationID: UUID
     ) async throws -> CaptureControlReceipt {
-        try await checked {
+        try await checked(.begin) {
             try await bound.store.persistence.beginRecording(
                 recordingID: recordingID, expectedControlRevision: expectedControlRevision, operationID: operationID
             )
@@ -28,7 +28,7 @@ struct PilotPersistence: LocalCapturePersistence {
     func appendBatch(
         _ samples: [RouteSample], epoch: CaptureEpoch, operationID: UUID, now: Date
     ) async throws -> CaptureBatchReceipt {
-        let receipt = try await checked {
+        let receipt = try await checked(.append) {
             await report(.received)
             try await verify()
             return try await bound.store.persistence.appendBatch(
@@ -45,7 +45,7 @@ struct PilotPersistence: LocalCapturePersistence {
     func stopRecording(
         epoch: CaptureEpoch, expectedControlRevision: Int64, operationID: UUID
     ) async throws -> CaptureControlReceipt {
-        try await checked {
+        try await checked(.stop) {
             try await bound.store.persistence.stopRecording(
                 epoch: epoch, expectedControlRevision: expectedControlRevision, operationID: operationID
             )
@@ -64,7 +64,7 @@ struct PilotPersistence: LocalCapturePersistence {
         throw PilotProfileError.recoveryDisabled
     }
 
-    private func checked<T: Sendable>(_ operation: () async throws -> T) async throws -> T {
+    private func checked<T: Sendable>(_ stage: PilotDiagnostic.Stage, _ operation: () async throws -> T) async throws -> T {
         try await verify()
         let result: T
         do {
@@ -72,7 +72,7 @@ struct PilotPersistence: LocalCapturePersistence {
         } catch let error as CapturePersistenceError {
             switch error {
             case .unavailable, .notCommitted:
-                await report(.profileUnavailable)
+                await report(.profileUnavailable(PilotDiagnostic(stage: stage, error: error)))
             default:
                 break
             }
@@ -86,7 +86,7 @@ struct PilotPersistence: LocalCapturePersistence {
         do {
             try bound.verify()
         } catch {
-            await report(.profileUnavailable)
+            await report(.profileUnavailable(PilotDiagnostic(stage: .boundRecheck, error: error)))
             throw PilotProfileError.unavailable
         }
     }

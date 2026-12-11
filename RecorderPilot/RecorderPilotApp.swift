@@ -11,11 +11,13 @@ struct RecorderPilotApp: App {
         _session = State(initialValue: RecorderPilotSession(
             namespace: {
                 guard Bundle.main.bundleIdentifier?.hasSuffix(".keepsake-recorder-pilot") == true else {
-                    throw PilotProfileError.unavailable
+                    throw PilotDiagnostic(stage: .bundle, reason: .configuration)
                 }
-                let support = try FileManager.default.url(
-                    for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-                )
+                let support = try PilotDiagnostic.at(.support) {
+                    try FileManager.default.url(
+                        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+                    )
+                }
                 return PilotNamespace(support: support.resolvingSymlinksInPath())
             },
             isForeground: { UIApplication.shared.applicationState == .active },
@@ -38,6 +40,9 @@ struct RecorderPilotApp: App {
                 }
                 Section("Status") {
                     Text(session.phase.message)
+                    if session.phase == .profileUnavailable, let diagnostic = session.profileDiagnostic {
+                        LabeledContent("Diagnostic code", value: diagnostic.code)
+                    }
                     if session.phase.canStop || session.phase == .stopping || session.phase == .stopped,
                        session.receivedCount > 0 {
                         LabeledContent("Fix callbacks received", value: session.receivedCount.formatted())

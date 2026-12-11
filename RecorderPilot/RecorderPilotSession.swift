@@ -25,6 +25,7 @@ enum PilotPhase: Equatable {
 @Observable
 final class RecorderPilotSession {
     private(set) var phase = PilotPhase.idle
+    private(set) var profileDiagnostic: PilotDiagnostic?
     private(set) var receivedCount = 0
     private(set) var savedCount = 0
     private(set) var lastSavedFixAt: Date?
@@ -117,7 +118,11 @@ final class RecorderPilotSession {
             _ = try await lifecycle.startNewRecording(recordingID: UUID())
         } catch {
             if phase != .profileUnavailable {
-                if bound == nil { loseProfile() } else { blockAsUncertain() }
+                if bound == nil {
+                    loseProfile(PilotDiagnostic(stage: .support, error: error))
+                } else {
+                    blockAsUncertain()
+                }
             }
         }
     }
@@ -133,7 +138,7 @@ final class RecorderPilotSession {
                 phase = .idle
             }
         } catch {
-            loseProfile()
+            loseProfile(PilotDiagnostic(stage: .support, error: error))
         }
     }
 
@@ -170,7 +175,7 @@ final class RecorderPilotSession {
             _ = try await bound.store.persistence.readControl()
             verifyVisibleProfile()
         } catch {
-            if phase.canStop { loseProfile() }
+            if phase.canStop { loseProfile(PilotDiagnostic(stage: .controlRead, error: error)) }
         }
     }
 
@@ -184,7 +189,7 @@ final class RecorderPilotSession {
         do {
             try bound.verify()
         } catch {
-            loseProfile()
+            loseProfile(PilotDiagnostic(stage: .boundRecheck, error: error))
         }
     }
 
@@ -265,8 +270,8 @@ final class RecorderPilotSession {
     }
 
     private func receive(_ event: PilotCaptureEvent) {
-        if case .profileUnavailable = event {
-            loseProfile()
+        if case .profileUnavailable(let diagnostic) = event {
+            loseProfile(diagnostic)
             return
         }
         guard phase == .waiting || phase == .received || phase == .stopping else { return }
@@ -287,9 +292,10 @@ final class RecorderPilotSession {
         }
     }
 
-    private func loseProfile() {
+    private func loseProfile(_ diagnostic: PilotDiagnostic) {
         guard phase != .profileUnavailable else { return }
         hideEvidence()
+        profileDiagnostic = profileDiagnostic ?? diagnostic
         phase = .profileUnavailable
         beginFailureTeardown()
     }

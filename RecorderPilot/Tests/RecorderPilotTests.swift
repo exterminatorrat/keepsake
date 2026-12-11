@@ -184,6 +184,7 @@ struct RecorderPilotTests {
         let pilot = fixture.pilot
         await pilot.start()
         #expect(pilot.phase == .profileUnavailable)
+        #expect(pilot.profileDiagnostic?.code == "owner-proof/owner")
         #expect(fixture.authorizationFactories == 0)
         #expect(fixture.runtimeFactories == 0)
         #expect(pilot.lastConfirmedSaveAt == nil)
@@ -213,6 +214,8 @@ struct RecorderPilotTests {
         await pilot.foregroundBecameActive()
         #expect(pilot.phase == .profileUnavailable)
         #expect(pilot.lastConfirmedSaveAt == nil)
+        let diagnostic = pilot.profileDiagnostic
+        #expect(diagnostic?.code == "bound-recheck/path")
         let staleAccepted = await fixture.source.deliver(fixture.update(secondsBeforeNow: 0))
         #expect(!staleAccepted)
         await pilot.start()
@@ -230,6 +233,41 @@ struct RecorderPilotTests {
         #expect(fixture.platform.handle.invalidated)
         try fixture.verifyStoreClosed()
         #expect(pilot.phase == .profileUnavailable)
+        #expect(pilot.profileDiagnostic == diagnostic)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func startDiagnosticsSeparatePrebindFaultFromExistingSplitNamespace() async throws {
+        let fresh = try Fixture(failClaimProtection: true)
+        defer { fresh.remove() }
+        let first = fresh.pilot
+        await first.start()
+        #expect(first.phase == .profileUnavailable)
+        #expect(first.profileDiagnostic?.code == "reserve-claim/protection")
+        #expect(fresh.runtimeFactories == 0)
+        #expect(FileManager.default.fileExists(atPath: fresh.namespace.claim.path))
+        #expect(!FileManager.default.fileExists(atPath: fresh.namespace.root.path))
+
+        let reopened = fresh.pilot
+        await reopened.checkPrevious()
+        #expect(reopened.phase == .profileUnavailable)
+        #expect(reopened.profileDiagnostic?.code == "claim-check/claim-only")
+        #expect(first.profileDiagnostic?.code == "reserve-claim/protection")
+        #expect(fresh.runtimeFactories == 0)
+        #expect(!FileManager.default.fileExists(atPath: fresh.namespace.root.path))
+
+        let rootOnly = try Fixture()
+        defer { rootOnly.remove() }
+        let existing = try await rootOnly.namespace.reserve()
+        await existing.store.close()
+        try FileManager.default.removeItem(at: rootOnly.namespace.claim)
+        let orphaned = rootOnly.pilot
+        await orphaned.start()
+        #expect(orphaned.phase == .profileUnavailable)
+        #expect(orphaned.profileDiagnostic?.code == "claim-check/root-only")
+        #expect(rootOnly.authorizationFactories == 0)
+        #expect(rootOnly.runtimeFactories == 0)
+        #expect(!FileManager.default.fileExists(atPath: rootOnly.namespace.claim.path))
     }
 }
 
@@ -241,6 +279,7 @@ private final class Fixture {
     let source = PilotLocationFake()
     let platform = PilotPlatformFake()
     let commitFault = CommitFault()
+    let failClaimProtection: Bool
     var profileID = PilotNamespace.localProfileID
     var protectedDataAvailable = true
     var isBackground = false
@@ -248,8 +287,9 @@ private final class Fixture {
     var authorizationFactories = 0
     var runtimeFactories = 0
 
-    init(authorization: LocationAuthorization = .whileInUse) throws {
+    init(authorization: LocationAuthorization = .whileInUse, failClaimProtection: Bool = false) throws {
         self.authorization = PilotAuthorizationFake(authorization)
+        self.failClaimProtection = failClaimProtection
         support = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("PilotFixture-\(UUID())", isDirectory: true)
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: false)
@@ -257,7 +297,10 @@ private final class Fixture {
 
     var namespace: PilotNamespace {
         PilotNamespace(support: support, profileID: profileID, seams: RouteStoreSeams(
-            protectAndVerify: { url, item in
+            protectAndVerify: { [failClaimProtection] url, item in
+                if failClaimProtection, url.lastPathComponent == "RecorderPilot-v1.owner" {
+                    throw RouteStoreError.protectionFailed
+                }
                 #if targetEnvironment(simulator)
                 try RouteStoreFiles.protectAndVerify(url, as: item, readProtection: { _ in .completeUntilFirstUserAuthentication })
                 #else
