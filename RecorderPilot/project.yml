@@ -1,0 +1,74 @@
+name: KeepsakeRecorderPilot
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+targets:
+  KeepsakeRecorderPilot:
+    type: application
+    platform: iOS
+    configFiles:
+      Debug: Pilot.xcconfig
+      Release: Pilot.xcconfig
+    sources:
+      - RecorderPilotApp.swift
+      - RecorderPilotSession.swift
+      - PilotNamespace.swift
+      - PilotPersistence.swift
+      - ../Keepsake/Domain/RouteSample.swift
+      - ../Keepsake/Domain/RouteHistory.swift
+      - ../Keepsake/Domain/RecordingState.swift
+      - ../Keepsake/Location/LocalCaptureCoordinator.swift
+      - ../Keepsake/Location/LocalCaptureLifecycle.swift
+      - ../Keepsake/Location/LocalCaptureWriteAdmission.swift
+      - ../Keepsake/Location/LocationAuthorizationObserver.swift
+      - ../Keepsake/Location/RecorderLifecycleSupport.swift
+      - ../Keepsake/Storage/AccountCaptureStore.swift
+      - ../Keepsake/Storage/LocalCaptureHistoryReading.swift
+      - ../Keepsake/Storage/LocalCapturePersistence.swift
+      - ../Keepsake/Storage/RouteRepository.swift
+      - ../Keepsake/Storage/RouteStore.swift
+      - ../Keepsake/Storage/RouteStoreFiles.swift
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_TESTABILITY: YES
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        OTHER_LDFLAGS: "$(inherited) -lsqlite3"
+  RecorderPilotTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/RecorderPilotTests.swift
+    dependencies:
+      - target: KeepsakeRecorderPilot
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.keepsake-recorder-pilot.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/KeepsakeRecorderPilot.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeRecorderPilot
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  KeepsakeRecorderPilot:
+    build:
+      targets:
+        KeepsakeRecorderPilot: [run, test]
+        RecorderPilotTests: [test]
+    test:
+      targets:
+        - RecorderPilotTests
+      parallelizable: false
+    run:
+      debugEnabled: false
+      simulateLocation:
+        allow: false

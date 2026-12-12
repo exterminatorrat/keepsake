@@ -1,0 +1,3 @@
+KEEPSAKE_PILOT_BUNDLE_IDENTIFIER = org.example.keepsake-recorder-pilot
+#include? "Pilot.local.xcconfig"
+PRODUCT_BUNDLE_IDENTIFIER = $(KEEPSAKE_PILOT_BUNDLE_IDENTIFIER)
