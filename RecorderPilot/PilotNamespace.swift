@@ -89,6 +89,33 @@ struct PilotNamespace: Sendable {
         self.seams = seams
     }
 
+    init(systemApplicationSupport support: URL, trustedAlias: String = "/var",
+         canonicalAncestor: String = "/private/var") throws {
+        guard support.isFileURL, support.host == nil || support.host == "" || support.host == "localhost" else {
+            throw RouteStoreError.unsafePath
+        }
+        let path = support.path
+        guard path.hasPrefix(trustedAlias + "/") else {
+            self.init(support: support)
+            return
+        }
+
+        guard let resolved = realpath(trustedAlias, nil) else {
+            throw RouteStoreError.unsafePath
+        }
+        defer { Darwin.free(resolved) }
+        guard String(cString: resolved) == canonicalAncestor else {
+            throw RouteStoreError.unsafePath
+        }
+
+        let canonicalPath = canonicalAncestor + String(path.dropFirst(trustedAlias.count))
+        let canonicalSupport = URL(fileURLWithPath: canonicalPath, isDirectory: true)
+        guard canonicalSupport.path == canonicalPath else {
+            throw RouteStoreError.unsafePath
+        }
+        self.init(support: canonicalSupport)
+    }
+
     var root: URL { support.appendingPathComponent("RecorderPilot-v1", isDirectory: true) }
     var claim: URL { support.appendingPathComponent("RecorderPilot-v1.owner") }
     private var ownerBytes: Data { Data(profileID.uuidString.lowercased().utf8) }

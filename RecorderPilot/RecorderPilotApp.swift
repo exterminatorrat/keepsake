@@ -13,12 +13,12 @@ struct RecorderPilotApp: App {
                 guard Bundle.main.bundleIdentifier?.hasSuffix(".keepsake-recorder-pilot") == true else {
                     throw PilotDiagnostic(stage: .bundle, reason: .configuration)
                 }
-                let support = try PilotDiagnostic.at(.support) {
-                    try FileManager.default.url(
+                return try PilotDiagnostic.at(.support) {
+                    let support = try FileManager.default.url(
                         for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
                     )
+                    return try PilotNamespace(systemApplicationSupport: support)
                 }
-                return PilotNamespace(support: support.resolvingSymlinksInPath())
             },
             isForeground: { UIApplication.shared.applicationState == .active },
             isBackground: { UIApplication.shared.applicationState == .background },

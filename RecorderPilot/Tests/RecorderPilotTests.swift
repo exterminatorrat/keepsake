@@ -269,6 +269,94 @@ struct RecorderPilotTests {
         #expect(rootOnly.runtimeFactories == 0)
         #expect(!FileManager.default.fileExists(atPath: rootOnly.namespace.claim.path))
     }
+
+    @Test
+    func trustedSystemAncestorAliasDoesNotBlockClaimCheck() throws {
+        let fixture = try SupportAliasFixture()
+        defer { fixture.remove() }
+
+        #expect(throws: PilotDiagnostic(stage: .claimCheck, reason: .path)) {
+            _ = try PilotNamespace(support: fixture.aliasedSupport).hasClaim()
+        }
+        let namespace = try fixture.namespace()
+        #expect(namespace.support.path == fixture.canonicalSupport.path)
+        #expect(try !namespace.hasClaim())
+        #expect(!FileManager.default.fileExists(atPath: namespace.claim.path))
+        #expect(!FileManager.default.fileExists(atPath: namespace.root.path))
+    }
+
+    @Test(arguments: ["Library", "Application Support"])
+    func trustedAliasDoesNotAllowAnAppOwnedLink(_ component: String) throws {
+        let fixture = try SupportAliasFixture()
+        defer { fixture.remove() }
+        let link = component == "Library"
+            ? fixture.canonicalSupport.deletingLastPathComponent() : fixture.canonicalSupport
+        let relocated = fixture.directory.appendingPathComponent("Relocated", isDirectory: true)
+        try FileManager.default.moveItem(at: link, to: relocated)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: relocated)
+
+        let namespace = try fixture.namespace()
+        #expect(throws: PilotDiagnostic(stage: .claimCheck, reason: .path)) {
+            _ = try namespace.hasClaim()
+        }
+    }
+
+    @Test
+    func trustedAliasMustStillResolveToTheExpectedAncestor() throws {
+        let fixture = try SupportAliasFixture()
+        defer { fixture.remove() }
+        let other = fixture.directory.appendingPathComponent("OtherVolume", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: false)
+        try FileManager.default.removeItem(at: fixture.alias)
+        try FileManager.default.createSymbolicLink(at: fixture.alias, withDestinationURL: other)
+
+        #expect(throws: RouteStoreError.unsafePath) {
+            _ = try fixture.namespace()
+        }
+    }
+
+    @Test
+    func trustedAliasDoesNotAllowGroupWritableSupport() throws {
+        let fixture = try SupportAliasFixture()
+        defer { fixture.remove() }
+        try #require(chmod(fixture.canonicalSupport.path, mode_t(0o770)) == 0)
+
+        let namespace = try fixture.namespace()
+        #expect(throws: PilotDiagnostic(stage: .claimCheck, reason: .path)) {
+            _ = try namespace.hasClaim()
+        }
+    }
+}
+
+private struct SupportAliasFixture {
+    let directory: URL
+    let canonicalAncestor: URL
+    let alias: URL
+    let canonicalSupport: URL
+    let aliasedSupport: URL
+
+    init() throws {
+        let path = try #require(realpath(FileManager.default.temporaryDirectory.path, nil))
+        defer { Darwin.free(path) }
+        directory = URL(fileURLWithPath: String(cString: path), isDirectory: true)
+            .appendingPathComponent("PilotSupportAlias-\(UUID())", isDirectory: true)
+        canonicalAncestor = directory.appendingPathComponent("Volume", isDirectory: true)
+        alias = directory.appendingPathComponent("SystemAlias", isDirectory: true)
+        let supportSuffix = ["Container", "Library", "Application Support"]
+        canonicalSupport = supportSuffix.reduce(canonicalAncestor) { $0.appendingPathComponent($1, isDirectory: true) }
+        aliasedSupport = supportSuffix.reduce(alias) { $0.appendingPathComponent($1, isDirectory: true) }
+        try FileManager.default.createDirectory(at: canonicalSupport, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: canonicalAncestor)
+    }
+
+    func namespace() throws -> PilotNamespace {
+        try PilotNamespace(systemApplicationSupport: aliasedSupport,
+                           trustedAlias: alias.path, canonicalAncestor: canonicalAncestor.path)
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: directory)
+    }
 }
 
 @MainActor
