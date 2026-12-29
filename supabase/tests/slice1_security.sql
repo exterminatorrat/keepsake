@@ -78,7 +78,7 @@ drop trigger slice1_test_membership_failure on public.group_members;
 
 select throws_ok($$insert into public.groups(owner_id,name,create_operation_id) values('33333333-3333-3333-3333-333333333333','Orphan','cccccccc-cccc-cccc-cccc-cccccccccccc'); set constraints group_requires_owner_member immediate;$$,
   '23503', null, 'deferred constraint rejects orphan at commit boundary');
-select throws_ok($$insert into public.group_members(group_id,user_id) select id,'33333333-3333-3333-3333-333333333333' from public.groups limit 1$$, '23505', null, 'second membership cannot be added');
+select throws_ok($$insert into public.group_members(group_id,user_id) select id,'33333333-3333-3333-3333-333333333333' from public.groups limit 1$$, '23505', null, 'a group cannot get a second owner');
 set constraints all immediate;
 select is((select count(*) from public.groups), 2::bigint, 'only A and B groups remain');
 select is((select count(*) from public.group_members), 2::bigint, 'each group has exactly its owner');
