@@ -1,0 +1,37 @@
+### Two people on two phones
+Parsed 2 waypoints
+- passed: the app opens with the sign-in page (after 0 s)
+- passed: a wrong code is refused: That code is invalid or has expired. Check it or request a new code.
+- passed: Ana is signed in and has no group yet (after 2 s)
+- passed: Ana’s phone records on its own (after 1 s)
+- passed: and so does Ben’s (after 1 s)
+- passed: Ana gets an invite code
+- passed: a made-up code is refused
+- passed: Ben joined and sees Ana’s name (after 1 s)
+- passed: Ana sees Ben’s name (after 2 s)
+- passed: nobody’s place is shown before they share it
+- passed: and none was sent
+### Live
+- passed: Ben sees Ana live (after 7 s)
+- passed: Ana sees Ben live (after 0 s)
+- passed: Ana’s pin moved 567 m on Ben’s phone in 40 s of driving
+- seen: how old Ana’s place was on Ben’s phone, every 2 s: 9 12 14 16 18 20 2 4 6 9 11 13 15 17 19 21 3 5 8 10 s
+### Offline and back
+- passed: Ana’s phone says it is offline and keeps her places (after 7 s)
+- passed: Ben sees that Ana’s place is getting old (after 0 s)
+- passed: the 132 places that waited are sent (after 9 s)
+- passed: Ben sees Ana live again (after 0 s)
+- passed: nothing is missing from the time without a connection, longest gap 2 s
+- passed: nothing was saved twice
+- passed: Ben can read Ana’s drive in her day (journeys, gaps: 1 0)
+### Pausing
+- passed: Ana pauses, and her place goes from Ben’s map (after 3 s)
+- passed: Ana shares again, and Ben sees her live (after 4 s)
+- passed: Ben can never look up where Ana went while paused (0 of 197 places)
+### Closed and opened again without a connection
+- passed: Ben’s phone opens with the group it knew (after 4 s)
+- passed: and says that it is offline (after 0 s)
+- passed: Ben is back and sees Ana live (after 1 s)
+### A trip that ends
+- passed: Ben sees Ana live in the trip (after 5 s)
+- passed: Ana ends the trip, and it goes from her phone (after 0 s)

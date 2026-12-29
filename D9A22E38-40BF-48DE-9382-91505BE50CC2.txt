@@ -1,0 +1,19 @@
+{"kind":"screen","at":820265448.200014,"charging":false,"background":false,"text":"Opened","lowPower":false}
+{"lowPower":false,"at":820265448.211866,"charging":false,"background":false,"text":"off","kind":"state"}
+{"background":false,"text":"checking","at":820265448.715538,"kind":"state","charging":false,"lowPower":false}
+{"background":false,"at":820265448.717062,"kind":"state","text":"off","charging":false,"lowPower":false}
+{"background":false,"text":"checking","at":820265448.719542,"kind":"state","charging":false,"lowPower":false}
+{"background":false,"at":820265448.860855,"kind":"state","text":"starting","charging":false,"lowPower":false}
+{"background":false,"at":820265448.906374,"kind":"state","text":"off","charging":false,"lowPower":false}
+{"background":false,"text":"starting","at":820265448.906579,"kind":"state","charging":false,"lowPower":false}
+{"charging":false,"at":820265448.989843,"background":false,"lowPower":false,"kind":"state","text":"recording"}
+{"charging":false,"at":820265449.492911,"background":false,"lowPower":false,"kind":"screen","text":"State recording"}
+{"background":false,"text":"significantChange","at":820265452.363566,"kind":"wake","charging":false,"lowPower":false}
+{"kind":"launch","text":"","at":820265758.952274,"charging":false,"background":true,"lowPower":false}
+{"text":"Opened","background":false,"at":820265761.509506,"charging":false,"lowPower":false,"kind":"screen"}
+{"at":820265762.369267,"charging":false,"lowPower":false,"background":false,"kind":"state","text":"starting"}
+{"lowPower":false,"kind":"wake","text":"significantChange","background":false,"charging":false,"at":820265762.457669}
+{"text":"interrupted","background":false,"kind":"state","at":820265762.654523,"lowPower":false,"charging":false}
+{"text":"starting","lowPower":false,"at":820265762.655312,"charging":false,"kind":"state","background":false}
+{"charging":false,"lowPower":false,"background":false,"at":820265762.96034,"text":"recording","kind":"state"}
+{"text":"State recording","charging":false,"lowPower":false,"at":820265763.16278,"kind":"screen","background":false}

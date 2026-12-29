@@ -1,0 +1,91 @@
+### Two people on two phones
+- passed: the app opens with the sign-in page (after 0 s)
+- passed: a wrong code is refused: That code is invalid or has expired. Check it or request a new code.
+- passed: Ana is signed in and has no group yet (after 2 s)
+- passed: Ana’s phone records on its own (after 1 s)
+- passed: and so does Ben’s (after 1 s)
+- passed: Ana gets an invite code
+- passed: a made-up code is refused
+- passed: Ben joined and sees Ana’s name (after 1 s)
+- passed: Ana sees Ben’s name (after 2 s)
+- passed: nobody’s place is shown before they share it
+- passed: and none was sent
+### Live
+- passed: Ben sees Ana live (after 7 s)
+- passed: Ana sees Ben live (after 0 s)
+- passed: Ana’s pin moved 567 m on Ben’s phone in 40 s of driving
+- seen: how old Ana’s place was on Ben’s phone, every 2 s: 9 12 14 16 18 20 2 4 6 9 11 13 15 17 19 21 3 5 8 10 s
+### Offline and back
+- passed: Ana’s phone says it is offline and keeps her places (after 7 s)
+- passed: Ben sees that Ana’s place is getting old (after 0 s)
+- passed: the 132 places that waited are sent (after 9 s)
+- passed: Ben sees Ana live again (after 0 s)
+- passed: nothing is missing from the time without a connection, longest gap 2 s
+- passed: nothing was saved twice
+- passed: Ben can read Ana’s drive in her day (journeys, gaps: 1 0)
+### Pausing
+- passed: Ana pauses, and her place goes from Ben’s map (after 3 s)
+- passed: Ana shares again, and Ben sees her live (after 4 s)
+- passed: Ben can never look up where Ana went while paused (0 of 197 places)
+### Closed and opened again without a connection
+- passed: Ben’s phone opens with the group it knew (after 4 s)
+- passed: and says that it is offline (after 0 s)
+- passed: Ben is back and sees Ana live (after 1 s)
+### A trip that ends
+- passed: Ben sees Ana live in the trip (after 5 s)
+- passed: Ana ends the trip, and it goes from her phone (after 0 s)
+total 9408
+drwxr-xr-x  12 runner  staff     384 Dec 29 19:36 .
+drwxr-xr-x  20 runner  staff     640 Dec 29 19:29 ..
+-rw-r--r--@  1 runner  staff  130298 Dec 29 19:30 01-sign-in.png
+-rw-r--r--@  1 runner  staff  143384 Dec 29 19:30 02-code.png
+-rw-r--r--@  1 runner  staff  129624 Dec 29 19:31 03-name.png
+-rw-r--r--@  1 runner  staff  780716 Dec 29 19:31 04-no-group.png
+-rw-r--r--@  1 runner  staff  781424 Dec 29 19:32 05-live-ana.png
+-rw-r--r--@  1 runner  staff  775918 Dec 29 19:32 06-live-ben.png
+-rw-r--r--@  1 runner  staff  252817 Dec 29 19:32 07-offline-ana.png
+-rw-r--r--@  1 runner  staff  775169 Dec 29 19:34 08-ana-lost.png
+-rw-r--r--@  1 runner  staff  777307 Dec 29 19:35 09-ana-paused.png
+-rw-r--r--@  1 runner  staff  253277 Dec 29 19:36 10-opened-offline.png
+19:37  up 34 mins, 1 user, load averages: 41.27 70.54 122.17
+vm.swapusage: total = 2048.00M  used = 468.31M  free = 1579.69M  (encrypted)
+311696   0.2 KeepsakeTracking
+265456  24.3 KeepsakeTracking
+252384   0.3 SpringBoard
+177968   0.3 SpringBoard
+126432   0.0 MobileCal
+119968   0.0 com.apple.MapKit.SnapshotService
+110096   0.3 healthappd
+105968   0.0 accountsd
+101392   0.0 accountsd
+100784   0.0 com.apple.MapKit.SnapshotService
+ 99600   0.1 storekitd
+ 98720   0.2 coreidvd
+ 98336   0.1 coreidvd
+ 98176   0.1 storekitd
+ 90288   0.0 WidgetRenderer_Default
+ 88832   0.0 Spotlight
+ 86640   0.0 WidgetRenderer_Default
+ 84480   0.0 splashboardd
+ 84368   0.0 PosterBoard
+ 80944   0.0 splashboardd
+ 80704   0.0 videosubscriptionsd
+ 80592   0.0 videosubscriptionsd
+ 80272   0.2 FamilyControlsAgent
+ 78480   0.0 backboardd
+ 77536   3.0 backboardd
+ 77248   0.2 FamilyControlsAgent
+ 75376   0.4 dataaccessd
+ 74704   0.5 dataaccessd
+ 70704   0.1 locationd
+ 69664   0.0 Spotlight
+ 69312   0.1 askpermissiond
+ 69280   0.2 askpermissiond
+ 67952   0.0 AmbientPhotoFramePosterProvider
+ 67808   0.0 calaccessd
+ 67776   0.0 AmbientPhotoFramePosterProvider
+ 67456   0.0 calaccessd
+ 67264   0.0 locationd
+ 65584   0.0 EmojiPosterExtension
+ 65456   0.0 PosterBoard
+ 64384   0.0 PridePosterExtension

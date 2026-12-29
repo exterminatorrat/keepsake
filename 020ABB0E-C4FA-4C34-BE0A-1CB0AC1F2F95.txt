@@ -1,0 +1,22 @@
+{"charging":false,"at":820265444.768025,"lowPower":false,"kind":"screen","text":"Opened","background":false}
+{"lowPower":false,"at":820265444.785195,"background":false,"kind":"state","text":"off","charging":false}
+{"background":false,"kind":"state","at":820265445.27434,"text":"checking","charging":false,"lowPower":false}
+{"text":"off","lowPower":false,"at":820265445.275165,"kind":"state","charging":false,"background":false}
+{"background":false,"kind":"state","at":820265445.276567,"text":"checking","charging":false,"lowPower":false}
+{"text":"starting","lowPower":false,"at":820265445.40969,"kind":"state","charging":false,"background":false}
+{"text":"off","lowPower":false,"at":820265445.458127,"kind":"state","charging":false,"background":false}
+{"background":false,"kind":"state","at":820265445.45868,"text":"starting","charging":false,"lowPower":false}
+{"charging":false,"at":820265445.552674,"kind":"state","lowPower":false,"text":"recording","background":false}
+{"text":"State recording","lowPower":false,"at":820265446.085925,"kind":"screen","charging":false,"background":false}
+{"text":"significantChange","lowPower":false,"at":820265451.252147,"kind":"wake","charging":false,"background":false}
+{"background":false,"text":"leftArea","charging":false,"at":820265480.422976,"kind":"wake","lowPower":false}
+{"background":false,"charging":false,"lowPower":false,"at":820265487.444268,"kind":"wake","text":"significantChange"}
+{"charging":false,"background":false,"text":"significantChange","kind":"wake","at":820265523.752685,"lowPower":false}
+{"at":820265559.963865,"text":"significantChange","background":false,"lowPower":false,"charging":false,"kind":"wake"}
+{"charging":false,"text":"significantChange","background":false,"kind":"wake","lowPower":false,"at":820265596.330298}
+{"at":820265632.576489,"text":"significantChange","kind":"wake","charging":false,"background":false,"lowPower":false}
+{"charging":false,"text":"significantChange","background":false,"kind":"wake","lowPower":false,"at":820265668.824369}
+{"background":false,"at":820265705.062588,"kind":"wake","charging":false,"text":"significantChange","lowPower":false}
+{"at":820265741.299361,"kind":"wake","lowPower":false,"background":false,"text":"significantChange","charging":false}
+{"charging":false,"background":false,"at":820265777.618195,"text":"significantChange","kind":"wake","lowPower":false}
+{"background":false,"at":820265813.875619,"kind":"wake","charging":false,"text":"significantChange","lowPower":false}
