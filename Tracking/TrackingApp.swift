@@ -4,6 +4,8 @@ import UIKit
 @MainActor
 final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
     let tracker = TrackingService()
+    /// Other people are made up until the backend supplies them. Your own days are real.
+    private(set) lazy var activities = Activities(people: SampleFamily(), yours: tracker)
     private var launchTask = UIBackgroundTaskIdentifier.invalid
 
     func application(
@@ -36,9 +38,23 @@ struct TrackingApp: App {
     @UIApplicationDelegateAdaptor(TrackingAppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
 
+    @ViewBuilder private var root: some View {
+        #if DEBUG
+        if let name = Demo.screen {
+            Demo.view(name, tracker: delegate.tracker)
+        } else {
+            MapHome(tracker: delegate.tracker, activities: delegate.activities)
+        }
+        #else
+        MapHome(tracker: delegate.tracker, activities: delegate.activities)
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            RecordingControls(tracker: delegate.tracker)
+            root
+                // The design is a light one. A dark one is not drawn yet.
+                .preferredColorScheme(.light)
                 .onChange(of: phase) { _, phase in
                     if phase == .active { Task { await delegate.tracker.restore() } }
                 }
@@ -108,8 +124,9 @@ private struct HistoryReport: View {
     }
 }
 
-private struct RecordingControls: View {
+struct RecordingControls: View {
     let tracker: TrackingService
+    @Environment(\.dismiss) private var dismiss
     @State private var showReport = false
     @State private var confirmClear = false
     @State private var clearError = false
@@ -201,7 +218,8 @@ private struct RecordingControls: View {
                 }
                 if tracker.maintenanceFailed { Text("Storage cleanup is pending.") }
             }
-            .navigationTitle("Keepsake Tracking")
+            .navigationTitle("Recording")
+            .toolbar { Button("Done") { dismiss() } }
             .sheet(isPresented: $showReport) { HistoryReport(tracker: tracker) }
             .confirmationDialog("Clear all local recordings?", isPresented: $confirmClear) {
                 Button("Clear history", role: .destructive) {
