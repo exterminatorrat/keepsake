@@ -32,7 +32,7 @@ struct JoinTests {
         #expect(you.identity == nil && you.form.errorMessage != nil)
         await you.check("000000")
         #expect(you.identity == nil && you.form.errorMessage != nil && !you.form.isWorking)
-        await you.check("123456")
+        await you.check("123 456 ")
         #expect(you.phase == .signedIn(ana) && you.name == nil)
     }
 

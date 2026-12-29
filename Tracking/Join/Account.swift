@@ -91,8 +91,10 @@ final class Account {
 
     func check(_ typed: String) async {
         guard let service, !form.isWorking else { return }
-        guard let code = AuthInput.normalizedCode(typed) else {
-            form.errorMessage = "The code has six digits."
+        // Supabase sends six digits, or as many as ten where the project asks for more.
+        let code = typed.filter { !$0.isWhitespace }
+        guard (6...10).contains(code.count), code.allSatisfy({ ("0"..."9").contains($0) }) else {
+            form.errorMessage = "Enter the whole code from the email."
             return
         }
         await work { signedIn(try await service.verifyEmailCode(code, email: form.email)) }

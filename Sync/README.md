@@ -8,7 +8,9 @@ Takes the locations the phone has saved to the server, right away with a connect
 
 Sharing switches and "delete my history" wait in the same queue and always go before locations.
 
-## Connecting it to the app
+## How the app connects it
+
+`Tracking/Join` does this:
 
 - **Locations:** implement `LocationFeed` on top of the tracker's saved history.
 - **Sign-in:** implement `TokenSource` with the Supabase client. It must only return a token for the account it is asked for.
@@ -22,8 +24,11 @@ Sharing switches and "delete my history" wait in the same queue and always go be
 `swift test` covers the queue with a pretend server and clock. `DatabaseTests` runs the same client against the real database functions:
 
 ```sh
+psql -f Tests/local-database.sql keepsake   # only for a plain Postgres, which lacks Supabase's own parts
 python3 Tests/local-server.py 'postgresql://postgres@127.0.0.1:5432/keepsake'
 KS_SHIM=http://127.0.0.1:5480 swift test --filter DatabaseTests
 ```
+
+The server also signs people in: any address with the code 123456. It is for tests on one computer and nothing else.
 
 It needs a fresh local database with every file in `supabase/migrations`, and the accounts `ana` and `ben` from `Support.swift` in `auth.users`.

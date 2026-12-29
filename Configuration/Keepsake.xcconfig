@@ -1,7 +1,8 @@
-// The server a build talks to. Empty here, so a fresh checkout only records on the iPhone.
+// What differs between one person's build and another's. With nothing added, the app only records on the iPhone.
 // Copy Backend.xcconfig.example to Backend.xcconfig and fill it in. Git ignores that file.
 KEEPSAKE_ENVIRONMENT = development
 KEEPSAKE_SUPABASE_URL =
 KEEPSAKE_SUPABASE_PUBLISHABLE_KEY =
+KEEPSAKE_BUNDLE_IDENTIFIER = org.keepsake.local-tracking
 
 #include? "Backend.xcconfig"

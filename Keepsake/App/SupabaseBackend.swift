@@ -348,6 +348,7 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
         if isConnectionError(error) { return .offline }
         if let error = error as? AuthError {
             if ["otp_expired", "invalid_credentials"].contains(error.errorCode.rawValue) { return .invalidCode }
+            if error.errorCode.rawValue == "email_address_not_authorized" { return .rejected("Keepsake can’t send email to this address yet. Its email sender still has to be set up.") }
             if ["over_request_rate_limit", "over_email_send_rate_limit"].contains(error.errorCode.rawValue) { return .rejected("Too many requests. Wait a little before trying again.") }
         }
         return .rejected("The service could not complete this request. Check your connection and app configuration, then retry.")

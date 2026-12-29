@@ -123,7 +123,7 @@ struct NameScreen: View {
     }
 }
 
-/// Email first, then the six digits that arrive there. No password.
+/// Email first, then the code that arrives there. No password.
 struct SignInScreen: View {
     let form: AuthScreenState
     let sendCode: @MainActor (String) async -> Void
@@ -148,16 +148,15 @@ struct SignInScreen: View {
             }
             .onAppear { if email.isEmpty { email = form.email } }
         case .code:
-            PlainPage(icon: "mail", title: "Check your email", text: "Enter the six digits we sent to \(form.email).", back: {
+            PlainPage(icon: "mail", title: "Check your email", text: "Enter the code we sent to \(form.email).", back: {
                 code = ""
                 useAnotherEmail()
             }) {
                 BigField(prompt: "Code", text: $code, isWrong: form.errorMessage != nil)
                     .textContentType(.oneTimeCode)
                     .keyboardType(.numberPad)
-                    .onChange(of: code) { if code.count == 6 { submit() } }
                 ProblemText(text: form.errorMessage)
-                WideButton(title: "Sign in", isWorking: form.isWorking, isEnabled: code.count == 6, action: submit)
+                WideButton(title: "Sign in", isWorking: form.isWorking, isEnabled: code.count >= 6, action: submit)
                 TimelineView(.periodic(from: .now, by: 1)) { time in
                     let wait = form.resendAvailableAt.map { Int($0.timeIntervalSince(time.date).rounded(.up)) } ?? 0
                     Button { Task { await sendCode(form.email) } } label: {
