@@ -9,11 +9,30 @@ extension EnvironmentValues {
     @Entry var startRecording: @MainActor () -> Void = {}
 }
 
+/// The boards draw the top of a page in three ways.
+enum PageHeader {
+    case form, manage, account
+
+    var height: CGFloat { self == .manage ? 96 : 80 }
+    var button: CGPoint { self == .form ? CGPoint(x: 20, y: 23) : CGPoint(x: 18, y: self == .manage ? 28 : 24) }
+    var icon: String { self == .form ? "back.day" : self == .manage ? "back.manage" : "back.settings" }
+
+    @MainActor @ViewBuilder func name(_ title: String) -> some View {
+        switch self {
+        case .form: Text(title).inter(19, 650, line: 27).padding(.top, 33)
+        case .manage: Text(title).inter(19, 700, line: 25, tracking: -0.475).padding(.top, 39.5)
+        case .account: Text(title).inter(21, 650, line: 29, tracking: -0.4).padding(.top, 34)
+        }
+    }
+}
+
 /// A page under a round back button and its name.
 struct TitledPage<Content: View, Footer: View>: View {
     var title = ""
     var fill = Color(hex: 0xF8F9FB)
-    var titleTop: CGFloat = 33
+    var header = PageHeader.form
+    /// The space the board leaves under what stands at the end of the page.
+    var end: CGFloat = 27
     var back: (() -> Void)?
     @ViewBuilder let content: Content
     @ViewBuilder let footer: Footer
@@ -24,16 +43,17 @@ struct TitledPage<Content: View, Footer: View>: View {
             let stage = MapHome.stage(proxy)
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    Text(title).inter(19, 650, line: 27).frame(maxWidth: .infinity).offset(y: titleTop).accessibilityAddTraits(.isHeader)
-                    RoundButton(icon: "back.day", label: "Back", iconSize: 20, fill: .white) { if let back { back() } else { dismiss() } }.offset(x: 20, y: 23)
+                    header.name(title).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                    RoundButton(icon: header.icon, label: "Back", iconSize: header == .form ? 20 : 22, fill: .white) { if let back { back() } else { dismiss() } }
+                        .offset(x: header.button.x, y: header.button.y)
                 }
-                .frame(height: 80, alignment: .top)
+                .frame(height: header.height, alignment: .top)
                 ScrollView {
                     content.frame(maxWidth: .infinity, alignment: .top).padding(.bottom, 20)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
-                footer.padding(.bottom, max(27, stage.bottom - 7))
+                footer.padding(.bottom, max(end, stage.bottom - 7))
             }
             .padding(.top, stage.top)
             .ignoresSafeArea()
@@ -49,12 +69,13 @@ struct WideButton: View {
     let title: String
     var icon: String?
     var look = Look.main
+    var height: CGFloat = 53
     var isWorking = false
     var isEnabled = true
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { WideLabel(title: title, icon: icon, look: look, isWorking: isWorking, isEnabled: isEnabled) }
+        Button(action: action) { WideLabel(title: title, icon: icon, look: look, height: height, isWorking: isWorking, isEnabled: isEnabled) }
             .buttonStyle(PressStyle())
             .disabled(isWorking || !isEnabled)
     }
@@ -65,6 +86,7 @@ struct WideLabel: View {
     let title: String
     var icon: String?
     var look = WideButton.Look.main
+    var height: CGFloat = 53
     var isWorking = false
     var isEnabled = true
 
@@ -74,12 +96,12 @@ struct WideLabel: View {
         HStack(spacing: 10) {
             if isWorking { ProgressView().tint(color) } else {
                 if let icon { Icon(icon, 19, color) }
-                Text(title).inter(15, 640, color, line: 20)
+                Text(title).inter(height < 50 ? 14 : 15, height == 53 ? 640 : 700, color, line: 20)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 53)
-        .background(fill, in: .rect(cornerRadius: 17, style: .circular))
+        .frame(height: height)
+        .background(fill, in: .rect(cornerRadius: height == 53 ? 17 : 15, style: .circular))
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -174,6 +196,8 @@ struct QuestionDialog: View {
             .background(.white, in: .rect(cornerRadius: 23, style: .circular))
             .accessibilityAddTraits(.isModal)
         }
+        // In the middle of the screen, not of what the bars leave free.
+        .ignoresSafeArea()
     }
 
     private func button(_ title: String, _ color: Color, _ fill: Color, action: @escaping () -> Void) -> some View {

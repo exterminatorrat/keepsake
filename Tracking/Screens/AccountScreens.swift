@@ -11,7 +11,7 @@ struct AccountScreen: View {
     private let red = Color(hex: 0xA23F49)
 
     var body: some View {
-        TitledPage(title: "Account", fill: Color(hex: 0xF5F5F8)) {
+        TitledPage(title: "Account", fill: Color(hex: 0xF5F5F8), header: .account) {
             if let you = people.account { signedIn(you) } else {
                 Text("Nobody is signed in on this iPhone. Your days are kept here and nobody else can see them.")
                     .inter(15, 460, quiet, line: 21, wraps: true).multilineTextAlignment(.center).padding(.horizontal, 46).padding(.top, 200)
@@ -29,21 +29,21 @@ struct AccountScreen: View {
                         Text(you.name).inter(21, 650, line: 27, tracking: -0.44)
                         Text(you.email).inter(14, 450, quiet, line: 20)
                     }
+                    .offset(y: 2.5)
                     Spacer(minLength: 0)
-                    Icon("chevron.right", 16, Color(hex: 0x81869A))
+                    Icon("chevron.settings", 15, Color(hex: 0x81869A)).offset(y: 1)
                 }
-                .padding(.leading, 14)
-                .padding(.trailing, 17)
+                .padding(.horizontal, 15)
                 .frame(height: 113)
                 .card(19, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEBEDF1))
             }
             .buttonStyle(PressStyle())
             .padding(.top, 19)
-            rows([("pencil", "Edit profile"), ("picture", "My memories"), ("row.route", "Trips"), ("row.clock", "Personal timeline"), ("pin", "Saved places")])
+            rows([("pencil", "Edit profile"), ("account.picture", "My memories"), ("account.route", "Trips"), ("row.clock", "Personal timeline"), ("account.pin", "Saved places")])
                 .padding(.top, 18)
-            rows([("device", "Account & device"), ("set.help", "Help & support")]).padding(.top, 19)
+            rows([("device", "Account & device"), ("account.help", "Help & support")]).padding(.top, 19)
             Button {
-                question = Question(icon: "leave", title: "Sign out?", text: "Your groups stop getting new places from this iPhone. Your days stay on it.",
+                question = Question(icon: "leave.group", title: "Sign out?", text: "Your groups stop getting new places from this iPhone. Your days stay on it.",
                                     yes: "Sign out") {
                     try await people.signOut()
                     showGroup(nil)
@@ -59,7 +59,7 @@ struct AccountScreen: View {
                 .background(Color(hex: 0xEEF0F4), in: .rect(cornerRadius: 18, style: .circular))
             }
             .buttonStyle(PressStyle())
-            .padding(.top, 22)
+            .padding(.top, 23)
         }
         .padding(.horizontal, 18)
     }
@@ -72,11 +72,12 @@ struct AccountScreen: View {
                         Icon(icon, 22)
                         Text(name).inter(15, 570, line: 20)
                         Spacer(minLength: 0)
-                        Icon("chevron.right", 14, Color(hex: 0x81869A))
+                        Icon("chevron.settings", 14, Color(hex: 0x81869A)).offset(y: 1.5)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.leading, 17)
+                    .padding(.trailing, 11)
                     .frame(height: 59)
-                    .overlay(alignment: .bottom) { if name != rows.last?.1 { Color(hex: 0xEBEDF1).frame(height: 1).padding(.leading, 54) } }
+                    .overlay(alignment: .bottom) { if name != rows.last?.1 { Color(hex: 0xEBEDF1).frame(height: 1).padding(.leading, 55) } }
                 }
                 .buttonStyle(PressStyle())
             }

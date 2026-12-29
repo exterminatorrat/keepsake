@@ -128,8 +128,8 @@ private struct DemoPage: View {
         let family = people.groups[0]
         let friends = people.groups[1]
         switch name {
-        case "create": GroupPageView(page: .create, people: people, group: family)
-        case "join": JoinGroupScreen(people: people)
+        case "create": CreateGroupScreen(people: people, name: "Weekend in London")
+        case "join": JoinGroupScreen(people: people, code: "KEEP 2468")
         case "join-expired": JoinGroupScreen(people: people, code: "KEEP 2468", problem: .expiredCode)
         case "joined": JoinedScreen(group: friends)
         case "invite": InviteScreen(people: people, group: family)

@@ -76,6 +76,8 @@ struct TrackingRecoveryTests {
         let rough = try #require(Feed.fix(accuracy: 800).location)
         anchors.onWake?(WakeEvent(kind: .significantChange, location: rough))
         #expect(await wait { service.source.metrics.stored == 1 })
+        // The fix that woke it is saved before the stream opens.
+        await source.started()
         #expect(service.state == .recording && source.sessions == 1)
         #expect(service.source.metrics.wakes == 1)
         #expect(service.source.latest?.recordingID == intent.recordingID)
