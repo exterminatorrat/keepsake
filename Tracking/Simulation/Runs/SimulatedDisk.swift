@@ -21,7 +21,7 @@ final class SimulatedDisk {
 
     func failNextSave(_ point: RouteStoreFaultPoint, _ crash: @escaping () -> Void) { faults.crash(at: point, crash) }
     nonisolated func open(create: Bool) async throws -> TrackingArchive? { try await TrackingArchive.open(memory, create: create) }
-    func released(_ archives: [TrackingArchive], time: SimulatedTime) { memory.release() }
+    func released(_ time: SimulatedTime) { memory.release() }
     func remove() {}
     func rows(_ time: SimulatedTime) -> [CaptureSampleEnvelope] { memory.rows }
 }

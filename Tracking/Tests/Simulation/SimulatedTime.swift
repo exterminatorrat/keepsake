@@ -2,7 +2,7 @@ import Foundation
 @testable import KeepsakeTracking
 
 /// The same seed always gives the same numbers, on every machine.
-struct SeededRandom: RandomNumberGenerator {
+struct SimulatedRandom: RandomNumberGenerator {
     private var state: UInt64
 
     init(_ seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 &+ 0x1234_5678_9ABC_DEF1 }
@@ -78,6 +78,8 @@ final class SimulatedTime: @unchecked Sendable {
     var clockShift = 0.0
     /// The app crashed in the middle of something. Not one more step of it may run.
     var isHalted = false
+    /// The app is gone, but what it handed to the disk still runs to its end. Nothing of it reaches the app.
+    private var isLeaving = false
 
     init(start: Date) { self.start = start }
 
@@ -138,7 +140,10 @@ final class SimulatedTime: @unchecked Sendable {
         return running
     }
 
-    fileprivate func add(_ job: UnownedJob, main: Bool) { jobs.append((job, main)) }
+    fileprivate func add(_ job: UnownedJob, main: Bool) {
+        if isLeaving && main { return }
+        jobs.append((job, main))
+    }
 
     /// Runs what is ready now.
     func settle() {
@@ -176,8 +181,11 @@ final class SimulatedTime: @unchecked Sendable {
     /// The app is gone: nothing it had planned happens any more.
     func forgetEverything() {
         isHalted = false
-        jobs.removeAll(keepingCapacity: true)
-        head = 0
         sleepers.removeAll()
+        jobs = jobs[head...].filter { !$0.main }
+        head = 0
+        isLeaving = true
+        settle()
+        isLeaving = false
     }
 }

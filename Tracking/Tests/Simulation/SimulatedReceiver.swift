@@ -12,7 +12,7 @@ struct SimulatedReceiver {
         var lowPowerSpacing = 1
     }
 
-    private var random: SeededRandom
+    private var random: SimulatedRandom
     private var slow = (x: 0.0, y: 0.0)
     private var fast = (x: 0.0, y: 0.0)
     private var nextIndoors = 0
@@ -23,7 +23,7 @@ struct SimulatedReceiver {
     private var approximate: (at: Int, place: TrackCoordinate)?
     private(set) var last: CLLocation?
 
-    init(seed: UInt64) { random = SeededRandom(seed ^ 0x6E05) }
+    init(seed: UInt64) { random = SimulatedRandom(seed ^ 0x6E05) }
 
     static func location(
         _ place: TrackCoordinate, accuracy: Double, speed: Double = -1, speedAccuracy: Double = -1,

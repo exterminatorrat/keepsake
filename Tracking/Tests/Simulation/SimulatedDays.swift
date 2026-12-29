@@ -25,13 +25,13 @@ struct SimulatedDays {
     private(set) var legs: [(kind: Kind, start: Int, end: Int)] = []
     let latitude: Double
     let longitude: Double
-    private var random: SeededRandom
+    private var random: SimulatedRandom
     private var x = 0.0
     private var y = 0.0
     private var heading = 0.0
 
     init(seed: UInt64, days: Int, homebody: Bool = false) {
-        random = SeededRandom(seed ^ 0xDA15)
+        random = SimulatedRandom(seed ^ 0xDA15)
         latitude = random.between(-52, 60)
         longitude = random.between(-179, 179)
         moments.reserveCapacity(days * 86_400)

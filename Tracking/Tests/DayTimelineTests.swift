@@ -182,6 +182,29 @@ struct DayTimelineTests {
         for (a, b) in zip(timeline.items, timeline.items.dropFirst()) { #expect(a.end == b.start) }
     }
 
+    /// Wi-Fi positioning sometimes puts a phone in the next street for a moment.
+    @Test(arguments: [true, false])
+    func aPhoneThatJumpsIndoorsHasNotMoved(motion: Bool) {
+        var day = SimulatedDay(motion: motion, seed: 31)
+        day.stay(90)
+        day.jump(280, seconds: 45)
+        day.stay(60)
+        day.jump(150, seconds: 5)
+        day.stay(60)
+        let timeline = day.timeline()
+        #expect(timeline.trips.isEmpty)
+        #expect(timeline.totals.places == 1)
+    }
+
+    @Test func aSteadyWalkStaysAWalkWhenTheMotionChipFeelsACar() {
+        var day = SimulatedDay(motion: true, seed: 32)
+        day.mistakesWalksForDrives = true
+        day.stay(30)
+        day.walk(14)
+        day.stay(30)
+        #expect(day.timeline().trips.map(\.mode) == [.walking])
+    }
+
     @Test func emptyAndSinglePointDaysHoldNothing() {
         let interval = DateInterval(start: SimulatedDay.start, duration: 86400)
         #expect(DayTimeline(samples: [], in: interval, isOpen: true).items.isEmpty)
@@ -233,7 +256,7 @@ struct SimulatedDay {
     }
 
     private struct Moment {
-        let x: Double, y: Double, speed: Double, truth: Truth, delivered: Bool, closed: Bool, recording: UUID
+        let x: Double, y: Double, speed: Double, truth: Truth, delivered: Bool, closed: Bool, recording: UUID, jumped: Bool
     }
 
     struct Score {
@@ -246,6 +269,8 @@ struct SimulatedDay {
     private let motion: Bool
     /// Between tall buildings: errors of 20 to 50 m and a poor speed reading.
     var streetCanyon = false
+    /// The motion chip takes every step for a car.
+    var mistakesWalksForDrives = false
     private var random: SeededRandom
     private var moments: [Moment] = []
     private var x = 0.0
@@ -340,6 +365,14 @@ struct SimulatedDay {
         }
     }
 
+    /// The phone lies still while its fixes come from another place, and then from here again.
+    mutating func jump(_ metres: Double, seconds: Int) {
+        x += metres
+        for _ in 0..<seconds { step(0, .still, jumped: true) }
+        x -= metres
+        for _ in 0..<30 { step(0, .still, jumped: true) }
+    }
+
     /// The phone keeps moving but nothing is delivered.
     mutating func silence(_ minutes: Double, _ speed: Double) {
         for _ in 0..<Int(minutes * 60) { step(speed, .moving(.vehicle), delivered: false) }
@@ -355,7 +388,8 @@ struct SimulatedDay {
     }
 
     private mutating func step(
-        _ speed: Double, _ truth: Truth, turn: Double = 0, delivered: Bool = true, closed: Bool = false, shown: Double? = nil
+        _ speed: Double, _ truth: Truth, turn: Double = 0, delivered: Bool = true, closed: Bool = false, shown: Double? = nil,
+        jumped: Bool = false
     ) {
         heading += turn * random.normal()
         x += speed * sin(heading)
@@ -366,7 +400,7 @@ struct SimulatedDay {
         case .jammed: distances[.vehicle, default: 0] += speed
         case .still: break
         }
-        moments.append(Moment(x: x, y: y, speed: speed, truth: truth, delivered: delivered, closed: closed, recording: recording))
+        moments.append(Moment(x: x, y: y, speed: speed, truth: truth, delivered: delivered, closed: closed, recording: recording, jumped: jumped))
     }
 
     /// One fix a second with drifting error, quiet while still, and activity hints that arrive late and sometimes drop out.
@@ -389,6 +423,7 @@ struct SimulatedDay {
             let real: Movement = switch moment.truth {
             case .still: .stationary
             case .jammed: .automotive
+            case .moving(.walking) where mistakesWalksForDrives: .automotive
             case .moving(.walking): moment.speed > 0 ? .walking : .stationary
             case .moving(.running): .running
             case .moving(.cycling): .cycling
@@ -403,7 +438,7 @@ struct SimulatedDay {
             let resting = stillSince.map { second - $0 } ?? 0
             wasClosed = wasClosed || moment.closed
             // Core Location reports stationary, then goes quiet until the phone moves.
-            guard moment.delivered, resting < 200 || resting % 900 == 0 else { continue }
+            guard moment.delivered, moment.jumped || resting < 200 || resting % 900 == 0 else { continue }
             if active != moment.recording {
                 active = moment.recording
                 policy = TrackingPolicy(startedAt: time, resuming: false)
@@ -416,7 +451,7 @@ struct SimulatedDay {
                 latitude: (moment.y + driftY) / 111_195, longitude: (moment.x + driftX) / 111_195,
                 horizontalAccuracy: accuracy,
                 speed: max(0, moment.speed + (streetCanyon ? 0.9 : 0.25) * random.normal()), speedAccuracy: streetCanyon ? 2 : 0.5,
-                isStationary: resting > 120
+                isStationary: resting > 120 && !moment.jumped
             )
             let conditions = TrackingConditions(
                 precise: true, background: true, lowPower: false, lowBattery: false, thermalPressure: false,

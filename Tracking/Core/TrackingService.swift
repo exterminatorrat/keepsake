@@ -36,7 +36,13 @@ final class TrackingService {
         case checking, off, permissionRequired, starting, recording, interrupted, stopping, unconfirmed, storageUnavailable
     }
 
-    private(set) var state = State.checking
+    /// What the debug build's phone test writes down.
+    enum Note { case woke(WakeEvent.Kind), state(State), phone(lowPower: Bool, refresh: Bool) }
+
+    private(set) var state = State.checking {
+        didSet { if state != oldValue { onNote?(.state(state)) } }
+    }
+    @ObservationIgnored var onNote: ((Note) -> Void)?
     private(set) var problem: String?
     private(set) var permission: LocationAuthorization
     private(set) var precise: Bool
@@ -109,7 +115,11 @@ final class TrackingService {
             if source.metrics.stored.isMultiple(of: 200) { maintainHistory() }
         }
         anchors.onWake = { [weak self] event in self?.woke(event) }
-        phone.onChange = { [weak self] in self?.refreshPhone() }
+        phone.onChange = { [weak self] in
+            guard let self else { return }
+            refreshPhone()
+            onNote?(.phone(lowPower: isLowPower, refresh: refreshAvailable))
+        }
         refreshPhone()
     }
 
@@ -177,6 +187,7 @@ final class TrackingService {
         if event.kind == .leftArea, isWanted, let place = event.location ?? source.latest.map(CLLocation.init) {
             watch(TrackCoordinate(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude))
         }
+        onNote?(.woke(event.kind))
         let done = phone.stayAwake("Continue recording")
         tell(.woke)
         Task {

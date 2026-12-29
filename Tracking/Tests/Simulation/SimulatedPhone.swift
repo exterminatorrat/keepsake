@@ -32,7 +32,7 @@ final class SimulatedPhone {
     let days: SimulatedDays
     let rules: SystemRules
     let disk: SimulatedDisk
-    private var random: SeededRandom
+    private var random: SimulatedRandom
     private var receiver: SimulatedReceiver
 
     // The phone
@@ -122,7 +122,6 @@ final class SimulatedPhone {
         let surroundings: SimulatedSurroundings
         let anchors: SimulatedAnchors
         var pendingPermissionChange = false
-        var openArchives: [TrackingArchive] = []
 
         init(phone: SimulatedPhone) {
             permission = SimulatedPermission(phone)
@@ -145,7 +144,7 @@ final class SimulatedPhone {
         self.rules = rules
         self.motionAllowed = motionAllowed
         startedWithMotion = motionAllowed
-        random = SeededRandom(seed ^ 0xF0E)
+        random = SimulatedRandom(seed ^ 0xF0E)
         receiver = SimulatedReceiver(seed: seed)
         disk = try SimulatedDisk()
         lastChange = (days.moments[0].x, days.moments[0].y, 0)
@@ -188,7 +187,10 @@ final class SimulatedPhone {
                         && now >= refusedUntil && (!silent || (now >= stubbornUntil && running))
                 )
             }
-            log.claimed += app?.service.source.metrics.stored ?? 0
+            // The days are over. What was saved is read from the disk, as after a relaunch.
+            let closings = log.ends.count
+            end("the days are over")
+            log.ends.removeLast(log.ends.count - closings)
         }
     }
 
@@ -251,7 +253,7 @@ final class SimulatedPhone {
         awake.removeAll()
         awakeUntil = -1
         self.app = nil
-        disk.released(app.openArchives, time: time)
+        disk.released(time)
         // Reports that were on their way to the app wait with iOS and come with the next launch.
     }
 
@@ -275,13 +277,9 @@ final class SimulatedPhone {
         let disk = disk
         return { [weak self] create in
             guard await self?.isUnlockedSinceStart == true else { throw RouteStoreError.unreadableSource }
-            let archive = try await disk.open(create: create)
-            if let archive { await self?.keep(archive) }
-            return archive
+            return try await disk.open(create: create)
         }
     }
-
-    private func keep(_ archive: TrackingArchive) { app?.openArchives.append(archive) }
 
     private func happen(_ what: Happening) {
         switch what {

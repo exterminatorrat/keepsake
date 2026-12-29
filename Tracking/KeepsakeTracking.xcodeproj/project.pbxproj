@@ -37,6 +37,22 @@
 		F6D7F29A8AC801D24A03B608 /* TrackingApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CF6DE1C62BB865C4676DC0 /* TrackingApp.swift */; };
 		F93D8206E1656B1A191EA3FA /* LocalCapturePersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95897F6E081A937EEC2BE36B /* LocalCapturePersistence.swift */; };
 		FB2056BEA05FE6315A9BBE77 /* RecordingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAD5F65173E4EFC693030BF /* RecordingState.swift */; };
+		F09E7D009A4D95B6D0B4FC81 /* PhoneTestLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94511FF9F59A15CFC0B29BBE /* PhoneTestLog.swift */; };
+		289008F13EAB36AC37A88DF3 /* PhoneTestSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CFC6A270A034340A946639 /* PhoneTestSummary.swift */; };
+		D9E15076C857A379D9E56ABB /* TrackingClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5BC77617F52D82F2A593F22 /* TrackingClock.swift */; };
+		5BC08DD7FE126A298578EC4A /* TrackingEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6CD7A8309AB6D1F441A6578 /* TrackingEnvironment.swift */; };
+		7A36576FA6CEBF3172F9860A /* PhoneTestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 528C49F406E1E900FB39E0DC /* PhoneTestTests.swift */; };
+		AA0D48E14DF1C4838B0A6F2C /* SimulationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABCD100BD66060872D0A692 /* SimulationTests.swift */; };
+		4D66FFFB848E6A314236A85E /* DiskFaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57511209FAC4614E428262AB /* DiskFaults.swift */; };
+		EC65E526C0319BAFEB4DC380 /* PassMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2CE81BA2A8CFFDCB08E15D /* PassMarks.swift */; };
+		A882BB68C016BAD5985F5F3D /* SimulatedDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32DA69C837F89EB100420BD2 /* SimulatedDays.swift */; };
+		BE8E11C322A2CFA58ECF6FE9 /* SimulatedDisk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E7B61DC89F2076C258C10A /* SimulatedDisk.swift */; };
+		A60457A55DDA0C394D833A8F /* SimulatedPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BB75790B2A3C0C79DA0D1B /* SimulatedPhone.swift */; };
+		216CD8F4C6DDF10E826F8337 /* SimulatedReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D6A0F87B6F3721BA145609 /* SimulatedReceiver.swift */; };
+		B385399D7BBB88301ED940B5 /* SimulatedScenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCEA9F9B9F6B4B969BDDABB /* SimulatedScenario.swift */; };
+		1A0436D177CB4C9933CC33C6 /* SimulatedTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734259F942E9DCAC7CC20F1C /* SimulatedTime.swift */; };
+		50EDF98BE51CD87E2C32F37C /* SimulationScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8005D305B4FC25C9ECD5D9D6 /* SimulationScore.swift */; };
+		206C5117DA96C2EF89C3F521 /* SimulatorRouteTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A564A584B0F152DDD022DF8 /* SimulatorRouteTest.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -82,6 +98,22 @@
 		D9CF6DE1C62BB865C4676DC0 /* TrackingApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingApp.swift; sourceTree = "<group>"; };
 		DDE24BEFA151FCF5410B1B9E /* TrackingServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingServiceTests.swift; sourceTree = "<group>"; };
 		FBAA1E755D33DE8AD95C13B8 /* LocationAuthorizationObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationAuthorizationObserver.swift; sourceTree = "<group>"; };
+		94511FF9F59A15CFC0B29BBE /* PhoneTestLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTestLog.swift; sourceTree = "<group>"; };
+		77CFC6A270A034340A946639 /* PhoneTestSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTestSummary.swift; sourceTree = "<group>"; };
+		F5BC77617F52D82F2A593F22 /* TrackingClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingClock.swift; sourceTree = "<group>"; };
+		D6CD7A8309AB6D1F441A6578 /* TrackingEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingEnvironment.swift; sourceTree = "<group>"; };
+		528C49F406E1E900FB39E0DC /* PhoneTestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTestTests.swift; sourceTree = "<group>"; };
+		9ABCD100BD66060872D0A692 /* SimulationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationTests.swift; sourceTree = "<group>"; };
+		57511209FAC4614E428262AB /* DiskFaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskFaults.swift; sourceTree = "<group>"; };
+		1F2CE81BA2A8CFFDCB08E15D /* PassMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassMarks.swift; sourceTree = "<group>"; };
+		32DA69C837F89EB100420BD2 /* SimulatedDays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedDays.swift; sourceTree = "<group>"; };
+		30E7B61DC89F2076C258C10A /* SimulatedDisk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedDisk.swift; sourceTree = "<group>"; };
+		A2BB75790B2A3C0C79DA0D1B /* SimulatedPhone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedPhone.swift; sourceTree = "<group>"; };
+		D6D6A0F87B6F3721BA145609 /* SimulatedReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedReceiver.swift; sourceTree = "<group>"; };
+		9CCEA9F9B9F6B4B969BDDABB /* SimulatedScenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedScenario.swift; sourceTree = "<group>"; };
+		734259F942E9DCAC7CC20F1C /* SimulatedTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedTime.swift; sourceTree = "<group>"; };
+		8005D305B4FC25C9ECD5D9D6 /* SimulationScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationScore.swift; sourceTree = "<group>"; };
+		9A564A584B0F152DDD022DF8 /* SimulatorRouteTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorRouteTest.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -129,6 +161,9 @@
 		5DC4D9013090C12C8E6DE773 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				9ABCD100BD66060872D0A692 /* SimulationTests.swift */,
+				528C49F406E1E900FB39E0DC /* PhoneTestTests.swift */,
+				91FA27A85F5A945686B0578F /* Simulation */,
 				CE7809BD5C56BF13BA97F633 /* TrackingPolicyTests.swift */,
 				513D9A31E9E452D77FA3140B /* TrackingRecoveryTests.swift */,
 				49987E1D20BAB7FAC0711CEA /* StreamWatchTests.swift */,
@@ -164,6 +199,11 @@
 		B26A8668D65A22B219611E43 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				9A564A584B0F152DDD022DF8 /* SimulatorRouteTest.swift */,
+				D6CD7A8309AB6D1F441A6578 /* TrackingEnvironment.swift */,
+				F5BC77617F52D82F2A593F22 /* TrackingClock.swift */,
+				77CFC6A270A034340A946639 /* PhoneTestSummary.swift */,
+				94511FF9F59A15CFC0B29BBE /* PhoneTestLog.swift */,
 				4871EE433A87D2698EB28EF8 /* TrackingArchive.swift */,
 				BA4DA6781BB2BC80BC8D7F56 /* TrackingPolicy.swift */,
 				861E8B9ABFB960F2154C5EC9 /* TrackingService.swift */,
@@ -194,6 +234,22 @@
 				2EAA8DF67A67A13F90B29FDE /* PilotNamespace.swift */,
 			);
 			path = RecorderPilot;
+			sourceTree = "<group>";
+		};
+		91FA27A85F5A945686B0578F /* Simulation */ = {
+			isa = PBXGroup;
+			children = (
+				8005D305B4FC25C9ECD5D9D6 /* SimulationScore.swift */,
+				734259F942E9DCAC7CC20F1C /* SimulatedTime.swift */,
+				9CCEA9F9B9F6B4B969BDDABB /* SimulatedScenario.swift */,
+				D6D6A0F87B6F3721BA145609 /* SimulatedReceiver.swift */,
+				A2BB75790B2A3C0C79DA0D1B /* SimulatedPhone.swift */,
+				30E7B61DC89F2076C258C10A /* SimulatedDisk.swift */,
+				32DA69C837F89EB100420BD2 /* SimulatedDays.swift */,
+				1F2CE81BA2A8CFFDCB08E15D /* PassMarks.swift */,
+				57511209FAC4614E428262AB /* DiskFaults.swift */,
+			);
+			path = Simulation;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -270,6 +326,17 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				50EDF98BE51CD87E2C32F37C /* SimulationScore.swift in Sources */,
+				1A0436D177CB4C9933CC33C6 /* SimulatedTime.swift in Sources */,
+				B385399D7BBB88301ED940B5 /* SimulatedScenario.swift in Sources */,
+				216CD8F4C6DDF10E826F8337 /* SimulatedReceiver.swift in Sources */,
+				A60457A55DDA0C394D833A8F /* SimulatedPhone.swift in Sources */,
+				BE8E11C322A2CFA58ECF6FE9 /* SimulatedDisk.swift in Sources */,
+				A882BB68C016BAD5985F5F3D /* SimulatedDays.swift in Sources */,
+				EC65E526C0319BAFEB4DC380 /* PassMarks.swift in Sources */,
+				4D66FFFB848E6A314236A85E /* DiskFaults.swift in Sources */,
+				AA0D48E14DF1C4838B0A6F2C /* SimulationTests.swift in Sources */,
+				7A36576FA6CEBF3172F9860A /* PhoneTestTests.swift in Sources */,
 				7857312BE80F6D06689E696C /* TrackingPolicyTests.swift in Sources */,
 				C7599FEDDD3E21BBA801C877 /* TrackingRecoveryTests.swift in Sources */,
 				98AF9F5EFD4BAF847389D526 /* StreamWatchTests.swift in Sources */,
@@ -282,6 +349,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				206C5117DA96C2EF89C3F521 /* SimulatorRouteTest.swift in Sources */,
+				5BC08DD7FE126A298578EC4A /* TrackingEnvironment.swift in Sources */,
+				D9E15076C857A379D9E56ABB /* TrackingClock.swift in Sources */,
+				289008F13EAB36AC37A88DF3 /* PhoneTestSummary.swift in Sources */,
+				F09E7D009A4D95B6D0B4FC81 /* PhoneTestLog.swift in Sources */,
 				5E970E56177705889638EB69 /* AccountCaptureStore.swift in Sources */,
 				5AA633365C55979795DFC59B /* LocalCaptureCoordinator.swift in Sources */,
 				9523D92A669BB6FDAF8AA0E4 /* LocalCaptureHistoryReading.swift in Sources */,

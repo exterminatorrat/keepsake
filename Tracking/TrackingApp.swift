@@ -3,12 +3,22 @@ import UIKit
 
 @MainActor
 final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
+    #if DEBUG && targetEnvironment(simulator)
+    let tracker = SimulatorRouteTest.tracker()
+    #else
     let tracker = TrackingService()
+    #endif
+    #if DEBUG
+    let phoneTest = PhoneTestLog()
+    #endif
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        #if DEBUG
+        phoneTest.attach(tracker)
+        #endif
         let time = BackgroundTime("Verify local recording")
         Task {
             await tracker.restore()
@@ -31,8 +41,18 @@ struct TrackingApp: App {
     var body: some Scene {
         WindowGroup {
             RecordingControls(tracker: delegate.tracker)
+                #if DEBUG
+                .environment(delegate.phoneTest)
+                #endif
                 .onChange(of: phase) { _, phase in
+                    #if DEBUG
+                    if phase == .active { delegate.phoneTest.screen(PhoneTestSummary.opened) }
+                    if phase == .background { delegate.phoneTest.screen("Left") }
+                    #endif
                     if phase == .active { Task { await delegate.tracker.restore() } }
+                    #if DEBUG && targetEnvironment(simulator)
+                    if phase == .active { Task { await SimulatorRouteTest.opened(delegate.tracker, delegate.phoneTest) } }
+                    #endif
                 }
         }
     }
@@ -184,6 +204,9 @@ private struct RecordingControls: View {
                         LabeledContent("Accuracy", value: "±\(fix.horizontalAccuracy.formatted(.number.precision(.fractionLength(0)))) m")
                     }
                 }
+                #if DEBUG
+                PhoneTestControls()
+                #endif
                 if tracker.canClear {
                     Section {
                         Button("Clear recording history", role: .destructive) { confirmClear = true }
@@ -207,3 +230,38 @@ private struct RecordingControls: View {
         }
     }
 }
+
+#if DEBUG
+/// Carry the phone for a day, note what happens, read the answer. Not in the version people get.
+private struct PhoneTestControls: View {
+    @Environment(PhoneTestLog.self) private var log
+    @State private var summary: String?
+    @State private var confirmErase = false
+
+    var body: some View {
+        Section {
+            if log.isOn {
+                Menu("Note what is happening") {
+                    ForEach(PhoneTestLog.marks, id: \.self) { mark in Button(mark) { log.mark(mark) } }
+                }
+                Button("Show result") { summary = PhoneTestSummary(log.entries()).text }
+                if let summary {
+                    Text(summary).font(.footnote).textSelection(.enabled)
+                    ShareLink("Share result, no places", item: summary)
+                }
+                ShareLink("Share full log, with your real places", item: log.file)
+                Button("Erase test", role: .destructive) { confirmErase = true }
+            } else {
+                Button("Begin phone test") { log.begin() }
+            }
+        } header: {
+            Text("Phone test")
+        } footer: {
+            Text("Writes down wake-ups, gaps, battery and places in a file on this iPhone. It stays here until you share it. Tap \u{201C}\(PhoneTestSummary.closing)\u{201D} right before you swipe the app away.")
+        }
+        .confirmationDialog("Erase the phone test?", isPresented: $confirmErase) {
+            Button("Erase test", role: .destructive) { summary = nil; log.erase() }
+        }
+    }
+}
+#endif

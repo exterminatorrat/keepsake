@@ -27,19 +27,19 @@ enum SimulatedScenario: String, CaseIterable, Sendable {
     typealias Script = [(at: Int, what: SimulatedPhone.Happening)]
 
     /// The same seed gives the same script. Things happen mostly while the person is out, because then they hurt.
-    func script(_ random: inout SeededRandom, _ days: SimulatedDays) -> Script {
+    func script(_ random: inout SimulatedRandom, _ days: SimulatedDays) -> Script {
         let count = days.moments.count
-        func out(_ random: inout SeededRandom) -> Int {
+        func out(_ random: inout SimulatedRandom) -> Int {
             guard !days.legs.isEmpty, random.chance(0.75) else { return random.whole(600...(count - 1)) }
             let leg = random.pick(days.legs)
             return max(600, random.whole(max(0, leg.start - 300)...leg.end - 1))
         }
         var script: Script = []
-        func several(_ perDay: Double, _ random: inout SeededRandom, _ body: (Int, inout SeededRandom) -> Void) {
+        func several(_ perDay: Double, _ random: inout SimulatedRandom, _ body: (Int, inout SimulatedRandom) -> Void) {
             for _ in 0..<max(1, Int((perDay * Double(count) / 86_400).rounded())) { body(out(&random), &random) }
         }
         // People look at the app now and then.
-        func looks(_ perDay: Double, _ random: inout SeededRandom) {
+        func looks(_ perDay: Double, _ random: inout SimulatedRandom) {
             several(perDay, &random) { at, random in script.append((at, .open(seconds: random.whole(10...180)))) }
         }
         switch self {
@@ -114,7 +114,7 @@ enum SimulatedScenario: String, CaseIterable, Sendable {
     /// Plays one seed and scores it.
     @MainActor
     func run(seed: UInt64, start: Date, days length: Int? = nil, tracing: Bool = false, look: ((SimulatedPhone) -> Void)? = nil) throws -> SimulationScore {
-        var random = SeededRandom(seed ^ 0x5CE)
+        var random = SimulatedRandom(seed ^ 0x5CE)
         let days = SimulatedDays(seed: seed, days: length ?? self.days, homebody: random.chance(0.15))
         let script = script(&random, days)
         let phone = try SimulatedPhone(seed: seed, days: days, rules: rules, motionAllowed: self != .noMotionAccess, start: start)

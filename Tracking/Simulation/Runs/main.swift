@@ -1,8 +1,13 @@
 import Foundation
 @testable import KeepsakeTracking
 
+// simulate list
 // simulate [runs per scenario] [first seed] [scenario, or all] [notes or trace]
 let arguments = CommandLine.arguments.dropFirst().map { $0 }
+if arguments == ["list"] {
+    for scenario in SimulatedScenario.allCases { print(scenario.rawValue) }
+    exit(0)
+}
 let runs = arguments.first.flatMap { UInt64($0) } ?? 20
 let firstSeed = arguments.dropFirst().first.flatMap { UInt64($0) } ?? 1
 let only = arguments.dropFirst(2).first.flatMap { SimulatedScenario(rawValue: $0) }

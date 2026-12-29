@@ -253,6 +253,42 @@ struct TrackingRecoveryTests {
         #expect(try await service.day(containing: today.addingTimeInterval(-200_000), calendar: calendar).items.isEmpty)
         #expect(try await service.days(last: 5, calendar: calendar) == [yesterday])
     }
+
+    @Test func aFullPhoneKeepsRecordingOnTheSpaceSetAside() async throws {
+        let phone = FullPhone()
+        let fixture = try Fixture { try phone.check($0) }
+        defer { fixture.remove() }
+        let spare = fixture.namespace.root.appendingPathComponent("spare.space")
+        phone.spare = spare.path
+        _ = try await interruptedRecording(fixture)
+        #expect(try spare.resourceValues(forKeys: [.fileSizeKey]).fileSize == 8 << 20)
+        // The store still opens with the extra file beside it.
+        let store = try #require(try await TrackingArchive.open(fixture.namespace, create: false))
+        let epoch = try #require(try await store.readControl().activeEpoch)
+        phone.isFull = true
+        for second in 1...3 {
+            let sample = Self.sample(epoch.recordingID, at: .now.addingTimeInterval(Double(second) * 60 - 300))
+            let receipt = try await store.appendBatch([sample], epoch: epoch, operationID: UUID(), now: .now)
+            #expect(receipt.items.first?.disposition == .stored)
+        }
+        #expect(!FileManager.default.fileExists(atPath: spare.path))
+        phone.isFull = false
+        _ = try await store.prune(now: .now)
+        #expect(FileManager.default.fileExists(atPath: spare.path))
+        #expect(try await store.readSaved(after: 0, limit: 10, now: .now).items.count == 4)
+        await store.close()
+    }
+}
+
+/// No room for anything as long as the spare file is there.
+private final class FullPhone: @unchecked Sendable {
+    var isFull = false
+    var spare = ""
+
+    func check(_ point: RouteStoreFaultPoint) throws {
+        guard isFull, point == .beforeTransactionWrite, FileManager.default.fileExists(atPath: spare) else { return }
+        throw RouteStoreError.insufficientSpace
+    }
 }
 
 /// Fails one storage step on demand, like a full disk or an ended process would.
