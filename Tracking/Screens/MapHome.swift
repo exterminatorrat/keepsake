@@ -177,7 +177,7 @@ struct MapHome: View {
             }
         }
         .onAppear { aim(stage, animated: false) }
-        .onChange(of: Aim(person: memberID, group: group.id, expanded: expanded, stop: stop, height: stage.size.height, hasPlace: members.contains { $0.position != nil })) { aim(stage, animated: true) }
+        .onChange(of: Aim(person: memberID, group: group.id, expanded: expanded, stop: stop, stage: stage, hasPlace: members.contains { $0.position != nil })) { aim(stage, animated: true) }
     }
 
     private struct Aim: Equatable {
@@ -185,7 +185,7 @@ struct MapHome: View {
         let group: SharingGroup.ID
         let expanded: Bool
         let stop: Stop
-        let height: CGFloat
+        let stage: Stage
         let hasPlace: Bool
     }
 
@@ -230,9 +230,9 @@ struct MapHome: View {
     }
 
     /// The streets around a place at the design's scale, with the place in the middle of what nothing covers.
-    private func view(of target: Aimed, _ stage: Stage, zoom: CGFloat = 1) -> MapCameraPosition {
+    private func view(of target: Aimed, _ stage: Stage, zoom: CGFloat = 1, nudge: CGSize = .zero) -> MapCameraPosition {
         let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
-        let center = MKMapPoint(x: target.place.x, y: target.place.y - unit * clear(stage).top / 2)
+        let center = MKMapPoint(x: target.place.x + unit * nudge.width, y: target.place.y + unit * (nudge.height - clear(stage).top / 2))
         // Apple's camera sees 30 degrees from top to bottom.
         let distance = Self.scale * stage.size.height / (2 * tan(.pi / 12)) * zoom
         return .camera(MapCamera(centerCoordinate: center.coordinate, distance: distance))
@@ -241,7 +241,7 @@ struct MapHome: View {
     /// While it is being laid out, Apple's map can come to rest at another zoom or beside the place.
     /// This reads what is on screen once it stops moving, and sends the map there again until both are right.
     private func settle(_ map: MapProxy, _ stage: Stage) async {
-        var last: Reading?, waits = 0, tries = 0
+        var last: Reading?, waits = 0, tries = 0, nudge = CGSize.zero
         while tries < 6 {
             try? await Task.sleep(for: .milliseconds(100))
             guard !Task.isCancelled else { return }
@@ -250,12 +250,19 @@ struct MapHome: View {
             let now = reading(map, aimed, stage)
             if let now, now.isRight, last?.isRight == true { break }
             // Still moving, or not drawn yet.
-            guard waits >= 10 || (now != nil && now == last && waits > 2) else { last = now; continue }
+            let isStill = now != nil && now == last && waits > 2
+            guard isStill || waits >= 10 else { last = now; continue }
             tries += 1
             waits = 0
             last = nil
+            // At the right zoom but beside the place a second time, so aim that much to the other side.
+            if isStill, let now, now.isRightZoom, tries > 1 {
+                nudge.width += now.off.width
+                nudge.height += now.off.height
+            }
             // A hair's breadth of zoom makes it a new place to go, which the map would otherwise ignore.
-            camera = view(of: aimed, stage, zoom: 1 + CGFloat(tries) / 10_000)
+            let next = view(of: aimed, stage, zoom: 1 + CGFloat(tries) / 10_000, nudge: nudge)
+            if isMapReady { withAnimation(motion) { camera = next } } else { camera = next }
         }
         isMapReady = true
     }
@@ -265,7 +272,8 @@ struct MapHome: View {
         let scale: CGFloat
         let off: CGSize
 
-        var isRight: Bool { abs(scale - 1) < 0.02 && abs(off.width) < 2 && abs(off.height) < 2 }
+        var isRightZoom: Bool { abs(scale - 1) < 0.02 }
+        var isRight: Bool { isRightZoom && abs(off.width) < 2 && abs(off.height) < 2 }
     }
 
     private func reading(_ map: MapProxy, _ target: Aimed, _ stage: Stage) -> Reading? {
