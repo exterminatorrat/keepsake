@@ -58,6 +58,28 @@ struct SliceOneStorageTests {
         #expect(throws: AppServiceError.localStorage) { try credentials.lock() }
     }
 
+    /// The real keychain, so this needs a signed build: `CODE_SIGN_IDENTITY=-` is enough in the simulator.
+    @Test func aNewIPhoneHasNoSignInAndThatIsNoError() throws {
+        let keychain = SignInKeychain(service: "test.\(UUID())"), other = SignInKeychain(service: "test.\(UUID())")
+        let credentials = AuthCredentialStore(storage: keychain)
+        #expect(try !credentials.isLocked())
+        #expect(try credentials.storedSession() == nil)
+        try credentials.clearCredentials()
+
+        let account = UUID()
+        try credentials.lock()
+        try credentials.lock(accountID: account)
+        #expect(try credentials.lockedAccount()?.rawValue == account)
+        try keychain.store(key: BackendConfiguration.sessionKey, value: Data([1]))
+        try keychain.store(key: BackendConfiguration.sessionKey, value: Data([2]))
+        #expect(try keychain.retrieve(key: BackendConfiguration.sessionKey) == Data([2]))
+        #expect(try other.retrieve(key: BackendConfiguration.sessionKey) == nil)
+        try credentials.clearCredentials()
+        try credentials.unlock()
+        #expect(try keychain.retrieve(key: BackendConfiguration.sessionKey) == nil)
+        #expect(try !credentials.isLocked())
+    }
+
     @Test func cacheRejectsWrongOwnerSchemaAndCorruptBytes() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

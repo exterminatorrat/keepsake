@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Supabase
 
 typealias BackendFetch = @Sendable (URLRequest) async throws -> (Data, URLResponse)
@@ -36,6 +37,41 @@ struct BackendConfiguration: Sendable {
         #else
         false
         #endif
+    }
+}
+
+/// The sign-in in the keychain. It can be read once the iPhone was unlocked after a restart, and never leaves this iPhone.
+///
+/// Supabase's own store reports an entry that isn't there as an error. On a new iPhone nothing is there yet, and that is
+/// something else than storage that can't be read.
+struct SignInKeychain: AuthLocalStorage {
+    struct Failure: Error, Equatable { let status: OSStatus }
+
+    let service: String
+
+    private func entry(_ key: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: key]
+    }
+
+    func retrieve(key: String) throws -> Data? {
+        var query = entry(key), found: CFTypeRef?
+        query[kSecReturnData] = true
+        let status = SecItemCopyMatching(query as CFDictionary, &found)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = found as? Data else { throw Failure(status: status) }
+        return data
+    }
+
+    func store(key: String, value: Data) throws {
+        let content: [CFString: Any] = [kSecValueData: value, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        var status = SecItemUpdate(entry(key) as CFDictionary, content as CFDictionary)
+        if status == errSecItemNotFound { status = SecItemAdd(entry(key).merging(content) { $1 } as CFDictionary, nil) }
+        guard status == errSecSuccess else { throw Failure(status: status) }
+    }
+
+    func remove(key: String) throws {
+        let status = SecItemDelete(entry(key) as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure(status: status) }
     }
 }
 
@@ -132,7 +168,7 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
          fetch: @escaping BackendFetch = { try await URLSession.shared.data(for: $0) }) {
         self.cache = cache
         self.latch = latch
-        let storage = storage ?? KeychainLocalStorage(service: configuration.namespace, accessGroup: nil)
+        let storage = storage ?? SignInKeychain(service: configuration.namespace)
         credentials = AuthCredentialStore(storage: storage)
         client = Clients(configuration: configuration, storage: storage, fetch: fetch)
     }
