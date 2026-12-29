@@ -15,7 +15,7 @@ fail() { say "- **failed**: $*"; failed=1; }
 
 # A database with the project's own migrations.
 port=5499 database=postgresql://postgres@127.0.0.1:5499/keepsake
-initdb -D "$work/db" -A trust -U postgres > /dev/null && pg_ctl -D "$work/db" -o "-p $port -k $work" -l "$work/db.log" -w start > /dev/null || exit 1
+initdb -D "$work/db" -A trust -U postgres > /dev/null && pg_ctl -D "$work/db" -o "-p $port -k /tmp" -l "$work/db.log" -w start > /dev/null || exit 1
 sql() { psql "$database" -qXAt -v ON_ERROR_STOP=1 "$@"; }
 psql "postgresql://postgres@127.0.0.1:$port/postgres" -qXc "create database keepsake" || exit 1
 for file in "$root/Sync/Tests/local-database.sql" "$root"/supabase/migrations/*.sql; do sql -f "$file" > /dev/null || exit 1; done
@@ -151,7 +151,7 @@ from (select (p->>'observed_at')::timestamptz at
 commit;
 SQL
 )
-[ "${hidden%% *}" = 0 ] && pass "Ben can never look up where Ana went while paused ($hidden places)" || fail "places from the pause can be read: $hidden"
+[[ $hidden == "0 of "[1-9]* ]] && pass "Ben can never look up where Ana went while paused ($hidden places)" || fail "places from the pause can be read: $hidden"
 
 say "### Closed and opened again without a connection"
 close ben; offline ben; sleep 2; open ben

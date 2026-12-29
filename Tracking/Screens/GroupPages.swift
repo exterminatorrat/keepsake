@@ -562,7 +562,7 @@ struct MembersScreen: View {
     }
 
     static func removing(_ person: Person, from group: SharingGroup, _ people: any PeopleSource) -> Question {
-        Question(icon: "trash", isRed: true, title: "Remove \(person.name)?",
+        Question(icon: "remove", isRed: true, title: "Remove \(person.name)?",
                  text: "\(person.name) will no longer have access to this group or its shared content.", yes: "Remove member") {
             try await people.remove(person.id, from: group.id)
         }
