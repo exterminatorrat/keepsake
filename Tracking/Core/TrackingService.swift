@@ -41,7 +41,7 @@ final class TrackingService {
     private(set) var permission: LocationAuthorization
     private(set) var precise: Bool
     private(set) var maintenanceFailed = false
-    private(set) var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private(set) var isLowPower: Bool
     private var refreshAvailable = true
     private var lastKnown: RouteSample?
     let source: TrackingSource
@@ -51,6 +51,8 @@ final class TrackingService {
     private let servicesEnabled: @MainActor () async -> Bool
     private let foreground: () -> Bool
     private let anchors: any WakeAnchoring
+    private let phone: any TrackingSurroundings
+    private let clock: TrackingClock
     private var archive: TrackingArchive?
     private var lifecycle: LocalCaptureLifecycle?
     private var busy = false
@@ -80,6 +82,8 @@ final class TrackingService {
         platform: any RecorderRuntimePlatform = CoreLocationRecorderRuntimePlatform(),
         openArchive: @escaping @Sendable (Bool) async throws -> TrackingArchive? = { try await TrackingArchive.local(create: $0) },
         anchors: any WakeAnchoring = CoreLocationWakeAnchors(),
+        environment: any TrackingSurroundings = TrackingEnvironment(),
+        clock: TrackingClock = TrackingClock(),
         servicesEnabled: @escaping @MainActor () async -> Bool = { await SystemLocationServicesStatusSource().servicesEnabled() },
         foreground: @escaping () -> Bool = { UIApplication.shared.applicationState == .active }
     ) {
@@ -87,12 +91,15 @@ final class TrackingService {
         self.auth = auth
         self.platform = platform
         self.anchors = anchors
+        phone = environment
+        isLowPower = environment.isLowPower
+        self.clock = clock
         self.openArchive = openArchive
         self.servicesEnabled = servicesEnabled
         self.foreground = foreground
         permission = observer.capabilities.authorization
         precise = observer.capabilities.fullAccuracy
-        source = TrackingSource(upstream: upstream, authorization: auth, environment: TrackingEnvironment())
+        source = TrackingSource(upstream: upstream, authorization: auth, environment: environment, clock: clock)
         auth.onPermissionChange = { [weak self] in self?.permissionsChanged() }
         source.onStored = { [weak self] in
             guard let self else { return }
@@ -102,7 +109,8 @@ final class TrackingService {
             if source.metrics.stored.isMultiple(of: 200) { maintainHistory() }
         }
         anchors.onWake = { [weak self] event in self?.woke(event) }
-        observePhone()
+        phone.onChange = { [weak self] in self?.refreshPhone() }
+        refreshPhone()
     }
 
     var canStop: Bool {
@@ -143,7 +151,7 @@ final class TrackingService {
             defer { busy = false }
             _ = try? await lifecycle.reconcileUncertain()
             guard case .uncertain = lifecycle.state, !stopRequested else { return !stopRequested }
-            for _ in 0..<100 where !lifecycle.isRuntimeQuiescent { try? await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<100 where !lifecycle.isRuntimeQuiescent { try? await clock.sleep(.milliseconds(50)) }
             guard lifecycle.isRuntimeQuiescent, !stopRequested else { return false }
             lifecycle.onChange = nil
             lifecycle.onInterruption = nil
@@ -160,7 +168,7 @@ final class TrackingService {
         let before = source.metrics.stored
         for _ in 0..<(seconds * 2) {
             guard isWanted, source.metrics.stored == before else { return }
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await clock.sleep(.milliseconds(500))
         }
     }
 
@@ -169,7 +177,7 @@ final class TrackingService {
         if event.kind == .leftArea, isWanted, let place = event.location ?? source.latest.map(CLLocation.init) {
             watch(TrackCoordinate(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude))
         }
-        let time = BackgroundTime("Continue recording")
+        let done = phone.stayAwake("Continue recording")
         tell(.woke)
         Task {
             retryCount = 0
@@ -177,7 +185,7 @@ final class TrackingService {
             // A running recorder only needs the check that `wake` just did. Restoring would drop its motion hint.
             if state != .recording { await restore() }
             await settle(within: 20)
-            time.end()
+            done()
         }
     }
 
@@ -194,20 +202,9 @@ final class TrackingService {
         anchors.arm(around: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude))
     }
 
-    private func observePhone() {
-        let center = NotificationCenter.default
-        for name in [Notification.Name.NSProcessInfoPowerStateDidChange,
-                     UIApplication.backgroundRefreshStatusDidChangeNotification] {
-            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refreshPhone() }
-            }
-        }
-        refreshPhone()
-    }
-
     private func refreshPhone() {
-        isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        refreshAvailable = UIApplication.shared.backgroundRefreshStatus == .available
+        isLowPower = phone.isLowPower
+        refreshAvailable = phone.canRefreshInBackground
     }
 
     func start() async {
@@ -234,7 +231,7 @@ final class TrackingService {
         do {
             let session = try await LocalCaptureLifecycle.open(
                 persistence: store, reopenVerifiedStore: { try await store.reopen() },
-                locationUpdateSource: source, authorization: auth, runtimePlatform: platform,
+                locationUpdateSource: source, authorization: auth, runtimePlatform: platform, now: clock.date,
                 isLocationServicesEnabled: servicesEnabled
             )
             session.onChange = { [weak self] in self?.observeState() }
@@ -262,7 +259,7 @@ final class TrackingService {
                 return
             }
             if source.latest == nil, lastKnown == nil {
-                lastKnown = try? await archive.readLastSaved(before: .distantFuture, now: .now)?.sample
+                lastKnown = try? await archive.readLastSaved(before: .distantFuture, now: clock.date())?.sample
             }
             guard !stopRequested else { return }
             let intent: TrackingIntent
@@ -271,7 +268,7 @@ final class TrackingService {
             case .stopped:
                 resuming = false
                 if explicit {
-                    intent = TrackingIntent(recordingID: UUID(), startedAt: .now)
+                    intent = TrackingIntent(recordingID: UUID(), startedAt: clock.date())
                 } else if let saved = try await unfinishedStart(archive, lifecycle) {
                     intent = saved
                 } else {
@@ -299,7 +296,7 @@ final class TrackingService {
             guard !stopRequested else { return }
             // The observer learns this on its own a moment later, which matters when iOS launched us in the background.
             for _ in 0..<40 where enabled && !auth.capabilities.servicesEnabled {
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await clock.sleep(.milliseconds(50))
             }
             guard !stopRequested else { return }
             guard enabled, auth.capabilities.servicesEnabled,
@@ -359,7 +356,7 @@ final class TrackingService {
         guard let lifecycle, !stopRequested else { return }
         switch lifecycle.state {
         case .active:
-            if state != .recording { activeSince = .now }
+            if state != .recording { activeSince = clock.instant() }
             state = .recording
         case .resumeRequired: state = .interrupted
         case .uncertain, .stopUnconfirmed:
@@ -375,7 +372,7 @@ final class TrackingService {
 
     private func interrupted(_ reason: LocalCaptureLifecycleInterruption) {
         guard !stopRequested else { return }
-        if let activeSince, activeSince.duration(to: .now) >= .seconds(60) { retryCount = 0 }
+        if let activeSince, activeSince.duration(to: clock.instant()) >= .seconds(60) { retryCount = 0 }
         activeSince = nil
         state = .interrupted
         switch reason {
@@ -400,8 +397,11 @@ final class TrackingService {
         let delays = [1, 4, 15, 60, 300]
         let delay = delays[min(retryCount, delays.count - 1)]
         retryCount += 1
-        retry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
+        // Without a running recording iOS suspends the app, so the first tries need borrowed time.
+        let done = delay <= 15 ? phone.stayAwake("Resume recording") : nil
+        retry = Task { [weak self, clock] in
+            defer { done?() }
+            try? await clock.sleep(.seconds(delay))
             guard !Task.isCancelled, let self else { return }
             retry = nil
             guard !busy else { return retryLater() }
@@ -452,7 +452,7 @@ final class TrackingService {
             guard state == .off || state == .permissionRequired else { throw RouteStoreError.storeClosed }
             return TrackingReport(days: days)
         }
-        return try await TrackingReport.load(from: archive, days: days, now: .now)
+        return try await TrackingReport.load(from: archive, days: days, now: clock.date())
     }
 
     func history(
@@ -461,7 +461,7 @@ final class TrackingService {
         guard let archive else { throw RouteStoreError.storeClosed }
         return try await archive.readPage(
             interval: CapturePageInterval(start: from, end: to),
-            now: cursor?.queryNow ?? .now, limit: 128, cursor: cursor
+            now: cursor?.queryNow ?? clock.date(), limit: 128, cursor: cursor
         )
     }
 
@@ -477,7 +477,7 @@ final class TrackingService {
         _ = try await lifecycle.clearHistory(expectedControlRevision: snapshot.revision, operationID: UUID())
         source.reset()
         lastKnown = nil
-        tell(.cleared(at: .now))
+        tell(.cleared(at: clock.date()))
         maintainHistory()
     }
 
@@ -486,13 +486,12 @@ final class TrackingService {
     }
 
     private func maintainHistory() {
-        guard let archive, maintenance == nil, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        maintenance = Task { [weak self] in
+        guard let archive, maintenance == nil, !phone.isLowPower else { return }
+        maintenance = Task { [weak self, clock] in
             defer { self?.maintenance = nil }
             do {
                 for _ in 0..<4 {
-                    guard !Task.isCancelled, try await archive.prune(now: .now) else { break }
-                    await Task.yield()
+                    guard !Task.isCancelled, try await archive.prune(now: clock.date()) else { break }
                 }
                 self?.maintenanceFailed = false
             } catch {
@@ -517,7 +516,7 @@ extension TrackingService {
         if permission != .always { issues.append(.noAlwaysAccess) }
         if state == .storageUnavailable { issues.append(.storageLocked) }
         if state == .unconfirmed { issues.append(.storageUnverified) }
-        if let position, position.sample.observedAt.timeIntervalSinceNow > 60 { issues.append(.clockMovedBack) }
+        if let position, position.sample.observedAt.timeIntervalSince(clock.date()) > 60 { issues.append(.clockMovedBack) }
         if !precise { issues.append(.preciseOff) }
         if !refreshAvailable { issues.append(.backgroundRefreshOff) }
         let isBlocked = issues.contains(where: \.stopsRecording)
@@ -544,14 +543,14 @@ extension TrackingService {
     /// Saved rows above `sequence`, oldest first. Read until it comes back empty.
     func savedSamples(after sequence: Int64, limit: Int) async throws -> [CaptureSampleEnvelope] {
         if hasNothing { return [] }
-        return try await readable().readSaved(after: sequence, limit: limit, now: .now).items
+        return try await readable().readSaved(after: sequence, limit: limit, now: clock.date()).items
     }
 
     func lastSavedSequence() async throws -> Int64 { try await savedState().lastSequence }
 
     func savedState() async throws -> SavedState {
         if hasNothing { return SavedState(lastSequence: 0, clearedThroughSequence: 0) }
-        let page = try await readable().readSaved(after: .max, limit: 1, now: .now)
+        let page = try await readable().readSaved(after: .max, limit: 1, now: clock.date())
         return SavedState(lastSequence: page.lastSequence, clearedThroughSequence: page.clearedThroughSequence)
     }
 
@@ -569,15 +568,15 @@ extension TrackingService {
     func freshFix(timeout: Duration = .seconds(20)) async -> RouteSample? {
         guard state == .recording else { return nil }
         let before = source.latest?.id
-        let asked = Date.now
-        let deadline = ContinuousClock.now + timeout
+        let asked = clock.date()
+        let deadline = clock.instant() + timeout
         source.askForFix()
         while state == .recording, !Task.isCancelled {
             if let latest = source.latest, latest.id != before, asked.timeIntervalSince(latest.observedAt) < 10 {
                 return latest
             }
-            guard ContinuousClock.now < deadline else { break }
-            try? await Task.sleep(for: .milliseconds(200))
+            guard clock.instant() < deadline else { break }
+            try? await clock.sleep(.milliseconds(200))
         }
         return nil
     }
@@ -592,20 +591,19 @@ extension TrackingService {
             let archive = try readable()
             for attempt in 1... {
                 do {
-                    samples = try await Self.samples(in: interval, from: archive)
+                    samples = try await Self.samples(in: interval, from: archive, now: clock.date())
                     break
                 } catch CapturePersistenceError.cursorInvalidated where attempt < 3 {
                     // Old rows were cleaned up while we were reading.
                 }
             }
         }
-        return await Self.timeline(samples, interval, isOpen: isWanted && interval.contains(.now))
+        return await Self.timeline(samples, interval, isOpen: isWanted && interval.contains(clock.date()))
     }
 
     private static func samples(
-        in interval: DateInterval, from archive: TrackingArchive
+        in interval: DateInterval, from archive: TrackingArchive, now: Date
     ) async throws -> [CaptureSampleEnvelope] {
-        let now = Date.now
         var samples: [CaptureSampleEnvelope] = []
         // The neighbours on both sides show a night at home as one stop.
         if let before = try await archive.readLastSaved(before: interval.start, now: now) { samples.append(before) }
@@ -633,7 +631,7 @@ extension TrackingService {
     func days(last count: Int, calendar: Calendar = .current) async throws -> [Date] {
         if hasNothing { return [] }
         let archive = try readable()
-        let now = Date.now
+        let now = clock.date()
         var days: [Date] = []
         for offset in 0..<max(0, min(count, 91)) {
             try Task.checkCancellation()
@@ -645,24 +643,6 @@ extension TrackingService {
             if !page.items.isEmpty { days.append(day.start) }
         }
         return days
-    }
-}
-
-/// Keeps the app awake for a moment after iOS launched or woke it.
-@MainActor
-final class BackgroundTime {
-    private var id = UIBackgroundTaskIdentifier.invalid
-
-    init(_ name: String) {
-        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            MainActor.assumeIsolated { self?.end() }
-        }
-    }
-
-    func end() {
-        guard id != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(id)
-        id = .invalid
     }
 }
 

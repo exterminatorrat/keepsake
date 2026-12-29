@@ -392,11 +392,15 @@ extension DayTimeline {
 
     /// A short step away and back, usually indoor drift, doesn't end a stop.
     private static func wandered(_ points: [Point], from a: ClosedRange<Int>, to b: ClosedRange<Int>) -> Bool {
-        guard points[a.upperBound].recordingID == points[b.lowerBound].recordingID,
-              points[b.lowerBound].time.timeIntervalSince(points[a.upperBound].time) <= minimumStay else { return false }
+        let away = points[b.lowerBound].time.timeIntervalSince(points[a.upperBound].time)
+        guard points[a.upperBound].recordingID == points[b.lowerBound].recordingID, away <= 900 else { return false }
         let center = middle(points[a])
         guard center.distance(to: middle(points[b])) <= 100 else { return false }
-        return points[a.upperBound...b.lowerBound].allSatisfy { center.distance(to: $0.place) <= 200 }
+        let between = points[a.upperBound...b.lowerBound]
+        if away <= minimumStay, between.allSatisfy({ center.distance(to: $0.place) <= 200 }) { return true }
+        // Indoors the place can jump a few hundred metres and back. Someone who really goes there has a measured speed.
+        return (between.count > 3 || away <= minimumStay) && between.allSatisfy { center.distance(to: $0.place) <= 500 }
+            && between.filter { ($0.speed ?? 0) >= 0.8 }.count * 10 <= between.count
     }
 
     /// Sitting in a car in traffic isn't a stop when the motion chip keeps saying vehicle.
@@ -481,12 +485,36 @@ extension DayTimeline {
         return tidy(classify(steps)).map { .trip(trip($0)) }
     }
 
+    /// Steps in at least three minutes of an even walking pace. The motion chip can call a walk a car ride for minutes,
+    /// but traffic never keeps such a pace: it stops, creeps and surges.
+    private static func steadyWalks(_ steps: [Step]) -> [Bool] {
+        var result = [Bool](repeating: false, count: steps.count)
+        var first = 0, seconds = 0.0, walking = 0.0
+        func pace(_ step: Step) -> Double { step.recorded && (0.6...2.3).contains(step.speed) ? step.seconds : 0 }
+        for last in steps.indices {
+            if steps[last].speed > 3 || !steps[last].recorded {
+                (first, seconds, walking) = (last + 1, 0, 0)
+                continue
+            }
+            seconds += steps[last].seconds
+            walking += pace(steps[last])
+            while seconds - steps[first].seconds >= 180 {
+                seconds -= steps[first].seconds
+                walking -= pace(steps[first])
+                first += 1
+            }
+            if seconds >= 180, walking >= 0.85 * seconds { for index in first...last { result[index] = true } }
+        }
+        return result
+    }
+
     /// The cheapest explanation of the whole run: each step pays for a poor fit, each change of mode pays a fee.
     private static func classify(_ steps: [Step]) -> [Leg] {
         let modes = TravelMode.candidates
+        let paces = steadyWalks(steps)
         var totals = [Double](repeating: 0, count: modes.count)
         var choices: [[Int]] = []
-        for step in steps {
+        for (position, step) in steps.enumerated() {
             let weight = step.recorded ? min(step.seconds, 20) / 10 : 3
             var next = totals
             var choice = [Int](repeating: 0, count: modes.count)
@@ -496,7 +524,8 @@ extension DayTimeline {
                 }!
                 choice[index] = best
                 var cost = mode.cost(step.speed)
-                if step.recorded, let hint = step.to.hint.flatMap(TravelMode.init), hint != mode {
+                if step.recorded, let hint = step.to.hint.flatMap(TravelMode.init), hint != mode,
+                   !(paces[position] && hint == .vehicle) {
                     cost += step.to.hintIsStrong ? 3 : 1.5
                 }
                 next[index] = totals[best] + modes[best].changeCost(to: mode) + cost * weight
