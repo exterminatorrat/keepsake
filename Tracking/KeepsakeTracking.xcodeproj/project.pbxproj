@@ -79,6 +79,23 @@
 		4E9F36CF55F5027215B55005 /* Inter.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C784B55A7B483D195C68E169 /* Inter.ttf */; };
 		3C98590AC58875D8B2FECAFE /* Inter-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4895C6E2D533F09CCBB899D5 /* Inter-LICENSE.txt */; };
 		DF3F5DFE507B43BAC1C65F25 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFAF7A1ED01E82C55331481 /* History.swift */; };
+		29F84233F31ACB2E4E739752 /* PageParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCC1665773BC59408F45D536 /* PageParts.swift */; };
+		97F9F687D51E927B65AE821D /* GroupPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = D179C76628FBE6309151B8DA /* GroupPages.swift */; };
+		77E33F93EA6DFE6D1B383346 /* AccountScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DED5B77941E9CE0634D01A /* AccountScreens.swift */; };
+		4757026A274506E243A59EDC /* JoinRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DBCE8A1FE89C9EEFF450444 /* JoinRoot.swift */; };
+		E0CD0C2CA06DCCAA05FEAFC6 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5739E302179E7151A046E45B /* Account.swift */; };
+		7FC84D9E0B99BF9D50B9729D /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */; };
+		28FD500B3F533BFD7838B530 /* RemoteDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 562A231C48BD65461A0BFE34 /* RemoteDays.swift */; };
+		99D361F0731C2B5076F75E59 /* SimulatorFamilyTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10020D6595D89A09FA3F0AE1 /* SimulatorFamilyTest.swift */; };
+		1495D6F216180EF29CA631FB /* AccountGroupCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80D756F3D61BA43CFACD6F39 /* AccountGroupCache.swift */; };
+		8D76DAE6DF56F0EA0855B807 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000A31B44B1EC94900272289 /* AppServices.swift */; };
+		FEC3C9440E44B91C4C98596B /* SupabaseBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9341A7966005DCA63779A651 /* SupabaseBackend.swift */; };
+		A07DED8E77A07960CC12172C /* AuthInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A1D5DDA478AF46E09B0CAA /* AuthInput.swift */; };
+		91D50B6FD67554D29D2B7353 /* AccountIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1309B568967DE1E2C41B5CC /* AccountIdentity.swift */; };
+		B5D34504A33E21965AA2401A /* WaveOneState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E734BDCF4B8D296324FD9D47 /* WaveOneState.swift */; };
+		96928222A2E74110AE0FC455 /* JoinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF86BB034264B5C6EC3B17CE /* JoinTests.swift */; };
+		BF5A107D21671C286B4C346B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = FAD823CAA943841E6BFF5C43 /* Supabase */; };
+		0DDBBD34B18486AA06A49443 /* KeepsakeSync in Frameworks */ = {isa = PBXBuildFile; productRef = AC5D324E26E44727939C6A37 /* KeepsakeSync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -166,7 +183,35 @@
 		C784B55A7B483D195C68E169 /* Inter.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Inter.ttf; sourceTree = "<group>"; };
 		4895C6E2D533F09CCBB899D5 /* Inter-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Inter-LICENSE.txt"; sourceTree = "<group>"; };
 		CDFAF7A1ED01E82C55331481 /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
+		BCC1665773BC59408F45D536 /* PageParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageParts.swift; sourceTree = "<group>"; };
+		D179C76628FBE6309151B8DA /* GroupPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPages.swift; sourceTree = "<group>"; };
+		F3DED5B77941E9CE0634D01A /* AccountScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountScreens.swift; sourceTree = "<group>"; };
+		1DBCE8A1FE89C9EEFF450444 /* JoinRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinRoot.swift; sourceTree = "<group>"; };
+		5739E302179E7151A046E45B /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
+		02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sharing.swift; sourceTree = "<group>"; };
+		562A231C48BD65461A0BFE34 /* RemoteDays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteDays.swift; sourceTree = "<group>"; };
+		10020D6595D89A09FA3F0AE1 /* SimulatorFamilyTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorFamilyTest.swift; sourceTree = "<group>"; };
+		80D756F3D61BA43CFACD6F39 /* AccountGroupCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountGroupCache.swift; sourceTree = "<group>"; };
+		000A31B44B1EC94900272289 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
+		9341A7966005DCA63779A651 /* SupabaseBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseBackend.swift; sourceTree = "<group>"; };
+		77A1D5DDA478AF46E09B0CAA /* AuthInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthInput.swift; sourceTree = "<group>"; };
+		F1309B568967DE1E2C41B5CC /* AccountIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountIdentity.swift; sourceTree = "<group>"; };
+		E734BDCF4B8D296324FD9D47 /* WaveOneState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveOneState.swift; sourceTree = "<group>"; };
+		CF86BB034264B5C6EC3B17CE /* JoinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinTests.swift; sourceTree = "<group>"; };
+		05FE87DEE1E10A6BA93A84F9 /* Keepsake.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Keepsake.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF5A107D21671C286B4C346B /* Supabase in Frameworks */,
+				0DDBBD34B18486AA06A49443 /* KeepsakeSync in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		2CD50F4A9FF85AD44AF7CFD0 /* Location */ = {
@@ -193,6 +238,8 @@
 		4D699BFE52B3BDA0947D7E6D /* Domain */ = {
 			isa = PBXGroup;
 			children = (
+				E734BDCF4B8D296324FD9D47 /* WaveOneState.swift */,
+				F1309B568967DE1E2C41B5CC /* AccountIdentity.swift */,
 				BEAD5F65173E4EFC693030BF /* RecordingState.swift */,
 				08669EFF0C293B5651F20B54 /* RouteHistory.swift */,
 				D4369DA999C0EF5F65F59408 /* RouteSample.swift */,
@@ -203,6 +250,8 @@
 		565118F5D49007D514E8508F /* Keepsake */ = {
 			isa = PBXGroup;
 			children = (
+				38960C8D7B5A98FB87D3A58A /* Features */,
+				AA13503D7A790077D42907FD /* App */,
 				4D699BFE52B3BDA0947D7E6D /* Domain */,
 				2CD50F4A9FF85AD44AF7CFD0 /* Location */,
 				A6984C95485E83A15998F033 /* Storage */,
@@ -213,6 +262,7 @@
 		5DC4D9013090C12C8E6DE773 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				CF86BB034264B5C6EC3B17CE /* JoinTests.swift */,
 				9ABCD100BD66060872D0A692 /* SimulationTests.swift */,
 				528C49F406E1E900FB39E0DC /* PhoneTestTests.swift */,
 				91FA27A85F5A945686B0578F /* Simulation */,
@@ -230,6 +280,7 @@
 		800577603BF4C296097ADDB1 /* keepsake */ = {
 			isa = PBXGroup;
 			children = (
+				D798E83BCB2B7F146C8CB233 /* Configuration */,
 				565118F5D49007D514E8508F /* Keepsake */,
 				CE58C0C777A1D82F77CF9611 /* RecorderPilot */,
 			);
@@ -274,6 +325,7 @@
 		BCE4106AEB16BBB8C93729BF = {
 			isa = PBXGroup;
 			children = (
+				3C23E01CBB14C9473D219F94 /* Join */,
 				887A6F90336FF23D95C3914B /* Resources */,
 				53A0845D4B8953C5E1E8A0CE /* Screens */,
 				D9CF6DE1C62BB865C4676DC0 /* TrackingApp.swift */,
@@ -321,6 +373,9 @@
 		53A0845D4B8953C5E1E8A0CE /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				F3DED5B77941E9CE0634D01A /* AccountScreens.swift */,
+				D179C76628FBE6309151B8DA /* GroupPages.swift */,
+				BCC1665773BC59408F45D536 /* PageParts.swift */,
 				CDFAF7A1ED01E82C55331481 /* History.swift */,
 				1A7D86FB4A61AFC120AA5730 /* Activities.swift */,
 				0A3B4370C39E217F229BBFEF /* Activity.swift */,
@@ -344,6 +399,52 @@
 				39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */,
 			);
 			path = Screens;
+			sourceTree = "<group>";
+		};
+		3C23E01CBB14C9473D219F94 /* Join */ = {
+			isa = PBXGroup;
+			children = (
+				1DBCE8A1FE89C9EEFF450444 /* JoinRoot.swift */,
+				5739E302179E7151A046E45B /* Account.swift */,
+				02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */,
+				562A231C48BD65461A0BFE34 /* RemoteDays.swift */,
+				10020D6595D89A09FA3F0AE1 /* SimulatorFamilyTest.swift */,
+			);
+			path = Join;
+			sourceTree = "<group>";
+		};
+		AA13503D7A790077D42907FD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				80D756F3D61BA43CFACD6F39 /* AccountGroupCache.swift */,
+				000A31B44B1EC94900272289 /* AppServices.swift */,
+				9341A7966005DCA63779A651 /* SupabaseBackend.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		29FC090A557F3945ED43E4EC /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				77A1D5DDA478AF46E09B0CAA /* AuthInput.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		38960C8D7B5A98FB87D3A58A /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				29FC090A557F3945ED43E4EC /* Auth */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		D798E83BCB2B7F146C8CB233 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				05FE87DEE1E10A6BA93A84F9 /* Keepsake.xcconfig */,
+			);
+			path = Configuration;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -372,6 +473,7 @@
 			buildConfigurationList = 2552E587438E0BD6CF4AC9FA /* Build configuration list for PBXNativeTarget "KeepsakeTracking" */;
 			buildPhases = (
 				E921003694EEFA37E406C3AF /* Sources */,
+				4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */,
 				00513FA0CE487262D0410603 /* Resources */,
 			);
 			buildRules = (
@@ -380,6 +482,8 @@
 			);
 			name = KeepsakeTracking;
 			packageProductDependencies = (
+				FAD823CAA943841E6BFF5C43 /* Supabase */,
+				AC5D324E26E44727939C6A37 /* KeepsakeSync */,
 			);
 			productName = KeepsakeTracking;
 			productReference = 331C6D92BA1A49F8413D90A8 /* KeepsakeTracking.app */;
@@ -405,6 +509,10 @@
 			);
 			mainGroup = BCE4106AEB16BBB8C93729BF;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				218A49BDA70BFA3A2B91554B /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				D8328B42D3644EFEF733E26B /* XCLocalSwiftPackageReference "../Sync" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3D78987ED50FAB6DED11F18A /* Products */;
 			projectDirPath = "";
@@ -434,6 +542,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				96928222A2E74110AE0FC455 /* JoinTests.swift in Sources */,
 				50EDF98BE51CD87E2C32F37C /* SimulationScore.swift in Sources */,
 				1A0436D177CB4C9933CC33C6 /* SimulatedTime.swift in Sources */,
 				B385399D7BBB88301ED940B5 /* SimulatedScenario.swift in Sources */,
@@ -459,6 +568,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B5D34504A33E21965AA2401A /* WaveOneState.swift in Sources */,
+				91D50B6FD67554D29D2B7353 /* AccountIdentity.swift in Sources */,
+				A07DED8E77A07960CC12172C /* AuthInput.swift in Sources */,
+				FEC3C9440E44B91C4C98596B /* SupabaseBackend.swift in Sources */,
+				8D76DAE6DF56F0EA0855B807 /* AppServices.swift in Sources */,
+				1495D6F216180EF29CA631FB /* AccountGroupCache.swift in Sources */,
+				99D361F0731C2B5076F75E59 /* SimulatorFamilyTest.swift in Sources */,
+				28FD500B3F533BFD7838B530 /* RemoteDays.swift in Sources */,
+				7FC84D9E0B99BF9D50B9729D /* Sharing.swift in Sources */,
+				E0CD0C2CA06DCCAA05FEAFC6 /* Account.swift in Sources */,
+				4757026A274506E243A59EDC /* JoinRoot.swift in Sources */,
+				77E33F93EA6DFE6D1B383346 /* AccountScreens.swift in Sources */,
+				97F9F687D51E927B65AE821D /* GroupPages.swift in Sources */,
+				29F84233F31ACB2E4E739752 /* PageParts.swift in Sources */,
 				206C5117DA96C2EF89C3F521 /* SimulatorRouteTest.swift in Sources */,
 				5BC08DD7FE126A298578EC4A /* TrackingEnvironment.swift in Sources */,
 				D9E15076C857A379D9E56ABB /* TrackingClock.swift in Sources */,
@@ -526,6 +649,7 @@
 /* Begin XCBuildConfiguration section */
 		0B65A0C00496687178D68446 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 05FE87DEE1E10A6BA93A84F9 /* Keepsake.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -690,6 +814,7 @@
 		};
 		B40D4E691845C4BAE93C5A2C /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 05FE87DEE1E10A6BA93A84F9 /* Keepsake.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -754,6 +879,37 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D8328B42D3644EFEF733E26B /* XCLocalSwiftPackageReference "../Sync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Sync;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		218A49BDA70BFA3A2B91554B /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 2.55.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FAD823CAA943841E6BFF5C43 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 218A49BDA70BFA3A2B91554B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+		AC5D324E26E44727939C6A37 /* KeepsakeSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D8328B42D3644EFEF733E26B /* XCLocalSwiftPackageReference "../Sync" */;
+			productName = KeepsakeSync;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 70DA06C0F1B375FED5F26F5C /* Project object */;
 }

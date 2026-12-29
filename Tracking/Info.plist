@@ -3,13 +3,19 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>Keepsake Tracking</string>
+    <string>Keepsake</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>After you start recording, Keepsake saves your location and movement type privately on this iPhone.</string>
+    <string>Keepsake records where you go so you can look back on your day. Only groups you choose can see you.</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>Always access lets Keepsake continue the recording you start while locked or in the background, until you stop. Routes stay on this iPhone.</string>
+    <string>Always access keeps your day complete and your groups up to date while Keepsake is closed. You choose which groups see you and can pause anytime.</string>
     <key>NSMotionUsageDescription</key>
-    <string>Use activity recognition to distinguish walking, running, cycling and vehicle travel in your local recordings.</string>
+    <string>Keepsake uses motion to tell walking, running, cycling and driving apart.</string>
+    <key>KeepsakeSupabaseURL</key>
+    <string>$(KEEPSAKE_SUPABASE_URL)</string>
+    <key>KeepsakeSupabasePublishableKey</key>
+    <string>$(KEEPSAKE_SUPABASE_PUBLISHABLE_KEY)</string>
+    <key>KeepsakeEnvironment</key>
+    <string>$(KEEPSAKE_ENVIRONMENT)</string>
     <key>UIBackgroundModes</key>
     <array><string>location</string></array>
     <key>UILaunchScreen</key>

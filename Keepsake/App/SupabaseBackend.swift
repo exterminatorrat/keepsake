@@ -11,7 +11,7 @@ struct BackendConfiguration: Sendable {
 
     init(info: [String: Any]) throws {
         guard let rawURL = info["KeepsakeSupabaseURL"] as? String,
-              let url = URL(string: rawURL), url.scheme == "https",
+              let url = URL(string: rawURL), url.scheme == "https" || Self.isTestServer(url),
               let host = url.host, !host.isEmpty,
               url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
               url.path.isEmpty || url.path == "/",
@@ -27,6 +27,15 @@ struct BackendConfiguration: Sendable {
         publishableKey = key
         let port = url.port.map { $0 == 443 ? "" : ".port-\($0)" } ?? ""
         namespace = "\(bundle).\(environment).\(host.lowercased())\(port)"
+    }
+
+    /// A server on the same Mac, for tests in the simulator. No other build accepts an address without encryption.
+    private static func isTestServer(_ url: URL) -> Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        url.scheme == "http" && url.host == "127.0.0.1"
+        #else
+        false
+        #endif
     }
 }
 
@@ -176,8 +185,7 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
                 return nil
             } catch {
                 if Self.isConnectionError(error), let stored { return Self.identity(stored) }
-                if let auth = error as? AuthError,
-                   ["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_banned"].contains(auth.errorCode.rawValue) {
+                if Self.isOver(error) {
                     try credentials.lock(accountID: stored?.user.id)
                     try latch.lock(account: stored.map { AccountID(rawValue: $0.user.id) })
                     _ = try? await client.auth.signOut(scope: .local)
@@ -188,6 +196,31 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
                     return nil
                 }
                 throw Self.safeError(error)
+            }
+        }
+    }
+
+    /// Whoever this phone is signed in as, without asking the server. Nil after a sign-out.
+    func storedAccount() async throws -> AccountIdentity? {
+        try await serialized { _, credentials, latch in
+            guard try latch.read() == nil, try !credentials.isLocked() else { return nil }
+            return try credentials.storedSession().map(Self.identity)
+        }
+    }
+
+    /// A token for this account, renewed first when it is old or `refresh` says the server refused it.
+    /// Throws `signInNeeded` only when nothing but signing in again can help.
+    func accessToken(for account: AccountID, refresh: Bool) async throws -> String {
+        try await serialized { client, credentials, latch in
+            guard try latch.read() == nil, try !credentials.isLocked() else { throw AppServiceError.signInNeeded }
+            // Storage that can't be read yet throws here, and says nothing about the sign-in.
+            guard try credentials.storedSession() != nil else { throw AppServiceError.signInNeeded }
+            do {
+                let session = refresh ? try await client.auth.refreshSession() : try await client.auth.session
+                guard session.user.id == account.rawValue else { throw AppServiceError.signInNeeded }
+                return session.accessToken
+            } catch {
+                throw Self.isOver(error) ? AppServiceError.signInNeeded : Self.safeError(error)
             }
         }
     }
@@ -299,6 +332,13 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
 
     private static func identity(_ session: Session) -> AccountIdentity {
         AccountIdentity(id: AccountID(rawValue: session.user.id), email: session.user.email)
+    }
+
+    /// The server ended this session, so renewing it can never work again.
+    private static func isOver(_ error: any Error) -> Bool {
+        guard let error = error as? AuthError else { return false }
+        return ["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_banned"]
+            .contains(error.errorCode.rawValue)
     }
 
     private static func isConnectionError(_ error: any Error) -> Bool { error is URLError }

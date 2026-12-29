@@ -110,7 +110,9 @@ struct HomeSheet: View {
     }
 
     private func tile(_ icon: String, _ name: String, _ width: CGFloat) -> some View {
-        Button { comesLater(name) } label: {
+        Button {
+            if name == "Manage" { open(.page(group.id == Activities.you ? .start : .manage)) } else { comesLater(name) }
+        } label: {
             VStack(spacing: at(7, 9)) {
                 Icon(icon, at(23, 25))
                 Text(name).inter(at(13, 14), 650)
@@ -198,7 +200,7 @@ struct GroupPicker: View {
     let groups: [SharingGroup]
     let looks: [[Int]]
     let selected: SharingGroup.ID
-    let comesLater: (String) -> Void
+    let open: (GroupPage) -> Void
     let choose: (SharingGroup.ID) -> Void
 
     var body: some View {
@@ -209,7 +211,7 @@ struct GroupPicker: View {
                         AvatarStack(looks: looks[index % looks.count], size: 23, step: 12)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(group.name).inter(11.8, 660, Color(hex: 0x344360))
-                            Text("\(group.memberCount) members").inter(10.4, 520, Color(hex: 0x788596))
+                            Text(group.members).inter(10.4, 520, Color(hex: 0x788596))
                         }
                         Spacer(minLength: 0)
                         if group.id == selected {
@@ -223,8 +225,8 @@ struct GroupPicker: View {
                 .buttonStyle(PressStyle())
                 .accessibilityAddTraits(group.id == selected ? .isSelected : [])
             }
-            action("plus", "Create group").padding(.top, 8)
-            action("join", "Join group")
+            action("plus", "Create group", .create).padding(.top, 8)
+            action("join", "Join group", .join)
         }
         .padding(.top, 1.5)
         .padding(.horizontal, 9)
@@ -233,8 +235,8 @@ struct GroupPicker: View {
         .shade(0x1A1D2F, 0.1, y: 5, blur: 17)
     }
 
-    private func action(_ icon: String, _ name: String) -> some View {
-        Button { comesLater(name) } label: {
+    private func action(_ icon: String, _ name: String, _ page: GroupPage) -> some View {
+        Button { open(page) } label: {
             HStack(spacing: 13) {
                 Icon(icon, 18, Color(hex: 0x3E4C65))
                 Text(name).inter(11.7, 650, Color(hex: 0x344360))

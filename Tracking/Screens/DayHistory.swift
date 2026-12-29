@@ -1,19 +1,27 @@
 import Foundation
 
-/// The only thing the screens need from the tracker's store.
+/// Someone's saved days: your own from this iPhone, other people's from what they share.
 @MainActor
 protocol SavedHistory: AnyObject {
+    /// One local day in full, or an error. A partial day would look like missing time.
+    func journal(on day: Date, calendar: Calendar) async throws -> DayJournal
+}
+
+/// Days that are read a page of saved points at a time.
+@MainActor
+protocol PagedHistory: SavedHistory {
     /// True before the first recording, when there is no store to read yet.
     var hasNoStore: Bool { get }
     func history(from: Date, to: Date, cursor: CapturePageCursor?) async throws -> CapturePage
 }
 
 extension TrackingService: SavedHistory {
-    var hasNoStore: Bool { state == .permissionRequired || (state == .off && !canClear) }
+    func journal(on day: Date, calendar: Calendar = .current) async throws -> DayJournal {
+        DayJournal(try await self.day(containing: day, calendar: calendar))
+    }
 }
 
-extension SavedHistory {
-    /// Reads one local day in full, or throws. A partial day would look like missing time.
+extension PagedHistory {
     func journal(on day: Date, calendar: Calendar = .current) async throws -> DayJournal {
         guard let interval = calendar.dateInterval(of: .day, for: day) else { return .empty }
         for attempt in 0... {

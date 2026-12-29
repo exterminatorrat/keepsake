@@ -2,7 +2,7 @@ import Foundation
 
 /// One local day of saved observations, arranged as stops, journeys and missing time.
 ///
-/// Built only from what the tracker stored. It never fills a gap, and a route line never
+/// Built only from what was stored. It never fills a gap, and a route line never
 /// crosses a recording, a break marker or a silence.
 struct DayJournal: Equatable, Sendable {
     struct Point: Hashable, Sendable {
@@ -122,6 +122,32 @@ struct DayJournal: Equatable, Sendable {
             }
         }
         self.entries = entries
+    }
+
+    /// The tracker's own reading of a day, in the shape the screens draw.
+    init(_ day: DayTimeline, lastSample: RouteSample? = nil) {
+        self.lastSample = lastSample
+        var stopNumber = 0
+        entries = day.items.enumerated().map { index, item in
+            let kind: Entry.Kind
+            switch item {
+            case .stay(let stay):
+                stopNumber += 1
+                kind = .stop(Stop(number: stopNumber, point: Point(stay.center), isLast: index == day.items.count - 1))
+            case .trip(let trip):
+                let lines = trip.lines.filter { $0.count > 1 }.map { $0.map { Point($0) } }
+                // Without two good points there is no way to draw, only the knowledge that they moved.
+                kind = lines.isEmpty ? .gap(.signalLost)
+                    : .journey(Journey(movement: Movement(trip.mode), meters: trip.distance, lines: lines))
+            case .gap(let gap):
+                kind = switch gap.reason {
+                case .notRecording: .gap(.notRecording)
+                case .interrupted: .gap(.interrupted)
+                case .noLocation: .gap(.signalLost)
+                }
+            }
+            return Entry(id: index, start: item.start, end: item.end, kind: kind)
+        }
     }
 
     // MARK: Splitting at silences
@@ -300,5 +326,21 @@ struct DayJournal: Equatable, Sendable {
         let h = pow(sin(latitude / 2), 2)
             + cos(a.latitude * radians) * cos(b.latitude * radians) * pow(sin(longitude / 2), 2)
         return 2 * 6_371_000 * asin(min(1, sqrt(h)))
+    }
+}
+
+extension DayJournal.Point {
+    init(_ place: TrackCoordinate) { self.init(latitude: place.latitude, longitude: place.longitude) }
+}
+
+extension Movement {
+    init(_ mode: TravelMode) {
+        self = switch mode {
+        case .walking: .walking
+        case .running: .running
+        case .cycling: .cycling
+        case .vehicle: .automotive
+        case .flight, .unknown: .unknown
+        }
     }
 }

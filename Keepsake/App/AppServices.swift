@@ -10,6 +10,8 @@ enum AppServiceError: Error, Equatable, Sendable {
     case localStorage
     case groupExists
     case remoteSignOutUnconfirmed
+    /// Only the person can continue, by signing in again.
+    case signInNeeded
 
     var message: String {
         switch self {
@@ -31,6 +33,8 @@ enum AppServiceError: Error, Equatable, Sendable {
             "This account already has a group. Reload to see it."
         case .remoteSignOutUnconfirmed:
             "Signed out on this device. Remote session revocation could not be confirmed."
+        case .signInNeeded:
+            "Your sign-in ended. Sign in again to continue."
         }
     }
 }

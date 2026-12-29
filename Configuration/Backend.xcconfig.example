@@ -1,3 +1,6 @@
-KEEPSAKE_ENVIRONMENT = isolated-test
-KEEPSAKE_SUPABASE_URL = https:/$()/YOUR-APPROVED-TEST-PROJECT.supabase.co
-KEEPSAKE_SUPABASE_PUBLISHABLE_KEY = sb_publishable_REPLACE_WITH_APPROVED_TEST_KEY
+// Copy this file to Backend.xcconfig in the same folder and fill in your own project. Git ignores the copy.
+// Both values are in the Supabase dashboard under Project Settings, API Keys. Never put a secret key here.
+// The $() keeps Xcode from reading the two slashes as a comment.
+KEEPSAKE_ENVIRONMENT = development
+KEEPSAKE_SUPABASE_URL = https:/$()/YOUR-PROJECT.supabase.co
+KEEPSAKE_SUPABASE_PUBLISHABLE_KEY = sb_publishable_YOUR_KEY

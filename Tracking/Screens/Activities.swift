@@ -86,12 +86,14 @@ extension [ActivityItem] {
 
     /// Earlier days in the feed are only comings and goings. The whole day is one tap away.
     var highlights: [ActivityItem] {
-        filter {
+        let visits = filter {
             switch $0.kind {
             case .arrived, .left: true
             default: false
             }
         }
+        // Without saved places nobody arrives anywhere, so the journeys tell the day instead.
+        return visits.isEmpty ? filter { if case .journey = $0.kind { true } else { false } } : visits
     }
 }
 
@@ -128,8 +130,8 @@ struct Presence: Equatable {
             self.init(title: near, second: "Updated \(RecordingStatus.age(position.seenAt, now: now))", isHome: place?.kind == .home)
             return
         }
-        // The first entry of a day began before midnight or before recording, so its start isn't an arrival.
-        let known = entry.id > 0
+        // A day that starts with them already there says so, instead of naming midnight as an arrival.
+        let known = entry.id > 0 || entry.start.timeIntervalSince(person.calendar.startOfDay(for: now)) > 60
         let since = known ? "Since \(Words.time(entry.start, zone))" : "Here all day"
         let length = known ? Words.duration(now.timeIntervalSince(entry.start)) : ""
         if case .journey(let journey) = entry.kind {

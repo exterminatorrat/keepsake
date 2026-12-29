@@ -140,7 +140,7 @@ struct RecordingStatusTests {
 
 @MainActor
 struct SavedHistoryTests {
-    private final class Pages: SavedHistory {
+    private final class Pages: PagedHistory {
         var hasNoStore = false
         var results: [Result<CapturePage, any Error>]
         init(_ results: [Result<CapturePage, any Error>]) { self.results = results }

@@ -95,16 +95,57 @@ private struct DemoRoot: View {
             case "no-activity-today": member(SampleFamily.vera, .detail)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
             case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
-            case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, showsSharing: true)
+            case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, path: [.sharing])
             case "location-access": NavigationStack { AccessScreen(tracker: tracker) }
             case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")
-            default: MapHome(tracker: tracker, activities: activities)
+            default:
+                if let page = DemoPage(name: name, people: people) { NavigationStack { page } }
+                else { MapHome(tracker: tracker, activities: activities) }
             }
         }
         .statusBarHidden(Demo.isBoard)
         .task {
             if name == "routes" { await Demo.printRoutes() }
             if Demo.isBoard { await Demo.savePicture() }
+        }
+    }
+}
+
+/// The pages around groups and your account.
+private struct DemoPage: View {
+    private static let names = ["start", "create", "join", "join-expired", "joined", "invite", "manage", "leave", "members", "no-members",
+                                "could-not-load", "remove", "shared-history", "account", "sign-in", "code", "name"]
+    let name: String
+    let people: any PeopleSource
+
+    init?(name: String, people: any PeopleSource) {
+        guard Self.names.contains(name) else { return nil }
+        self.name = name
+        self.people = people
+    }
+
+    var body: some View {
+        let family = people.groups[0]
+        let friends = people.groups[1]
+        switch name {
+        case "create": GroupPageView(page: .create, people: people, group: family)
+        case "join": JoinGroupScreen(people: people)
+        case "join-expired": JoinGroupScreen(people: people, code: "KEEP 2468", problem: .expiredCode)
+        case "joined": JoinedScreen(group: friends)
+        case "invite": InviteScreen(people: people, group: family)
+        case "manage": ManageGroupScreen(people: people, group: family)
+        case "leave": ManageGroupScreen(people: people, group: friends, question: friends.leaving(people) {})
+        case "members": MembersScreen(people: people, group: family)
+        case "no-members": MembersScreen(people: people, group: SharingGroup(id: UUID(), name: "New group", memberCount: 1, isOwner: true))
+        case "could-not-load": MembersScreen(people: people, group: SharingGroup(id: UUID(), name: "Sample Family", memberCount: 5))
+        case "remove": MembersScreen(people: people, group: family, question: MembersScreen.removing(people.people(in: family.id)[0], from: family, people))
+        case "shared-history": SharedHistoryScreen(people: people, group: family)
+        case "account": AccountScreen(people: people)
+        case "sign-in", "code":
+            SignInScreen(form: AuthScreenState(step: name == "code" ? .code : .email, email: name == "code" ? "alex@example.com" : ""),
+                         sendCode: { _ in }, check: { _ in }, useAnotherEmail: {})
+        case "name": NameScreen(name: "", isNew: true) { _ in }
+        default: GroupPageView(page: .start, people: people, group: family)
         }
     }
 }

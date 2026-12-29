@@ -11,17 +11,36 @@ settings:
     SUPPORTS_MACCATALYST: NO
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     GENERATE_INFOPLIST_FILE: YES
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.6
+  KeepsakeSync:
+    path: ../Sync
 targets:
   KeepsakeTracking:
     type: application
     platform: iOS
+    configFiles:
+      Debug: ../Configuration/Keepsake.xcconfig
+      Release: ../Configuration/Keepsake.xcconfig
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: KeepsakeSync
+        product: KeepsakeSync
     sources:
       - Core
+      - Join
       - Resources
       - Screens
       - TrackingApp.swift
       - ../RecorderPilot/PilotNamespace.swift
+      - ../Keepsake/App/AccountGroupCache.swift
+      - ../Keepsake/App/AppServices.swift
+      - ../Keepsake/App/SupabaseBackend.swift
       - ../Keepsake/Domain
+      - ../Keepsake/Features/Auth/AuthInput.swift
       - ../Keepsake/Location/LocalCaptureCoordinator.swift
       - ../Keepsake/Location/LocalCaptureLifecycle.swift
       - ../Keepsake/Location/LocalCaptureWriteAdmission.swift

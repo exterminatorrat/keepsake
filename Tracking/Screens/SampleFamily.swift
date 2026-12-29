@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Made-up people on public London streets, until the backend supplies real ones. Nothing here touches the store.
+/// Made-up people on public London streets, for tests and pictures of the design. The app itself never shows them.
 @Observable @MainActor
 final class SampleFamily: PeopleSource {
     typealias Point = DayJournal.Point
@@ -24,7 +24,8 @@ final class SampleFamily: PeopleSource {
         self.sync = sync
         groups = [("Sample Family", 5), ("Close Friends", 4), ("School", 8), ("Basketball", 6), ("London Trip", 4)]
             .enumerated().map { index, group in
-                SharingGroup(id: UUID(uuidString: "00000000-0000-4000-9000-00000000000\(index)")!, name: group.0, memberCount: group.1)
+                SharingGroup(id: UUID(uuidString: "00000000-0000-4000-9000-00000000000\(index)")!, name: group.0, memberCount: group.1,
+                             isTrip: index == 4, isOwner: index == 0)
             }
     }
 
@@ -49,8 +50,15 @@ final class SampleFamily: PeopleSource {
         case 1: [person(Self.ines, "Ines", 4, battery: 0, sharing: .paused), person(Self.paul, "Paul", 5, battery: 9, seen: 18), leon]
         case 2: [vera, leon, otto]
         case 3: [otto, leon]
-        default: [nora, vera, otto]
+        case 4: [nora, vera, otto]
+        default: []
         }
+    }
+
+    let account: YourAccount? = YourAccount(email: "alex@example.com", name: "Alex")
+
+    func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite {
+        GroupInvite(code: "KEEP2468", expiresAt: clock.addingTimeInterval(48 * 3600))
     }
 
     func places(in group: SharingGroup.ID) -> [SavedPlace] {
@@ -76,7 +84,7 @@ final class SampleFamily: PeopleSource {
 
 /// One made-up person's days, written as the tracker would have saved them.
 @MainActor
-final class SampleDay: SavedHistory {
+final class SampleDay: PagedHistory {
     let hasNoStore = false
     private let person: UUID
     private let now: Date?

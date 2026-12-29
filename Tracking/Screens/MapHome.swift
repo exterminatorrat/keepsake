@@ -8,6 +8,7 @@ enum Route: Hashable {
     case groupDay(Date)
     case item(ActivityItem)
     case sharing
+    case page(GroupPage)
 }
 
 /// The map with everyone on it, the group's sheet over it, and one person's card when you pick them.
@@ -43,9 +44,13 @@ struct MapHome: View {
     @State private var offlineSeen = false
 
     private var people: any PeopleSource { activities.people }
-    private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups[0] }
+    private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups.first ?? Self.alone }
+    /// The map also works before you share it with anyone.
+    private static let alone = SharingGroup(id: Activities.you, name: "Just you", memberCount: 1)
+    private var isAlone: Bool { group.id == Self.alone.id }
     /// Nobody's place is current without a connection, so the map stands alone until you put the message away.
-    private var isOffline: Bool { if case .offline = people.sync { !offlineSeen && memberID == nil } else { false } }
+    private var isOffline: Bool { !isConnected && !offlineSeen && memberID == nil }
+    private var isConnected: Bool { if case .offline = people.sync { false } else { true } }
     private var motion: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.08) }
 
     var body: some View {
@@ -70,7 +75,17 @@ struct MapHome: View {
             SettingsScreen(tracker: tracker, activities: activities, group: group)
         }
         .environment(\.comesLater) { later = $0 }
+        .environment(\.openRoute) { path.append($0) }
+        .environment(\.showGroup) { id in
+            showSettings = false
+            path = []
+            memberID = nil
+            groupID = id
+        }
+        .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
         .task(id: Refresh(state: tracker.state, active: phase == .active, group: group.id)) { await refresh() }
+        .task(id: Watch(active: phase == .active, group: group.id)) { if phase == .active { await people.watch(group.id) } }
+        .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: phase) { continueStart() }
     }
@@ -91,6 +106,7 @@ struct MapHome: View {
             GroupDayScreen(activities: activities, group: group, you: you, date: date) { path.append($0) }
         case .item(let item): ItemScreen(item: item, roads: activities.roads)
         case .sharing: SharingScreen(tracker: tracker, people: people, group: group, you: you)
+        case .page(let page): GroupPageView(page: page, people: people, group: group)
         }
     }
 
@@ -100,8 +116,8 @@ struct MapHome: View {
     private var members: [Person] { people.people(in: group.id) + [you] }
 
     private var you: Person {
-        let saved = journalOfYou(daysAgo: 0)?.lastSample ?? journalOfYou(daysAgo: 1)?.lastSample
-        let latest = tracker.source.latest.map { live in saved.map { $0.observedAt > live.observedAt ? $0 : live } ?? live } ?? saved
+        // The tracker knows its newest place without reading a whole day. Pictures of the design have only days.
+        let latest = activities.yours === tracker ? tracker.position?.sample : journalOfYou(daysAgo: 0)?.lastSample
         let isRecording = tracker.state == .recording
         return Person(
             id: Activities.you, name: "You", isYou: true, sharing: latest == nil ? .waiting : .on,
@@ -180,6 +196,7 @@ struct MapHome: View {
             }
         }
         .onAppear { aim(stage, animated: false) }
+        .onChange(of: chosenPoint(members)) { follow(stage) }
         .onChange(of: Aim(person: memberID, group: group.id, expanded: expanded, stop: stop, stage: stage, hasPlace: members.contains { $0.position != nil })) { aim(stage, animated: true) }
     }
 
@@ -211,6 +228,17 @@ struct MapHome: View {
         let place = MKMapPoint(point.coordinate)
         let others = shown.compactMap { $0.position?.point }.filter { $0 != point }.map { MKMapPoint($0.coordinate) }
         look(at: place, fit: fit(place, others, stage), stage, animated: animated)
+    }
+
+    private func chosenPoint(_ members: [Person]) -> DayJournal.Point? {
+        (members.first { $0.id == memberID && $0.position != nil } ?? members.first { $0.position != nil })?.position?.point
+    }
+
+    /// Keeps up with someone who moves, until you look elsewhere yourself.
+    private func follow(_ stage: Stage) {
+        guard !camera.positionedByUser, let point = chosenPoint(members) else { return }
+        if let aimed, MKMapPoint(point.coordinate).distance(to: aimed.place) < 25 { return }
+        aim(stage, animated: true)
     }
 
     private func look(at place: MKMapPoint, fit: MapFit, _ stage: Stage, animated: Bool) {
@@ -399,14 +427,16 @@ struct MapHome: View {
     // MARK: Home
 
     private func homeTop(_ stage: Stage) -> some View {
-        let looks = [[0, 1, 2], [4, 5, 1], [2, 1, 3], [3, 1, 4], [0, 2, 3]]
+        let looks = Demo.isOn ? [[0, 1, 2], [4, 5, 1], [2, 1, 3], [3, 1, 4], [0, 2, 3]]
+            : people.groups.map { Array((people.people(in: $0.id).map(\.look) + [4]).prefix(3)) }
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 0) {
                 RoundButton(icon: "gear.fill", label: "Settings", iconSize: 23) { showSettings = true }
                 Spacer()
                 RoundButton(icon: "bell", label: "Notifications") { later = "Notifications" }
                     .overlay(alignment: .topLeading) {
-                        Circle().fill(Color(hex: 0xF05147)).strokeBorder(.white, lineWidth: 1).frame(width: 11, height: 11).offset(x: 34, y: 5)
+                        // Nothing sends notifications yet, so nothing may claim to be unread.
+                        if Demo.isOn { Circle().fill(Color(hex: 0xF05147)).strokeBorder(.white, lineWidth: 1).frame(width: 11, height: 11).offset(x: 34, y: 5) }
                     }
             }
             .padding(.horizontal, 16)
@@ -425,7 +455,10 @@ struct MapHome: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 29)
             if choosing {
-                GroupPicker(groups: people.groups, looks: looks, selected: group.id, comesLater: { later = $0 }) { id in
+                GroupPicker(groups: people.groups, looks: looks, selected: group.id, open: { page in
+                    choosing = false
+                    path.append(.page(page))
+                }) { id in
                     withAnimation(motion) {
                         groupID = id
                         choosing = false
@@ -471,13 +504,21 @@ struct MapHome: View {
     private func notice(now: Date) -> HomeSheet.Notice? {
         if Demo.isOn { return nil }
         let status = status(now: now)
-        guard let action = status.action else { return nil }
-        return HomeSheet.Notice(title: status.title, action: action.title) { perform(action) }
+        if let action = status.action { return HomeSheet.Notice(title: status.title, action: action.title) { perform(action) } }
+        if isAlone { return HomeSheet.Notice(title: "See your people here", action: "Add a group") { path.append(.page(.start)) } }
+        if !people.isSharing(with: group.id) {
+            return HomeSheet.Notice(title: "This group can’t see you", action: "Share") { path.append(.sharing) }
+        }
+        return nil
     }
 
     private func offline(_ stage: Stage, now: Date) -> some View {
-        OfflineSheet(bottom: 62 + stage.bottom, lastRefresh: members.compactMap(\.lastConnected).max(), now: now) {
-            withAnimation(motion) { offlineSeen = true }
+        OfflineSheet(bottom: 62 + stage.bottom, lastRefresh: people.refreshedAt ?? members.compactMap(\.lastConnected).max(), now: now) {
+            Task {
+                await people.refresh()
+                // Still nothing, so show the last known places instead of asking forever.
+                withAnimation(motion) { offlineSeen = !isConnected }
+            }
         }
         .frame(height: stage.size.height, alignment: .bottom)
         .transition(.move(edge: .bottom))
@@ -604,6 +645,11 @@ struct MapHome: View {
 
     private struct Refresh: Equatable {
         let state: TrackingService.State
+        let active: Bool
+        let group: SharingGroup.ID
+    }
+
+    private struct Watch: Equatable {
         let active: Bool
         let group: SharingGroup.ID
     }

@@ -5,7 +5,7 @@ struct SettingsScreen: View {
     let tracker: TrackingService
     let activities: Activities
     let group: SharingGroup
-    @State var showsSharing = false
+    @State var path: [Route] = []
     @Environment(\.dismiss) private var dismiss
     @State private var later: String?
 
@@ -14,7 +14,7 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             GeometryReader { proxy in
                 let stage = MapHome.stage(proxy)
                 VStack(spacing: 0) {
@@ -44,16 +44,31 @@ struct SettingsScreen: View {
                 .ignoresSafeArea()
             }
             .page(Color(hex: 0xF4F4F8))
-            .navigationDestination(isPresented: $showsSharing) {
-                SharingScreen(tracker: tracker, people: activities.people, group: group, you: members[members.count - 1])
+            .navigationDestination(for: Route.self) { route in
+                if case .page(let page) = route { GroupPageView(page: page, people: activities.people, group: group) }
+                else { SharingScreen(tracker: tracker, people: activities.people, group: group, you: members[members.count - 1]) }
             }
         }
         .environment(\.comesLater) { later = $0 }
+        .environment(\.openRoute) { path.append($0) }
         .overlay { if let later { LaterDialog(name: later) { self.later = nil } } }
     }
 
+    /// What each row opens. A row that is missing here isn't built yet.
+    private func route(_ name: String) -> Route? {
+        let page: Route? = switch name {
+        case "Group": .page(.manage)
+        case "Location Sharing": .sharing
+        case "Activity Sharing": .page(.history)
+        case "Manage Members": .page(.members)
+        default: nil
+        }
+        if name == "Account" { return .page(.account) }
+        return page != nil && group.id == Activities.you ? .page(.start) : page
+    }
+
     private var groupCard: some View {
-        Button { later = "Group details" } label: {
+        Button { if let route = route("Group") { path.append(route) } } label: {
             HStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     ForEach([1, 2, 0], id: \.self) { index in
@@ -67,7 +82,7 @@ struct SettingsScreen: View {
                 .frame(width: 88, height: 53, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.name).inter(17, 710)
-                    Text("\(group.memberCount) members").inter(13.6, 510, Color(hex: 0x7F8194))
+                    Text(group.members).inter(13.6, 510, Color(hex: 0x7F8194))
                 }
                 .offset(y: 1.5)
                 .padding(.leading, 17)
@@ -85,7 +100,7 @@ struct SettingsScreen: View {
     private func rows(_ rows: [(String, String)], top: CGFloat) -> some View {
         VStack(spacing: 0) {
             ForEach(rows, id: \.1) { icon, name in
-                Button { if name == "Location Sharing" { showsSharing = true } else { later = name } } label: {
+                Button { if let route = route(name) { path.append(route) } else { later = name } } label: {
                     HStack(spacing: 22) {
                         Icon(icon, 23, Color(hex: 0x252A43)).frame(width: 36, height: 36)
                         Text(name).inter(16.5, 610)
@@ -110,13 +125,17 @@ struct SharingScreen: View {
     let you: Person
     @Environment(\.dismiss) private var dismiss
     @Environment(\.comesLater) private var comesLater
+    @Environment(\.startRecording) private var startRecording
     @State private var showsAccess = false
     @State private var showsRecording = false
 
     private let quiet = Color(hex: 0x61677A)
 
     var body: some View {
-        let isOn = Binding { people.isSharing(with: group.id) } set: { people.setSharing($0, with: group.id) }
+        let isOn = Binding { people.isSharing(with: group.id) } set: { sharing in
+            people.setSharing(sharing, with: group.id)
+            if sharing { startRecording() }
+        }
         GeometryReader { proxy in
             let stage = MapHome.stage(proxy)
             VStack(spacing: 0) {
