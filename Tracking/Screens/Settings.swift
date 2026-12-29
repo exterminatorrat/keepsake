@@ -69,9 +69,10 @@ struct SettingsScreen: View {
                     Text(group.name).inter(17, 710)
                     Text("\(group.memberCount) members").inter(13.6, 510, Color(hex: 0x7F8194))
                 }
+                .offset(y: 1.5)
                 .padding(.leading, 17)
                 Spacer(minLength: 0)
-                Icon("chevron.right", 19, Color(hex: 0x9298A9)).padding(.trailing, 18)
+                Icon("chevron.right", 19, Color(hex: 0x9298A9)).offset(y: 1).padding(.trailing, 18)
             }
             .padding(.leading, 19)
             .frame(height: 85)
@@ -276,7 +277,7 @@ struct AccessScreen: View {
                                     .background(isFine ? Color.teal : Color(hex: 0x925400), in: .circle)
                                     .overlay(Circle().strokeBorder(Color(hex: 0xF6F7F9), lineWidth: 2)).offset(x: -2, y: -2)
                             }
-                        VStack(spacing: 11) {
+                        VStack(spacing: 10) {
                             Text(isFine ? "Location access is on" : "Location access is limited").inter(23, 680, line: 28, tracking: -0.41)
                                 .accessibilityAddTraits(.isHeader)
                             Text("Check iPhone Settings to improve accuracy. Your group sharing choices stay separate.")
@@ -291,6 +292,7 @@ struct AccessScreen: View {
                             row("access.accuracy", "Location accuracy", isPrecise ? "The map shows your exact place" : "The map shows an approximate area",
                                 isPrecise ? "Full" : "Reduced")
                         }
+                        .padding(1)
                         .card(18, border: Color(hex: 0xE3E7EB))
                         .padding(.top, 33)
                     }
@@ -322,16 +324,17 @@ struct AccessScreen: View {
     private func row(_ icon: String, _ title: String, _ detail: String, _ value: String) -> some View {
         HStack(spacing: 11) {
             Icon(icon, 20).frame(width: 38, height: 38).background(Color(hex: 0xF0F3F5), in: .circle)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title).inter(14, 600, line: 17, tracking: -0.25)
                 Text(detail).inter(12, 500, gray, line: 16, tracking: -0.22, wraps: true)
             }
-            .frame(width: 172, alignment: .leading)
+            .frame(width: 176, alignment: .leading)
             Spacer(minLength: 0)
             Text(value).inter(12, 550, gray, tracking: -0.22)
             Icon("chevron.right", 15, gray)
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 13)
+        .padding(.trailing, 12.5)
         .frame(height: 65)
         .accessibilityElement(children: .combine)
     }

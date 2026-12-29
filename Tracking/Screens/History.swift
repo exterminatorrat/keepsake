@@ -203,7 +203,7 @@ struct DayHistoryScreen: View {
                 Icon(item.rowIcon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
                     .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11)
+                    Text(title).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11, wraps: true)
                     Text(detail).inter(12, 510, Color(hex: 0x526162), line: 15, tracking: -0.1)
                 }
                 Spacer(minLength: 0)
@@ -255,7 +255,7 @@ private struct TimelineDot: View {
 
     var body: some View {
         Circle().fill(isTeal ? Color.teal : Color(hex: 0x809795)).strokeBorder(.white, lineWidth: 1).frame(width: 8, height: 8)
-            .background {
+            .overlay {
                 VStack(spacing: 0) {
                     Color(hex: 0xBDCDCA).opacity(isFirst ? 0 : 1)
                     Color(hex: 0xBDCDCA).opacity(isLast ? 0 : 1)
@@ -332,7 +332,7 @@ struct GroupDayScreen: View {
                     VStack(spacing: 0) {
                         GroupMenu(group: $group, groups: activities.people.groups) { name in
                             HStack(spacing: 6) {
-                                Text(name).inter(19, 700, Color(hex: 0x19242D), line: 24, tracking: -0.15)
+                                Text(name).inter(19, 700, Color(hex: 0x19242D), line: 24, tracking: -0.15).offset(y: -1.5)
                                 Icon("chevron.date", 17, .teal)
                             }
                         }
@@ -392,7 +392,7 @@ struct GroupDayScreen: View {
                 Icon(icon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
                     .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.sentence(activities.roads)).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11).minimumScaleFactor(0.88)
+                    Text(item.sentence(activities.roads)).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11, wraps: true)
                     Text(detail).inter(12, 510, Color(hex: 0x526162), line: 15, tracking: -0.1)
                 }
                 Spacer(minLength: 0)

@@ -55,23 +55,31 @@ struct ItemScreen: View {
     }
 
     /// The route or the place where the design has it: a little above the middle, with room for the labels beside the ends.
-    private func region(_ stage: Stage) -> MapCameraPosition {
-        guard let first = points.first else { return .automatic }
+    private func region(_ stage: Stage) -> (position: MapCameraPosition, unit: Double) {
+        guard let first = points.first else { return (.automatic, 1) }
         // The part of the map that nothing covers.
         let width = stage.size.width - 12, height = stage.size.height - 445 - 6 - 76 - stage.top
         let meter = MKMapPointsPerMeterAtLatitude(first.coordinate.latitude)
         let route = points.map { MKMapPoint($0.coordinate) }
             .reduce(MKMapRect(origin: MKMapPoint(first.coordinate), size: MKMapSize())) { $0.union(MKMapRect(origin: $1, size: MKMapSize())) }
         // Points of the map per point of the screen. A short walk still shows the streets around it.
-        let unit = points.count > 1 ? max(route.width / (width * 0.52), route.height / (height * 0.5), meter * 0.9) : meter * 1.2
+        let unit = points.count > 1 ? max(route.width / (width * 0.52), route.height / (height * 0.5), meter * 0.9) : meter * 1.92
         // The finish has its label outside, so the route leaves room on that side.
         let x = points.count > 1 ? (first.longitude <= points[points.count - 1].longitude ? 0.375 : 0.625) : 0.5
-        return .rect(MKMapRect(x: route.midX - unit * width * x, y: route.midY - unit * height * (points.count > 1 ? 0.35 : 0.33),
-                               width: unit * width, height: unit * height))
+        return (.rect(MKMapRect(x: route.midX - unit * width * x, y: route.midY - unit * height * (points.count > 1 ? 0.35 : 0.33),
+                                width: unit * width, height: unit * height)), unit)
+    }
+
+    /// Whether the way out of the start runs where its label would be.
+    private func routeLeavesUpward(_ unit: Double) -> Bool {
+        let ends = points.map { MKMapPoint($0.coordinate) }
+        guard let start = ends.first else { return false }
+        return ends.contains { abs($0.x - start.x) < 44 * unit && (14 * unit...74 * unit).contains(start.y - $0.y) }
     }
 
     private func map(_ stage: Stage) -> some View {
-        Map(initialPosition: region(stage)) {
+        let region = region(stage)
+        return Map(initialPosition: region.position) {
             if case .journey(let journey) = item.kind {
                 ForEach(Array(journey.lines.enumerated()), id: \.offset) { _, line in
                     MapPolyline(coordinates: line.map(\.coordinate)).stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
@@ -80,7 +88,7 @@ struct ItemScreen: View {
                 if let start = points.first, let end = points.last {
                     // Each label sits on the side away from the route.
                     let startsLeft = start.longitude <= end.longitude
-                    Annotation("Start", coordinate: start.coordinate) { endMark(isFinish: false, "Start", item.start, alignment: .center, x: 0, y: -52) }
+                    Annotation("Start", coordinate: start.coordinate) { endMark(isFinish: false, "Start", item.start, alignment: .center, x: 0, y: routeLeavesUpward(region.unit) ? 52 : -52) }
                         .annotationTitles(.hidden)
                     Annotation("Finish", coordinate: end.coordinate) {
                         endMark(isFinish: true, "Finish", item.end, alignment: .center, x: startsLeft ? 55 : -55, y: -12)
@@ -100,6 +108,7 @@ struct ItemScreen: View {
                 .annotationTitles(.hidden)
             }
         }
+        .mapOverlayLevel(level: .aboveLabels)
         .mapStyle(.quiet)
         .mapControlVisibility(.hidden)
     }
@@ -197,7 +206,7 @@ struct ItemScreen: View {
                 endpoint(item.start, journey.movement.began, points.first, isStart: true)
                 endpoint(item.end, journey.movement.finished, points.last, isStart: false)
             }
-            .overlay(alignment: .top) { Color(hex: 0xDDE4E2).frame(height: 1) }
+            .overlay(alignment: .top) { Color(hex: 0xDDE4E2).frame(height: 1).offset(y: -1.5) }
             .padding(.top, 16.5)
         }
     }

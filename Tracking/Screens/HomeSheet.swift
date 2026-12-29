@@ -217,7 +217,7 @@ struct GroupPicker: View {
                         }
                     }
                     .frame(height: 44)
-                    .overlay(alignment: .bottom) { Color(hex: 0xE1ECE9).frame(height: 1).offset(y: 0.5) }
+                    .overlay(alignment: .bottom) { Color(hex: 0xE1ECE9).frame(height: 1) }
                     .frame(height: 45)
                 }
                 .buttonStyle(PressStyle())
@@ -226,7 +226,7 @@ struct GroupPicker: View {
             action("plus", "Create group").padding(.top, 8)
             action("join", "Join group")
         }
-        .padding(.top, 2)
+        .padding(.top, 1.5)
         .padding(.horizontal, 9)
         .frame(width: 182, height: 76 + 45 * CGFloat(groups.count), alignment: .top)
         .background(Color.surface, in: .rect(cornerRadius: 22, style: .circular))

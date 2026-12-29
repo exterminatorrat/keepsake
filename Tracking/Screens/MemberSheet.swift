@@ -42,7 +42,7 @@ struct MemberSheet: View {
     }
 
     private func neighbour(_ other: (Person, Presence), step: CGFloat) -> some View {
-        let shift = step * 359 * stage.wide + slide
+        let shift = step * (step < 0 ? 358 : 359) * stage.wide + slide
         // It rises to the middle card's place as it takes over.
         let near = max(0, 1 - abs(shift) / (359 * stage.wide))
         return MemberHead(person: other.0, presence: other.1, at: { card, _, _ in card }, edge: 0, lines: near, message: {}, openDay: {})

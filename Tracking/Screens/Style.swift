@@ -80,7 +80,8 @@ extension View {
 
     /// A design file blurs twice as far as SwiftUI's radius.
     func shade(_ hex: UInt32, _ opacity: Double, y: CGFloat, blur: CGFloat) -> some View {
-        shadow(color: Color(hex: hex, opacity), radius: blur / 2, y: y)
+        // As one shape, or every picture and word inside would cast its own shadow.
+        compositingGroup().shadow(color: Color(hex: hex, opacity), radius: blur / 2, y: y)
     }
 
     func card(_ radius: CGFloat, fill: Color = .white, border: Color, width: CGFloat = 1) -> some View {

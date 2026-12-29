@@ -34,11 +34,13 @@ The interval is half-open. Preserve the same dates and cursor until the page cha
 
 ## Screens
 
-`MapHome` is the root: your recording status, a group on Apple Maps, and today. `DayScreen` is one day of activity history. `PersonScreen` is where someone is or was last seen. The recorder controls and the tracking summary are behind the gear.
+`MapHome` is the root: the map with everyone on it, the group's sheet, and one person's card that opens into their day. `GroupActivity`, `DayHistoryScreen` and `GroupDayScreen` are the feeds, `ItemScreen` is one journey or stop, and `Settings.swift` holds settings, location sharing, location access and the recorder's own controls. Sizes, colors and type come from the Keepsake UI design file, pages 02, 05, 07 and 08, and `Stage` keeps its positions on other phone sizes. Inter is bundled under the SIL Open Font License (`Resources/`).
 
 - `DayJournal` turns one day of saved observations into stops, journeys and missing time. A silence over five minutes becomes a row. A route line never crosses a break marker, an epoch or an interval over 60 seconds, so distances exclude what was not observed. Waking near a resting point counts as a stay. Pauses under five minutes stay inside a journey, and a walking label under three minutes between two halves of a drive counts as traffic. `DaySummary` adds up distance and time by movement.
-- `SavedHistory` is all the screens need from the store. `PeopleSource` is all they need from a backend: groups, people, sharing, sync state and, if available, someone's day. `SamplePeople` fills it with made-up people, marked **Sample** wherever they appear. Its sharing switch changes nothing outside the app until a real source replaces it.
-- Debug builds accept `-sampleDay map`, `day` or `person` to show a made-up day without touching the store.
+- `SavedHistory` is all the screens need from the store. `PeopleSource` is all they need from a backend: groups, people, sharing, sync state and, if available, someone's day. `SampleFamily` fills it with made-up people. Its sharing switch changes nothing outside the app until a real source replaces it.
+- Streets without a saved name are looked up with Apple's geocoder, so those coordinates go to Apple. Names stay in memory only.
+- Parts of the design that aren't built yet are drawn and say so when tapped (`comesLater`).
+- Debug builds accept `-demo <screen>` to show a designed state with made-up people without touching the store, for example `-demo member-card`. The names are in `Demo.swift`. `-boards YES` leaves out the status bar for a comparison with the design.
 - Not yet checked: any of this on a phone, and whether raw coordinates line up with Apple's map in mainland China, where map data uses a shifted coordinate system.
 
 ## Decisions and limits

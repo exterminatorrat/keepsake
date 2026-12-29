@@ -201,8 +201,17 @@ struct MapHome: View {
     private func aim(_ stage: Stage, animated: Bool) {
         let shown = members.filter { $0.position != nil }
         guard let point = (shown.first { $0.id == memberID } ?? shown.first)?.position?.point else { return }
-        let target = MapCameraPosition.camera(MapCamera(centerCoordinate: point.coordinate, distance: 3_100))
+        let target = view(of: point.coordinate, stage)
         if animated { withAnimation(motion) { camera = target } } else { camera = target }
+    }
+
+    /// The streets around a place at the design's scale, with the place in the middle of what nothing covers.
+    private func view(of place: CLLocationCoordinate2D, _ stage: Stage) -> MapCameraPosition {
+        let clear = clear(stage), center = MKMapPoint(place)
+        let unit = MKMapPointsPerMeterAtLatitude(place.latitude) * 1.92
+        let shown = CGSize(width: stage.size.width - 12, height: stage.size.height - clear.bottom - 4)
+        let middle = (clear.top + shown.height) / 2
+        return .rect(MKMapRect(x: center.x - unit * shown.width / 2, y: center.y - unit * middle, width: unit * shown.width, height: unit * shown.height))
     }
 
     private func map(_ stage: Stage, members: [Person], now: Date) -> some View {
@@ -232,7 +241,7 @@ struct MapHome: View {
         }
         .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
         .mapControlVisibility(.hidden)
-        .safeAreaPadding(EdgeInsets(top: clear.top, leading: 6, bottom: clear.bottom + 4, trailing: 6))
+        .safeAreaPadding(EdgeInsets(top: 0, leading: 6, bottom: clear.bottom + 4, trailing: 6))
         .animation(motion, value: clear.bottom)
     }
 
@@ -256,7 +265,7 @@ struct MapHome: View {
 
     private func mapButtons(size: CGFloat, icon: CGFloat, x: CGFloat, y: CGFloat, gap: CGFloat, stage: Stage) -> some View {
         VStack(spacing: gap) {
-            RoundButton(icon: "locate", label: "Show where you are", iconSize: icon, size: size) { locate() }
+            RoundButton(icon: "locate", label: "Show where you are", iconSize: icon, size: size) { locate(stage) }
             RoundButton(icon: "layers", label: satellite ? "Show the street map" : "Show satellite pictures", iconSize: icon, size: size) {
                 satellite.toggle()
             }
@@ -266,9 +275,9 @@ struct MapHome: View {
         .offset(y: y)
     }
 
-    private func locate() {
+    private func locate(_ stage: Stage) {
         guard let point = you.position?.point else { path.append(.sharing); return }
-        withAnimation(motion) { camera = .camera(MapCamera(centerCoordinate: point.coordinate, distance: 3_100)) }
+        withAnimation(motion) { camera = view(of: point.coordinate, stage) }
     }
 
     // MARK: Home
