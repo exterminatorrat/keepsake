@@ -50,6 +50,8 @@ struct MapHome: View {
     private var isAlone: Bool { group.id == Self.alone.id }
     /// Nobody's place is current without a connection, so the map stands alone until you put the message away.
     private var isOffline: Bool { !isConnected && !offlineSeen && memberID == nil }
+    /// Also while a question from iOS or Control Centre lies over the map, because the map still shows behind it.
+    private var isOnScreen: Bool { phase != .background }
     private var isConnected: Bool { if case .offline = people.sync { false } else { true } }
     private var motion: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.08) }
 
@@ -86,8 +88,8 @@ struct MapHome: View {
         .onChange(of: SimulatorFamilyTest.map.group) { _, id in groupID = id }
         #endif
         .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
-        .task(id: Refresh(state: tracker.state, active: phase == .active, group: group.id)) { await refresh() }
-        .task(id: Watch(active: phase == .active, group: group.id)) { if phase == .active { await people.watch(group.id) } }
+        .task(id: Refresh(state: tracker.state, onScreen: isOnScreen, group: group.id)) { await refresh() }
+        .task(id: Watch(onScreen: isOnScreen, group: group.id)) { if isOnScreen { await people.watch(group.id) } }
         .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: phase) { continueStart() }
@@ -648,17 +650,17 @@ struct MapHome: View {
 
     private struct Refresh: Equatable {
         let state: TrackingService.State
-        let active: Bool
+        let onScreen: Bool
         let group: SharingGroup.ID
     }
 
     private struct Watch: Equatable {
-        let active: Bool
+        let onScreen: Bool
         let group: SharingGroup.ID
     }
 
     private func refresh() async {
-        guard phase == .active else { return }
+        guard isOnScreen else { return }
         var stored: Int?
         while !Task.isCancelled {
             let now = activities.now
