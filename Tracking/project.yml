@@ -11,6 +11,10 @@ settings:
     SUPPORTS_MACCATALYST: NO
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     GENERATE_INFOPLIST_FILE: YES
+  configs:
+    Debug:
+      # The simulated days turn this up for Keepsake's own code. Not every package compiles with a level forced on it.
+      SWIFT_OPTIMIZATION_LEVEL: "$(KEEPSAKE_DEBUG_OPTIMIZATION:default=-Onone)"
 packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift
