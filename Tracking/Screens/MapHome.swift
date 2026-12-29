@@ -83,11 +83,11 @@ struct MapHome: View {
             groupID = id
         }
         #if DEBUG && targetEnvironment(simulator)
-        .onChange(of: SimulatorFamilyTest.map.group) { _, id in groupID = id }
+        .onChange(of: SimulatorFamilyTest.map.group) { _, id in note("map group \(String(describing: id))"); groupID = id }
         #endif
         .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
         .task(id: Refresh(state: tracker.state, active: phase == .active, group: group.id)) { await refresh() }
-        .task(id: Watch(active: phase == .active, group: group.id)) { if phase == .active { await people.watch(group.id) } }
+        .task(id: Watch(active: phase == .active, group: group.id)) { note("watch task \(phase) \(group.id)"); if phase == .active { await people.watch(group.id) } }
         .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: phase) { continueStart() }

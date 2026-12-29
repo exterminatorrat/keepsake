@@ -67,6 +67,7 @@ struct TrackingApp: App {
                 .environment(delegate.phoneTest)
                 #endif
                 .onChange(of: phase) { _, phase in
+                    note("phase \(phase)")
                     #if DEBUG
                     if phase == .active { delegate.phoneTest.screen(PhoneTestSummary.opened) }
                     if phase == .background { delegate.phoneTest.screen("Left") }

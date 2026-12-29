@@ -1,0 +1,33 @@
+name: Hang check
+on:
+  push:
+    branches: ["check/joined-hang"]
+permissions:
+  contents: read
+concurrency:
+  group: joined-hang
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          set +e
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "ana=$device" >> "$GITHUB_ENV"
+          ( curl -fsSL https://ftp.postgresql.org/pub/source/v17.6/postgresql-17.6.tar.bz2 | tar xj
+            cd postgresql-17.6 && openssl=$(brew --prefix openssl@3)
+            ./configure --quiet --prefix="$RUNNER_TEMP/postgres" --without-icu --without-readline --with-openssl --with-includes="$openssl/include" --with-libraries="$openssl/lib"
+            make -s -j2 install && make -s -C contrib/pgcrypto install ) > /tmp/pg.log 2>&1 &
+          xcodebuild build -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking -destination "id=$device" -derivedDataPath /tmp/b CODE_SIGN_IDENTITY=- > /tmp/b.log 2>&1; grep -E "error:|BUILD" /tmp/b.log
+          wait; tail -3 /tmp/pg.log
+          echo "$RUNNER_TEMP/postgres/bin" >> "$GITHUB_PATH"
+          c=/tmp/b/SourcePackages/checkouts/supabase-swift/Sources
+          cat $c/Auth/Internal/SessionManager.swift; grep -rn -i "retry\|backoff" $c/Auth $c/Helpers | head -60
+          xcrun simctl boot $device; xcrun simctl bootstatus $device > /dev/null
+          for _ in $(seq 24); do [ "$(sysctl -n vm.loadavg | cut -d' ' -f2 | cut -d. -f1)" -ge 15 ] || break; sleep 10; done; uptime
+      - name: Look
+        run: Tracking/Simulation/hang.sh /tmp/b/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app "$ana" none

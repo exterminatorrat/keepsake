@@ -18,6 +18,7 @@ final class Sharing: PeopleSource {
         let service: any SignInService
 
         func accessToken(for account: UUID, refresh: Bool) async throws -> String {
+            let id = Int.random(in: 100...999); await note("token \(id) \(refresh)"); defer { Task { @MainActor in note("token \(id) over") } }
             do { return try await service.accessToken(for: AccountID(rawValue: account), refresh: refresh) }
             catch AppServiceError.signInNeeded { throw SyncFailure.signInNeeded }
         }
@@ -123,6 +124,7 @@ final class Sharing: PeopleSource {
             Task { [weak self] in
                 for await status in await link.engine.statuses() {
                     guard let self else { return }
+                    if queue.state != status.state { note("queue \(status.state) \(status.waiting)") }
                     if queue != status { queue = status }
                     if status.state == .needsSignIn { await signInMayBeOver() }
                 }
@@ -211,6 +213,7 @@ final class Sharing: PeopleSource {
     // MARK: Staying current
 
     func watch(_ group: SharingGroup.ID) async {
+        note("watch starts \(group)"); defer { note("watch ends \(group)") }
         while !Task.isCancelled {
             if Date.now.timeIntervalSince(listedAt) > Self.listInterval { await refresh() }
             if groups.contains(where: { $0.id == group }) { await look(at: group) }
@@ -221,6 +224,7 @@ final class Sharing: PeopleSource {
     func refresh() async {
         guard let api else { return await open() }
         do {
+            note("list"); defer { note("list over") }
             let list = try await api.all()
             listedAt = .now
             reached()
@@ -240,6 +244,7 @@ final class Sharing: PeopleSource {
     private func look(at group: SharingGroup.ID) async {
         guard let api else { return }
         do {
+            note("look"); defer { note("look over") }
             let snapshot = try await api.snapshot(of: group)
             guard !Task.isCancelled else { return }
             reached()
@@ -260,6 +265,7 @@ final class Sharing: PeopleSource {
     }
 
     private func missed(_ error: any Error) {
+        note("missed \(error) cancelled \(Task.isCancelled) misses \(misses)")
         switch error {
         case is CancellationError: break
         case SyncFailure.signInNeeded: Task { await signInMayBeOver() }
@@ -422,4 +428,10 @@ extension GroupProblem {
         default: .failed
         }
     }
+}
+
+@MainActor func note(_ text: String) {
+    let url = URL.documentsDirectory.appending(path: "notes.txt")
+    if let file = try? FileHandle(forWritingTo: url) { _ = try? file.seekToEnd(); try? file.write(contentsOf: Data("\(Date.now.timeIntervalSince1970) \(text)\n".utf8)); try? file.close() }
+    else { try? "\(Date.now.timeIntervalSince1970) \(text)\n".write(to: url, atomically: true, encoding: .utf8) }
 }
