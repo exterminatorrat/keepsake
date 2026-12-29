@@ -53,10 +53,13 @@ struct MapHome: View {
             TimelineView(.periodic(from: .now, by: 30)) { _ in
                 GeometryReader { proxy in
                     let stage = Self.stage(proxy)
-                    screen(stage, members: members, now: activities.now)
-                        .frame(width: stage.size.width, height: stage.size.height)
-                        .ignoresSafeArea()
-                        .environment(\.topShift, stage.top)
+                    // The very first pass has no size yet, and Apple's map never recovers from a camera made for one.
+                    if proxy.size.width > 0, proxy.size.height > 0 {
+                        screen(stage, members: members, now: activities.now)
+                            .frame(width: stage.size.width, height: stage.size.height)
+                            .ignoresSafeArea()
+                            .environment(\.topShift, stage.top)
+                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
