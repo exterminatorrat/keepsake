@@ -52,6 +52,7 @@
 		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
 		4E9F36CF55F5027215B55005 /* Inter.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C784B55A7B483D195C68E169 /* Inter.ttf */; };
 		3C98590AC58875D8B2FECAFE /* Inter-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4895C6E2D533F09CCBB899D5 /* Inter-LICENSE.txt */; };
+		DF3F5DFE507B43BAC1C65F25 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFAF7A1ED01E82C55331481 /* History.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -112,6 +113,7 @@
 		59DAA59D477A91E75E0468AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C784B55A7B483D195C68E169 /* Inter.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Inter.ttf; sourceTree = "<group>"; };
 		4895C6E2D533F09CCBB899D5 /* Inter-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Inter-LICENSE.txt"; sourceTree = "<group>"; };
+		CDFAF7A1ED01E82C55331481 /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -234,6 +236,7 @@
 		53A0845D4B8953C5E1E8A0CE /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				CDFAF7A1ED01E82C55331481 /* History.swift */,
 				1A7D86FB4A61AFC120AA5730 /* Activities.swift */,
 				0A3B4370C39E217F229BBFEF /* Activity.swift */,
 				DF0C859BE169F0F018908531 /* Demo.swift */,
@@ -355,6 +358,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DF3F5DFE507B43BAC1C65F25 /* History.swift in Sources */,
 				C25629DDFA285A5D27000D21 /* Activities.swift in Sources */,
 				5B2290D9451E5B49D6F5BFEF /* Activity.swift in Sources */,
 				9D4AD0DCD5460F8512F7682F /* Demo.swift in Sources */,
