@@ -205,17 +205,43 @@ struct MapHome: View {
     private func aim(_ stage: Stage, animated: Bool) {
         let shown = members.filter { $0.position != nil }
         guard let point = (shown.first { $0.id == memberID } ?? shown.first)?.position?.point else { isMapReady = true; return }
-        look(at: point, stage, animated: animated)
+        let place = MKMapPoint(point.coordinate)
+        let others = shown.compactMap { $0.position?.point }.filter { $0 != point }.map { MKMapPoint($0.coordinate) }
+        look(at: place, fit: fit(place, others, stage), stage, animated: animated)
     }
 
-    private func look(at point: DayJournal.Point, _ stage: Stage, animated: Bool) {
-        let target = Aimed(place: MKMapPoint(point.coordinate))
+    private func look(at place: MKMapPoint, fit: MapFit, _ stage: Stage, animated: Bool) {
+        let target = Aimed(place: place, fit: fit)
         aimed = target
         if animated { withAnimation(motion) { camera = view(of: target, stage) } } else { camera = view(of: target, stage) }
     }
 
+    /// Everyone near the person in view, between the top buttons and the sheet.
+    private func fit(_ place: MKMapPoint, _ others: [MKMapPoint], _ stage: Stage) -> MapFit {
+        // An open card is about one person, whose picture stands on its edge.
+        guard !showsOnlyOne else { return MapFit(spot: middle(stage)) }
+        let isMember = memberID != nil
+        let sheet = isMember ? stage.memberCard : expanded ? stage.homeExpanded : stage.homeRest
+        let unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * Self.scale
+        let person = isMember ? MapFit.Pin(radius: 32.5, below: 59.5) : expanded ? MapFit.Pin(radius: 26.5) : MapFit.Pin(radius: 36.5, below: 66.5)
+        let around = others.map { other in
+            MapFit.Pin(offset: CGSize(width: (other.x - place.x) / unit, height: (other.y - place.y) / unit), radius: isMember ? 22.5 : expanded ? 26.5 : 24.5)
+        }
+        let top = stage.top + 84
+        let buttons = isMember ? CGRect(x: stage.size.width - 64, y: sheet - 193, width: 44, height: 97)
+            : CGRect(x: stage.size.width - 68, y: sheet - 123, width: 52, height: 113)
+        let label = CGRect(x: 0, y: sheet - 30, width: 116, height: 30)
+        return .around(person, others: around, spot: middle(stage), room: MapFit.Room(
+            free: CGRect(x: 8, y: top, width: stage.size.width - 16, height: sheet - 4 - top), taken: expanded ? [label] : [buttons, label]
+        ))
+    }
+
+    /// Past the first card, the boards show nobody else on the map.
+    private var showsOnlyOne: Bool { memberID != nil && stop != .card }
+
     private struct Aimed {
         let place: MKMapPoint
+        let fit: MapFit
         let id = UUID()
     }
 
@@ -223,18 +249,22 @@ struct MapHome: View {
     private static let scale: CGFloat = 1.92
     private static let sidePadding: CGFloat = 6
 
-    /// Where on screen the place in view belongs: the middle of what nothing covers.
+    /// Where on screen the design puts the person in view: the middle of what nothing covers.
     private func middle(_ stage: Stage) -> CGPoint {
         let clear = clear(stage)
         return CGPoint(x: stage.size.width / 2, y: (clear.top + stage.size.height - clear.bottom - 4) / 2)
     }
 
-    /// The streets around a place at the design's scale, with the place in the middle of what nothing covers.
+    /// The streets around a place, with the place where its fit wants it.
     private func view(of target: Aimed, _ stage: Stage, zoom: CGFloat = 1, nudge: CGSize = .zero) -> MapCameraPosition {
-        let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
-        let center = MKMapPoint(x: target.place.x + unit * nudge.width, y: target.place.y + unit * (nudge.height - clear(stage).top / 2))
+        let scale = Self.scale * target.fit.spread
+        let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * scale
+        let spot = target.fit.spot
+        // The map's own middle lies between the top of the screen and the sheet.
+        let middle = CGPoint(x: stage.size.width / 2, y: (stage.size.height - clear(stage).bottom - 4) / 2)
+        let center = MKMapPoint(x: target.place.x + unit * (nudge.width + middle.x - spot.x), y: target.place.y + unit * (nudge.height + middle.y - spot.y))
         // Apple's camera sees 30 degrees from top to bottom.
-        let distance = Self.scale * stage.size.height / (2 * tan(.pi / 12)) * zoom
+        let distance = scale * stage.size.height / (2 * tan(.pi / 12)) * zoom
         return .camera(MapCamera(centerCoordinate: center.coordinate, distance: distance))
     }
 
@@ -247,7 +277,7 @@ struct MapHome: View {
             guard !Task.isCancelled else { return }
             guard let aimed, !camera.positionedByUser else { break }
             waits += 1
-            let now = reading(map, aimed, stage)
+            let now = reading(map, aimed)
             if let now, now.isRight, last?.isRight == true { break }
             // Still moving, or not drawn yet.
             let isStill = now != nil && now == last && waits > 2
@@ -276,13 +306,13 @@ struct MapHome: View {
         var isRight: Bool { isRightZoom && abs(off.width) < 2 && abs(off.height) < 2 }
     }
 
-    private func reading(_ map: MapProxy, _ target: Aimed, _ stage: Stage) -> Reading? {
-        let middle = middle(stage)
+    private func reading(_ map: MapProxy, _ target: Aimed) -> Reading? {
+        let middle = target.fit.spot
         // The map counts from inside its own side padding.
         let x = middle.x - Self.sidePadding
         guard let left = map.convert(CGPoint(x: x - 100, y: middle.y), from: .local), let right = map.convert(CGPoint(x: x + 100, y: middle.y), from: .local),
               let place = map.convert(target.place.coordinate, to: .local) else { return nil }
-        let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
+        let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale * target.fit.spread
         return Reading(scale: (MKMapPoint(right).x - MKMapPoint(left).x) / (200 * unit), off: CGSize(width: place.x - x, height: place.y - middle.y))
     }
 
@@ -297,7 +327,8 @@ struct MapHome: View {
                     if let position = person.position {
                         let isLive = person.isLive(now: now)
                         let isChosen = person.id == chosen
-                        if !isLive {
+                        let isHidden = showsOnlyOne && !isChosen
+                        if !isLive, !isHidden {
                             MapCircle(center: position.point.coordinate, radius: max(40, position.accuracy))
                                 .foregroundStyle(Color(hex: 0x75481A, 0.12)).stroke(Color(hex: 0x75481A, 0.4), lineWidth: 1)
                         }
@@ -306,7 +337,9 @@ struct MapHome: View {
                                 .buttonStyle(PressStyle())
                                 .accessibilityLabel("\(person.name), \(isLive ? "live" : "last known location")")
                                 // Standing over the open sheet, the same picture belongs to the sheet.
-                                .opacity(isChosen && memberID != nil && stop == .detail ? 0 : 1)
+                                .opacity(isHidden || (isChosen && memberID != nil && stop == .detail) ? 0 : 1)
+                                .allowsHitTesting(!isHidden)
+                                .accessibilityHidden(isHidden)
                         }
                         .annotationTitles(.hidden)
                     }
@@ -353,7 +386,7 @@ struct MapHome: View {
 
     private func locate(_ stage: Stage) {
         guard let point = you.position?.point else { path.append(.sharing); return }
-        look(at: point, stage, animated: true)
+        look(at: MKMapPoint(point.coordinate), fit: MapFit(spot: middle(stage)), stage, animated: true)
     }
 
     // MARK: Home

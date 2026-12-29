@@ -32,10 +32,12 @@
 		210E00554330DCAD9255DE5F /* DayHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20975B1B03D25117F9935C36 /* DayHistory.swift */; };
 		951FA69A14E98B07E957C77F /* DayJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831B56BAD58E9C11EC0D7FE7 /* DayJournal.swift */; };
 		6D97E11059F0994CE88E216A /* DaySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CB2A205910BF0626B2913D /* DaySummary.swift */; };
+		802C06826C2DF478477E3737 /* MapFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4672DB2955AB82F889D89E02 /* MapFit.swift */; };
 		75BFF17608B97638C73D9870 /* MapHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5A025D1A71373F75913976 /* MapHome.swift */; };
 		56249A9617DDC1E8673C3D89 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B74326ED9562EE676E4C20 /* People.swift */; };
 		0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */; };
 		0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B001219C5F9CCF5170625B /* DayJournalTests.swift */; };
+		48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F0AF6986479A2803DE861F /* MapFitTests.swift */; };
 		C25629DDFA285A5D27000D21 /* Activities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7D86FB4A61AFC120AA5730 /* Activities.swift */; };
 		5B2290D9451E5B49D6F5BFEF /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3B4370C39E217F229BBFEF /* Activity.swift */; };
 		9D4AD0DCD5460F8512F7682F /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0C859BE169F0F018908531 /* Demo.swift */; };
@@ -93,10 +95,12 @@
 		20975B1B03D25117F9935C36 /* DayHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayHistory.swift; sourceTree = "<group>"; };
 		831B56BAD58E9C11EC0D7FE7 /* DayJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayJournal.swift; sourceTree = "<group>"; };
 		35CB2A205910BF0626B2913D /* DaySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummary.swift; sourceTree = "<group>"; };
+		4672DB2955AB82F889D89E02 /* MapFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFit.swift; sourceTree = "<group>"; };
 		FC5A025D1A71373F75913976 /* MapHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHome.swift; sourceTree = "<group>"; };
 		D3B74326ED9562EE676E4C20 /* People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
 		39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStatus.swift; sourceTree = "<group>"; };
 		59B001219C5F9CCF5170625B /* DayJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayJournalTests.swift; sourceTree = "<group>"; };
+		53F0AF6986479A2803DE861F /* MapFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFitTests.swift; sourceTree = "<group>"; };
 		1A7D86FB4A61AFC120AA5730 /* Activities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activities.swift; sourceTree = "<group>"; };
 		0A3B4370C39E217F229BBFEF /* Activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activity.swift; sourceTree = "<group>"; };
 		DF0C859BE169F0F018908531 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
@@ -162,6 +166,7 @@
 			isa = PBXGroup;
 			children = (
 				59B001219C5F9CCF5170625B /* DayJournalTests.swift */,
+				53F0AF6986479A2803DE861F /* MapFitTests.swift */,
 				CE7809BD5C56BF13BA97F633 /* TrackingPolicyTests.swift */,
 				DDE24BEFA151FCF5410B1B9E /* TrackingServiceTests.swift */,
 			);
@@ -253,6 +258,7 @@
 				20975B1B03D25117F9935C36 /* DayHistory.swift */,
 				831B56BAD58E9C11EC0D7FE7 /* DayJournal.swift */,
 				35CB2A205910BF0626B2913D /* DaySummary.swift */,
+				4672DB2955AB82F889D89E02 /* MapFit.swift */,
 				FC5A025D1A71373F75913976 /* MapHome.swift */,
 				D3B74326ED9562EE676E4C20 /* People.swift */,
 				39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */,
@@ -349,6 +355,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */,
+				48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */,
 				7857312BE80F6D06689E696C /* TrackingPolicyTests.swift in Sources */,
 				EB79F3BF2809C4C0EEB6D41F /* TrackingServiceTests.swift in Sources */,
 			);
@@ -375,6 +382,7 @@
 				210E00554330DCAD9255DE5F /* DayHistory.swift in Sources */,
 				951FA69A14E98B07E957C77F /* DayJournal.swift in Sources */,
 				6D97E11059F0994CE88E216A /* DaySummary.swift in Sources */,
+				802C06826C2DF478477E3737 /* MapFit.swift in Sources */,
 				75BFF17608B97638C73D9870 /* MapHome.swift in Sources */,
 				56249A9617DDC1E8673C3D89 /* People.swift in Sources */,
 				0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */,
