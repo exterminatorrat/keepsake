@@ -480,7 +480,6 @@ final class SimulatedPhone {
             }
             return
         }
-        let still = second - max(opened, lastMoved) >= restsAfter
         if isResting {
             if truth.speed > 0.3, !truth.pottering || truth.speed > 1 || random.chance(0.02) {
                 if resumesAt == nil {
@@ -495,6 +494,8 @@ final class SimulatedPhone {
             restsAfter = random.whole(120...300)
             opened = second
         }
+        // After the rest is over, or the first fix on the move would send the phone back to sleep.
+        let still = second - max(opened, lastMoved) >= restsAfter
         guard second >= firstFix, let location = read() else {
             // Without any signal iOS says so once in a while, then goes quiet.
             if second - lastDelivery == 20, !SimulatedReceiver.hasSignal(truth.place) {

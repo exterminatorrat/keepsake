@@ -205,6 +205,30 @@ struct DayTimelineTests {
         #expect(day.timeline().trips.map(\.mode) == [.walking])
     }
 
+    @Test func roughFixesFillInAnUndergroundRideButNeverInventOne() {
+        let recording = UUID()
+        func timeline(_ metres: [Double]) -> DayTimeline {
+            // Good points at both ends and only a rough one at each station in between.
+            let points = metres.enumerated().map { index, x in
+                CaptureSampleEnvelope(
+                    sample: RouteSample(
+                        recordingID: recording, observedAt: SimulatedDay.start.addingTimeInterval(Double(index) * 130),
+                        latitude: 0, longitude: x / 111_195,
+                        horizontalAccuracy: index < 4 || index > metres.count - 5 ? 10 : 300, isStationary: false
+                    ),
+                    epoch: CaptureEpoch(recordingID: recording, revision: 1), sequence: Int64(index + 1)
+                )
+            }
+            return DayTimeline(
+                samples: points, in: DateInterval(start: SimulatedDay.start, duration: 86400), isOpen: false
+            )
+        }
+        let ride = [0.0, 0, 0, 0] + (1...9).map { Double($0) * 1500 } + [15_000, 15_000, 15_000, 15_000]
+        #expect(abs(timeline(ride).totals.distance - 15_000) < 500)
+        #expect(timeline(ride).trips.map(\.mode) == [.vehicle])
+        #expect(timeline([0, 0, 0, 0, 2000, 0, 1500, 0, 0, 0, 0]).trips.isEmpty)
+    }
+
     @Test func emptyAndSinglePointDaysHoldNothing() {
         let interval = DateInterval(start: SimulatedDay.start, duration: 86400)
         #expect(DayTimeline(samples: [], in: interval, isOpen: true).items.isEmpty)

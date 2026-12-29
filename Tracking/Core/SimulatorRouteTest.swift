@@ -28,8 +28,12 @@ enum SimulatorRouteTest {
     static func opened(_ tracker: TrackingService, _ log: PhoneTestLog) async {
         guard isOn else { return }
         log.begin()
-        await tracker.restore()
-        await tracker.start()
+        // The app is still reading its storage when it opens. Start counts only after that, as for a person.
+        for _ in 0..<20 where tracker.state != .recording && tracker.state != .permissionRequired {
+            await tracker.restore()
+            await tracker.start()
+            try? await Task.sleep(for: .milliseconds(500))
+        }
         log.screen("State \(tracker.state)")
     }
 }

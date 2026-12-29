@@ -144,7 +144,7 @@ struct DayTimeline: Equatable, Sendable {
     /// `samples` may include the last point before and the first point after the interval, so a stop
     /// that spans midnight is seen whole. Items are then cut to the interval.
     init(samples: [CaptureSampleEnvelope], in interval: DateInterval, isOpen: Bool) {
-        let points = samples.compactMap(Point.init).sorted { $0.time < $1.time }
+        let points = Self.withRoughPath(samples.compactMap(Point.init).sorted { $0.time < $1.time })
         var items = Self.build(points)
         if isOpen, case .stay(var last)? = items.last {
             last.isOngoing = true
@@ -171,7 +171,7 @@ private struct Point {
     init?(_ item: CaptureSampleEnvelope) {
         let sample = item.sample
         let evidence = sample.tracking
-        guard sample.isValid, evidence?.quality != .approximate, sample.horizontalAccuracy <= 200 else { return nil }
+        guard sample.isValid, evidence?.quality != .approximate, sample.horizontalAccuracy <= 500 else { return nil }
         time = sample.observedAt
         place = TrackCoordinate(latitude: sample.latitude, longitude: sample.longitude)
         accuracy = sample.horizontalAccuracy
@@ -328,6 +328,31 @@ extension DayTimeline {
         }
         items += travel(Array(points[cursor...]))
         return joinPauses(items)
+    }
+
+    /// Underground a phone may only know its place to a few hundred metres. Such points count only where good points
+    /// on both sides show that the phone really travelled, so they can fill in a trip but never invent one.
+    private static func withRoughPath(_ points: [Point]) -> [Point] {
+        var result: [Point] = []
+        var rough: [Point] = []
+        for point in points {
+            guard point.accuracy <= 200 else {
+                rough.append(point)
+                continue
+            }
+            if let last = result.last, last.recordingID == point.recordingID,
+               point.time.timeIntervalSince(last.time) > silence, last.place.distance(to: point.place) > 1000 {
+                for item in rough where item.recordingID == last.recordingID {
+                    func isClear(of other: Point) -> Bool {
+                        item.place.distance(to: other.place) > item.accuracy + other.accuracy
+                    }
+                    if isClear(of: result[result.count - 1]), isClear(of: point) { result.append(item) }
+                }
+            }
+            rough = []
+            result.append(point)
+        }
+        return result
     }
 
     // MARK: Stops
