@@ -12,7 +12,7 @@ struct SimulationScore {
     var falseTrips = 0, falseMetres = 0.0, timelineDays = 0
     var minutes = 0, right = 0, wheelMinutes = 0, wheelRight = 0
     var confused: [String: Int] = [:]
-    var distanceErrors: [Double] = [], restingErrors: [Double] = []
+    var distanceErrors: [Double] = [], restingErrors: [Double] = [], preciseErrors: [Double] = []
     var lost = 0, repeated = 0, outOfOrder = 0, afterStop = 0, invented = 0
     var usesMotion = true
     /// Where the misses are, for looking into one run.
@@ -33,6 +33,7 @@ struct SimulationScore {
     var freshShare: Double { Self.ratio(fresh, owedMoving) }
     var rightShare: Double { Self.ratio(right, minutes) }
     var wheelShare: Double { Self.ratio(wheelRight, wheelMinutes) }
+    var farOffShare: Double { preciseErrors.isEmpty ? 0 : Double(preciseErrors.filter { $0 > 200 }.count) / Double(preciseErrors.count) }
     var seenShare: Double { Self.ratio(movingSeen, moving) }
 
     mutating func add(_ other: SimulationScore) {
@@ -48,6 +49,7 @@ struct SimulationScore {
         minutes += other.minutes; right += other.right; wheelMinutes += other.wheelMinutes; wheelRight += other.wheelRight
         confused.merge(other.confused, uniquingKeysWith: +)
         distanceErrors += other.distanceErrors; restingErrors += other.restingErrors
+        preciseErrors += other.preciseErrors
         notes += other.notes
         lost += other.lost; repeated += other.repeated; outOfOrder += other.outOfOrder
         afterStop += other.afterStop; invented += other.invented
@@ -76,6 +78,8 @@ struct SimulationScore {
         need(Self.part(distanceErrors, 0.5) <= PassMarks.distanceErrorMedian, "distance error \(percent(Self.part(distanceErrors, 0.5)))")
         need(Self.part(distanceErrors, 0.95) <= PassMarks.distanceError95, "distance error, 95% \(percent(Self.part(distanceErrors, 0.95)))")
         need(Self.part(restingErrors, 0.95) <= PassMarks.restingError95, "resting place off by \(Int(Self.part(restingErrors, 0.95))) m")
+        need(Self.part(preciseErrors, 0.95) <= PassMarks.preciseError95, "precise points off by \(Int(Self.part(preciseErrors, 0.95))) m")
+        need(farOffShare <= PassMarks.preciseFarOff, "precise points over 200 m off \(percent(farOffShare))")
         need(lost <= PassMarks.lostPoints, "\(lost) saved points lost")
         need(repeated <= PassMarks.repeatedPoints, "\(repeated) points saved twice")
         need(outOfOrder <= PassMarks.pointsOutOfOrder, "\(outOfOrder) points out of order")
@@ -97,6 +101,7 @@ struct SimulationScore {
         launch to point 95% \(whole(launchToPoint, 0.95)) s of \(launchToPoint.count); after closing median \(whole(afterClosing, 0.5)) s, 95% \(whole(afterClosing, 0.95)) s of \(afterClosing.count)
             label right \(percent(rightShare)), wheels or feet \(percent(wheelShare)), false trips \(String(format: "%.3f", Double(falseTrips) / perDay)) a day, \(Int(falseMetres / perDay)) m a day
             distance off by median \(percent(Self.part(distanceErrors, 0.5))), 95% \(percent(Self.part(distanceErrors, 0.95))) over \(distanceErrors.count) days; resting place within \(whole(restingErrors, 0.95)) m in 95%
+            precise points off by median \(whole(preciseErrors, 0.5)) m, 95% \(whole(preciseErrors, 0.95)) m, over 200 m off \(percent(farOffShare))
         """
     }
 }
@@ -126,6 +131,15 @@ extension SimulationScore {
             let second = max(savedAt.last ?? 0, min(count - 1, max(0, Int(base - log.shifts[shift].total))))
             savedAt.append(second)
             takenAt.append(min(count - 1, max(0, second - Int(max(0, received.timeIntervalSince(row.sample.observedAt))))))
+        }
+
+        // How far off the points are that the app calls precise
+        for (index, row) in rows.enumerated() where row.sample.tracking?.quality == .precise {
+            let moment = moments[takenAt[index]]
+            let truth = phone.days.coordinate(Double(moment.x), Double(moment.y))
+            let error = truth.distance(to: TrackCoordinate(latitude: row.sample.latitude, longitude: row.sample.longitude))
+            preciseErrors.append(error)
+            if error > 200 { notes.append("seed \(seed) \(Self.clock(takenAt[index])): precise point \(Int(error)) m off, \(moment.place)") }
         }
 
         // Order, repeats and losses

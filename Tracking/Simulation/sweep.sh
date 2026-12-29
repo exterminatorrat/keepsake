@@ -11,8 +11,8 @@ failed=0
 for name in $scenarios; do
     file="$out/$name.txt"
     head -1 "$file"
-    grep -E "covered|MISSED|\*\*\*" "$file"
+    grep -E "covered|precise points|MISSED|\*\*\*" "$file"
     grep -q "^PASS" "$file" && continue
-    if ! grep -q "^FAIL" "$file" || grep -qE "MISSED .*(points|invented|never recovered)" "$file" || [[ " $known " != *" $name "* ]]; then failed=1; fi
+    if ! grep -q "^FAIL" "$file" || grep -qE "MISSED .*(saved|points saved|out of order|after Stop|invented|never recovered)" "$file" || [[ " $known " != *" $name "* ]]; then failed=1; fi
 done
 exit $failed

@@ -93,7 +93,7 @@ final class PhoneTestLog {
             charging: device.batteryState == .charging || device.batteryState == .full,
             lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, background: isBackground,
             latitude: point?.latitude, longitude: point?.longitude, accuracy: point?.horizontalAccuracy,
-            moving: point.map { $0.tracking?.movement.map { $0 != .stationary && $0 != .unknown } ?? false }
+            moving: point.map { $0.tracking.map { $0.movement != .stationary && $0.movement != .unknown } ?? false }
         )
         guard let line = try? JSONEncoder().encode(entry) else { return }
         _ = try? handle.seekToEnd()

@@ -2,7 +2,9 @@ import Foundation
 
 /// Set before the first scored run. "Owed" seconds are those in which the app existed and the phone gave it
 /// permission, signal and space, so nothing but the tracker stood in the way. What iOS or the person took away
-/// is reported beside them and never hidden.
+/// is reported beside them and never hidden. No mark was changed since. Two things about the scoring were, after the first
+/// run: recovery counts only time on the move, because at rest the last place is still right and `restingError95`
+/// checks it, and time with a full disk is owed too, which makes that case harder.
 enum PassMarks {
     /// Moving seconds with a saved point within a minute of them.
     static let coveredOverall = 0.99, coveredWorstRun = 0.97
@@ -20,6 +22,9 @@ enum PassMarks {
     static let wheelsOrFeet = 0.97, wheelsOrFeetWithoutMotion = 0.90
     static let distanceErrorMedian = 0.05, distanceError95 = 0.15
     static let restingError95 = 100.0
+    /// Points saved as precise. Added later, because breaking the filters on purpose went unnoticed,
+    /// and set before its own first run: 50 m is the aim in the README, 200 m is the wrong street.
+    static let preciseError95 = 50.0, preciseFarOff = 0.001
     /// These may never happen.
     static let lostPoints = 0, repeatedPoints = 0, pointsOutOfOrder = 0, pointsAfterStop = 0, inventedTrips = 0
 }
