@@ -48,12 +48,19 @@ A trip is a drive when a vehicle part covers at least 800 m and exceeds 24 km/h.
 
 `DayTimelineTests` replays made-up mixed days with noisy fixes: walks, a traffic jam, a bus, stops and drives. On 400 other simulated days that were not used for tuning, about 97% of minutes were labelled right. Walks and vehicles were not confused when motion hints were available. Without them, the worst day had 30% of its walking minutes labelled as a vehicle. Simulated noise is kinder than a real street, so these numbers are not a promise.
 
+Underground, fixes of up to 500 m count only between good ones that lie more than 1 km apart, so they can lengthen a ride but never invent one.
+
 A bus or train cannot be told from a car, and nothing here knows who was driving.
+
+## Tested without a phone
+
+[Simulated days](Simulation/README.md) play the real tracker through Low Power Mode, a swiped-away app, restarts, lost signal and a full phone, with marks set beforehand. The page lists the results, the misses, the assumptions and what Life360 says about the same cases. [One day with one iPhone](PHONE-TEST.md) answers what no simulation can.
 
 ## Decisions and limits
 
 - One `CLLocationUpdate.liveUpdates(.default)` sequence, `CLBackgroundActivitySession` and `CLServiceSession(.always)` per active generation. Location permission and identity remain prerequisites on reentry. A matching protected intent **and** active SQLite epoch are required to resume. Stop removes the intent independently of SQL. Missing or mismatched proof never starts a collector. iOS decides when the app runs. System termination, loss of authorization, reboot before first unlock, force-quit and power-off can leave gaps. No keep-alive hack or periodic wake alarm.
 - While a recording is wanted, iOS also watches significant changes, visits and a 200 m circle around the last saved place. These can launch the app again after iOS ended it, usually after 500 m or more. `TrackingAppDelegate` must create the service during launch. Stop removes all three. Apple documents this for system termination. Its older guide also covers a person swiping the app away, but current reports conflict, so treat that as a gap until the app is opened. After a restart iOS delivers nothing before the first unlock.
+- 8 MB is set aside so that recording goes on for a while when the phone is full. It is given back to the disk at the first save that finds no room, and set aside again later.
 - The rough fix that comes with a wake is saved only when the real stream has been silent for 30 seconds, and it is labelled weak.
 - Loss of access closes the runtime. An ended or failed stream restarts after 1, 4, 15, 60 and then every 300 seconds inside the same generation, so the background session stays open: iOS lets an app begin a new one only on screen. A stream that falls silent while moving for 90 seconds is restarted too. Silence at rest is normal. A second stream never starts before the old one drains. When a save has an unknown outcome, the receipt is looked up. If that can't settle it, the store is closed and read again as after a relaunch. It never creates a new database or claims success. An unconfirmed Stop or clear stays with the person.
 - `TrackingPolicy` rejects invalid, pre-session, implausibly future and non-increasing observations. It isolates a single impossible jump. A second fix that agrees, or 30 seconds of disagreement, establishes a new track. A delayed but chronologically admissible observation is history only. Already out-of-order points are rejected, not inserted into an earlier gap. Weak or approximate samples are labeled unknown. No interpolation. Raw Apple measurements stay separate from derived metadata in the existing payload; legacy payloads decode with no metadata.

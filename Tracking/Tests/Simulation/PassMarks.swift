@@ -4,7 +4,8 @@ import Foundation
 /// permission, signal and space, so nothing but the tracker stood in the way. What iOS or the person took away
 /// is reported beside them and never hidden. No mark was changed since. Two things about the scoring were, after the first
 /// run: recovery counts only time on the move, because at rest the last place is still right and `restingError95`
-/// checks it, and time with a full disk is owed too, which makes that case harder.
+/// checks it, and time with a full disk is owed too, which makes that case harder. The simulated
+/// phone was corrected once after scoring: its first fix after a rest no longer sends it straight back to sleep.
 enum PassMarks {
     /// Moving seconds with a saved point within a minute of them.
     static let coveredOverall = 0.99, coveredWorstRun = 0.97

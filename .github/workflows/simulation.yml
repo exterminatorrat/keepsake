@@ -48,7 +48,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
             -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-            -only-testing:TrackingTests/SimulationTests | tee build.log | grep -E "error:|^SIMULATED|^    |✔|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+            -only-testing:TrackingTests/SimulationTests SWIFT_OPTIMIZATION_LEVEL=-O | tee build.log | grep -E "error:|^SIMULATED|^    |✔|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
 
   routes:
     name: Routes in Apple's simulator

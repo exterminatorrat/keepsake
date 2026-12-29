@@ -144,7 +144,7 @@ struct DayTimeline: Equatable, Sendable {
     /// `samples` may include the last point before and the first point after the interval, so a stop
     /// that spans midnight is seen whole. Items are then cut to the interval.
     init(samples: [CaptureSampleEnvelope], in interval: DateInterval, isOpen: Bool) {
-        let points = Self.withRoughPath(samples.compactMap(Point.init).sorted { $0.time < $1.time })
+        let points = Self.withoutJumps(Self.withRoughPath(samples.compactMap(Point.init).sorted { $0.time < $1.time }))
         var items = Self.build(points)
         if isOpen, case .stay(var last)? = items.last {
             last.isOngoing = true
@@ -351,6 +351,41 @@ extension DayTimeline {
             }
             rough = []
             result.append(point)
+        }
+        return result
+    }
+
+    /// Indoors the place can jump a few hundred metres and be back a minute later. A person can't do that, and someone
+    /// who really goes there has a measured speed or a motion hint. The points stay saved, the summary leaves them out.
+    private static func withoutJumps(_ points: [Point]) -> [Point] {
+        func isSudden(_ a: Point, _ b: Point) -> Bool {
+            let seconds = b.time.timeIntervalSince(a.time)
+            return seconds > silence || a.place.distance(to: b.place) > 2.5 * seconds
+        }
+        var result: [Point] = []
+        var index = 0
+        while index < points.count {
+            let point = points[index]
+            guard let home = result.last, home.place.distance(to: point.place) > placeRadius, isSudden(home, point) else {
+                result.append(point)
+                index += 1
+                continue
+            }
+            var next = index
+            while next < points.count, points[next].recordingID == home.recordingID,
+                  points[next].time.timeIntervalSince(point.time) <= minimumStay,
+                  (placeRadius...500).contains(home.place.distance(to: points[next].place)),
+                  (points[next].speed ?? 0) < 0.8, points[next].hint == nil || points[next].hint == .stationary { next += 1 }
+            if next > index, next < points.count, points[next].recordingID == home.recordingID,
+               home.place.distance(to: points[next].place) <= placeRadius, isSudden(points[next - 1], points[next]),
+               // The phone may fall asleep on a jump. Then the next point can be hours later, back at home.
+               point.time.timeIntervalSince(home.time) <= silence
+                   || points[next].time.timeIntervalSince(points[next - 1].time) <= bridge {
+                index = next
+            } else {
+                result.append(point)
+                index += 1
+            }
         }
         return result
     }

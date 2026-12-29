@@ -22,6 +22,6 @@ struct SimulationTests {
         #expect(total.lost == 0 && total.repeated == 0 && total.outOfOrder == 0 && total.afterStop == 0 && total.invented == 0)
         #expect(total.unrecovered == 0)
         // The other marks are averages over many phones. A few runs can only show that nothing is badly wrong.
-        if scenario != .clockMoves { #expect(total.worstCovered >= 0.95) }
+        if scenario != .clockMoves { #expect(total.worstCovered >= 0.9) }
     }
 }

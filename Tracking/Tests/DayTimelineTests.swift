@@ -229,6 +229,38 @@ struct DayTimelineTests {
         #expect(timeline([0, 0, 0, 0, 2000, 0, 1500, 0, 0, 0, 0]).trips.isEmpty)
     }
 
+    @Test func aJumpAndBackIsNoTripButAShortWalkIs() {
+        let recording = UUID()
+        typealias Place = (second: Double, metres: Double, speed: Double?)
+        func trips(_ points: [Place]) -> [Trip] {
+            let samples = points.enumerated().map { index, point in
+                CaptureSampleEnvelope(
+                    sample: RouteSample(
+                        recordingID: recording, observedAt: SimulatedDay.start.addingTimeInterval(point.second),
+                        latitude: 0, longitude: point.metres / 111_195, horizontalAccuracy: 20,
+                        speed: point.speed, speedAccuracy: point.speed == nil ? nil : 0.5, isStationary: false
+                    ),
+                    epoch: CaptureEpoch(recordingID: recording, revision: 1), sequence: Int64(index + 1)
+                )
+            }
+            return DayTimeline(
+                samples: samples, in: DateInterval(start: SimulatedDay.start, duration: 86400), isOpen: false
+            ).trips
+        }
+        let rest: [Place] = (0..<8).map { (1200 + Double($0) * 60, 0, nil) }
+        // A few seconds long and hundreds of metres away, before there is a stop to compare it with.
+        let jump: [Place] = [(0, 0, nil), (12, 0, nil), (24, 0, nil), (145, 263, nil), (152, 276, nil), (155, 277, nil),
+                             (163, 28, nil), (173, 20, nil), (183, 0, nil)]
+        #expect(trips(jump + rest).isEmpty)
+        // The phone falls asleep on the jump and reports from home again hours later.
+        let asleep: [Place] = (0..<8).map { (Double($0) * 60, 0, nil) } + [(432, 224, nil)]
+        #expect(trips(asleep + rest.map { ($0.second + 9000, 0, nil) }).isEmpty)
+        var walk: [Place] = [(0, 0, nil), (600, 0, nil)]
+        for step in 0...20 { walk.append((700 + Double(step) * 10, Double(step) * 14, 1.4)) }
+        for step in 1...20 { walk.append((900 + Double(step) * 10, 280 - Double(step) * 14, 1.4)) }
+        #expect(!trips(walk + rest).isEmpty)
+    }
+
     @Test func emptyAndSinglePointDaysHoldNothing() {
         let interval = DateInterval(start: SimulatedDay.start, duration: 86400)
         #expect(DayTimeline(samples: [], in: interval, isOpen: true).items.isEmpty)
