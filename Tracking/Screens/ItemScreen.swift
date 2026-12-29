@@ -82,8 +82,8 @@ struct ItemScreen: View {
         return Map(initialPosition: region.position) {
             if case .journey(let journey) = item.kind {
                 ForEach(Array(journey.lines.enumerated()), id: \.offset) { _, line in
-                    MapPolyline(coordinates: line.map(\.coordinate)).stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
-                    MapPolyline(coordinates: line.map(\.coordinate)).stroke(Color.teal, style: StrokeStyle(lineWidth: 4.2, lineCap: .round, lineJoin: .round))
+                    MapPolyline(coordinates: line.map(\.coordinate)).stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round)).mapOverlayLevel(level: .aboveLabels)
+                    MapPolyline(coordinates: line.map(\.coordinate)).stroke(Color.teal, style: StrokeStyle(lineWidth: 4.2, lineCap: .round, lineJoin: .round)).mapOverlayLevel(level: .aboveLabels)
                 }
                 if let start = points.first, let end = points.last {
                     // Each label sits on the side away from the route.
@@ -108,7 +108,6 @@ struct ItemScreen: View {
                 .annotationTitles(.hidden)
             }
         }
-        .mapOverlayLevel(level: .aboveLabels)
         .mapStyle(.quiet)
         .mapControlVisibility(.hidden)
     }
