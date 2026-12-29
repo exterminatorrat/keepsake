@@ -223,8 +223,7 @@ final class Sharing: PeopleSource {
         do {
             let list = try await api.all()
             listedAt = .now
-            misses = 0
-            refreshedAt = .now
+            reached()
             await show(list)
         } catch {
             // A list is known, so this can wait its turn. Without one it is the only thing that matters.
@@ -243,14 +242,21 @@ final class Sharing: PeopleSource {
         do {
             let snapshot = try await api.snapshot(of: group)
             guard !Task.isCancelled else { return }
-            misses = 0
-            refreshedAt = .now
+            reached()
             show(snapshot, measured: true)
         } catch SyncFailure.refused {
             // No longer in this group, or the trip is over. The list knows which.
             members[group] = nil
             await refresh()
         } catch { missed(error) }
+    }
+
+    /// The server answered. After misses that is the first sign of the connection, so what waits goes out now.
+    private func reached() {
+        refreshedAt = .now
+        guard misses > 0 else { return }
+        misses = 0
+        link?.phone.wake(.opened)
     }
 
     private func missed(_ error: any Error) {

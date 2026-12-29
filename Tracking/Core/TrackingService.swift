@@ -578,12 +578,11 @@ extension TrackingService {
     /// Asks for one new fix and saves it even if the phone hasn't moved. `nil` when not recording or too slow.
     func freshFix(timeout: Duration = .seconds(20)) async -> RouteSample? {
         guard state == .recording else { return nil }
-        let before = source.latest?.id
         let asked = clock.date()
         let deadline = clock.instant() + timeout
-        source.askForFix()
+        source.askForFix(at: asked)
         while state == .recording, !Task.isCancelled {
-            if let latest = source.latest, latest.id != before, asked.timeIntervalSince(latest.observedAt) < 10 {
+            if let latest = source.latest, latest.observedAt >= asked {
                 return latest
             }
             guard clock.instant() < deadline else { break }

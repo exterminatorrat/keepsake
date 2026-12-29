@@ -1,5 +1,6 @@
 #if DEBUG && targetEnvironment(simulator)
 import Foundation
+import Observation
 
 /// Lets `Simulation/two-phones.sh` use the real app on two simulators as two people. The script writes one command
 /// a line into a file, and reads back what this phone's screens are given. Every command calls what the buttons call.
@@ -8,8 +9,12 @@ enum SimulatorFamilyTest {
     private static let commands = URL.documentsDirectory.appending(path: "family-commands")
     static let isOn = FileManager.default.fileExists(atPath: commands.path)
     private static var isRunning = false
-    /// The group the commands are about. The first one unless told otherwise.
+    /// The group the commands are about, which is also the one on the map. The first one unless told otherwise.
     private static var name: String?
+    static let shown = Shown()
+
+    @Observable @MainActor
+    final class Shown { var group: SharingGroup.ID? }
 
     private static func group(_ sharing: Sharing) -> SharingGroup? { sharing.groups.first { $0.name == name } ?? sharing.groups.first }
 
@@ -52,7 +57,9 @@ enum SimulatorFamilyTest {
         case "code":
             await sharing.you.check(value)
             return sharing.you.form.errorMessage ?? "ok"
-        case "use": name = value
+        case "use":
+            name = value
+            shown.group = sharing.groups.first { $0.name == value }?.id
         case "name": try await sharing.rename(value)
         case "family": return try await sharing.create(value, isTrip: false).uuidString
         case "trip": return try await sharing.create(value, isTrip: true).uuidString

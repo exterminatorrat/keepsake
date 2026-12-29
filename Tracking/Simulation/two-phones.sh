@@ -130,7 +130,7 @@ waiting=$(seen ana | jq .waiting)
 until_seen ben 5 "(.at - $other.seenAt) > 60" "Ben sees that Ana’s place is getting old"
 picture ben 08-ana-lost
 back=$(now); online ana
-until_seen ana 90 '.sync == "current" or (.sync == "sending" and .waiting < 5)' "the $waiting places that waited are sent"
+until_seen ana 30 '.sync == "current" or (.sync == "sending" and .waiting < 5)' "the $waiting places that waited are sent"
 until_seen ben 30 $other'.isLive and (.at - '$other'.seenAt) < 30' "Ben sees Ana live again"
 sleep 5
 gap=$(sql -c "with p as (select observed_at from public.location_points p join auth.users u on u.id = p.user_id where u.email = 'ana@example.com' and observed_at between to_timestamp($lost) - interval '20 seconds' and to_timestamp($back) + interval '20 seconds') select coalesce(ceil(max(extract(epoch from n - observed_at))), 999) from (select observed_at, lead(observed_at) over (order by observed_at) n from p) x where n is not null")
@@ -166,7 +166,7 @@ until_seen ben 40 '.phase == "signedIn" and .group == "Test Family" and '$other'
 until_seen ben 40 '.sync == "offline"' "and says that it is offline"
 picture ben 10-opened-offline
 online ben
-until_seen ben 60 '.sync != "offline" and '$other'.isLive' "Ben is back and sees Ana live"
+until_seen ben 30 '.sync != "offline" and '$other'.isLive' "Ben is back and sees Ana live"
 
 say "### A trip that ends"
 tell ana 'trip Test Trip' > /dev/null; tell ana 'use Test Trip' > /dev/null; code=$(tell ana invite)

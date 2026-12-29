@@ -51,7 +51,7 @@ The interval is half-open. Preserve the same dates and cursor until the page cha
 - `position` is the newest saved place, also right after a relaunch, with `age(at:)` and `freshness(at:)` (live under a minute, recent under 15 minutes, otherwise old). `health` says whether recording works and lists what the person can fix.
 - `day(containing:)` returns a `DayTimeline`: stops, trips made of walking, running, cycling, vehicle, flying or unknown parts, gaps, and `totals`. Every part has a confidence. `days(last:)` lists days with saved points, newest first.
 - `savedSamples(after:limit:)` returns rows in commit order. `sequence` never repeats and never goes down, even after a clear. `savedState()` gives the highest sequence and what was cleared. `savedEvents()` is only a nudge to read again.
-- `freshFix(timeout:)` saves the next usable fix even if nothing moved.
+- `freshFix(timeout:)` saves the next usable fix from after you asked, even if nothing moved.
 - `MapCoordinate.display` is for drawing only. Apps that draw raw fixes on Apple's map in mainland China land roughly 100 to 700 m off. Apple does not document this, so check it on a phone there.
 
 ## How a day is told apart

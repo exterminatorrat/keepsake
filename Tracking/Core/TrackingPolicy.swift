@@ -156,7 +156,7 @@ struct TrackingPolicy {
     private var previous: RouteSample?
     private var suspect: RouteSample?
     private var suspectSince: Date?
-    private var saveNextFix = false
+    private var askedAt: Date?
     private var speedAnchor: RouteSample?
     private var candidate = Movement.unknown
     private var candidateSince = Date.distantPast
@@ -181,8 +181,11 @@ struct TrackingPolicy {
         resetMotion()
     }
 
-    /// Someone asked where the phone is now, so the next good fix counts even if nothing moved.
-    mutating func saveNext() { saveNextFix = true }
+    /// Someone asked where the phone is now, so the next good fix counts even if nothing moved. iOS often answers with
+    /// one from just before. A group you began to share with at this moment may not see that, so it isn't the answer.
+    mutating func saveNext(from time: Date) { askedAt = time }
+
+    private func isAnswer(_ sample: RouteSample) -> Bool { askedAt.map { sample.observedAt >= $0 } ?? false }
 
     mutating func confirm(_ sample: RouteSample) {
         if sample.tracking?.quality == .delayed {
@@ -190,7 +193,7 @@ struct TrackingPolicy {
         }
         committed = sample
         pendingBreak = nil
-        if sample.tracking?.quality != .delayed { saveNextFix = false }
+        if sample.tracking?.quality != .delayed, isAnswer(sample) { askedAt = nil }
     }
 
     mutating func evaluate(_ input: RouteSample, receivedAt now: Date, conditions: TrackingConditions) -> Decision {
@@ -251,7 +254,7 @@ struct TrackingPolicy {
             conservingPower: conditions.conserve
         )
         previous = sample
-        guard !saveNextFix, let committed, let last = committed.tracking,
+        guard !isAnswer(sample), let committed, let last = committed.tracking,
               last.quality == quality, last.movement == movement,
               last.conservingPower == conditions.conserve,
               sample.isStationary == committed.isStationary else { return .save(sample) }

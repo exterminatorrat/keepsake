@@ -204,8 +204,8 @@ final class TrackingSource: RecorderLocationUpdateSource {
     }
 
     /// The next usable fix is saved even if nothing moved.
-    func askForFix() {
-        policy?.saveNext()
+    func askForFix(at time: Date) {
+        policy?.saveNext(from: time)
         if let pause {
             pause.cancel()
         } else if let stream, watch.silence(at: clock.instant()) >= .seconds(5) {

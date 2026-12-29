@@ -123,6 +123,14 @@ struct TrackingPolicyTests {
         #expect(saved(fix(62, 62), &policy)?.tracking?.breakBefore == .signalLoss)
     }
 
+    @Test func aFixFromBeforeTheQuestionIsNotTheAnswer() {
+        var policy = TrackingPolicy(startedAt: start, resuming: false)
+        func resting(_ second: Int) -> Bool { saved(fix(second, 0, speed: 0, stationary: true), &policy) != nil }
+        #expect(resting(0) && !resting(10))
+        policy.saveNext(from: start.addingTimeInterval(20))
+        #expect(!resting(19) && resting(21) && !resting(22))
+    }
+
     @Test func stationarySoakAndMoveOut() {
         for low in [false, true] {
             var policy = TrackingPolicy(startedAt: start, resuming: false)

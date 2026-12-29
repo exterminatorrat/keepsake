@@ -14,14 +14,13 @@ concurrency:
 jobs:
   phones:
     name: Two people on two phones
-    # Two iPhones at once need more memory than the Apple silicon machines have.
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Install Postgres
         run: |
-          # Homebrew has no ready-made one for this machine, and building all it asks for takes most of an hour.
+          # From source, because it needs nothing but a compiler and takes under three minutes.
           curl -fsSL https://ftp.postgresql.org/pub/source/v17.6/postgresql-17.6.tar.bz2 | tar xj
           cd postgresql-17.6 && openssl=$(brew --prefix openssl@3)
           ./configure --quiet --prefix="$RUNNER_TEMP/postgres" --without-icu --without-readline --with-openssl \
@@ -49,8 +48,18 @@ jobs:
         run: |
           # Not earlier, because two of them running slow the build down.
           for device in "$ana" "$ben"; do xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" > /dev/null; done
+          # The machine has too little memory for two whole iPhones, so what Keepsake never uses is stopped.
+          unused="chronod|mediaanalysis|photoanalysis|photolibraryd|assetsd|healthd|homed|mail|assistant|siri|suggest|spotlight|knowledge"
+          unused+="|fitness|fitcore|passd|news|weather|nanotime|calendar|remind|gamed|amsengagement|intelligence|tipsd|appstored|itunes"
+          unused+="|podcast|bird|cloudd|sharingd|callservices|imagent|identityservices|searchd|duetexpert|biome|proactive|translation"
+          unused+="|screentime|usage|parsec|linkd"
+          for device in "$ana" "$ben"; do
+            for name in $(xcrun simctl spawn "$device" launchctl list | cut -f3 | grep -E "$unused"); do
+              xcrun simctl spawn "$device" launchctl bootout "system/$name" 2> /dev/null || true
+            done
+          done
           # A new iPhone is busy with itself at first.
-          for _ in $(seq 60); do [ "$(sysctl -n vm.loadavg | cut -d' ' -f2 | cut -d. -f1)" -ge 10 ] || break; sleep 10; done; uptime
+          for _ in $(seq 60); do [ "$(sysctl -n vm.loadavg | cut -d' ' -f2 | cut -d. -f1)" -ge 20 ] || break; sleep 10; done; uptime
           Tracking/Simulation/two-phones.sh "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app "$ana" "$ben"
       - uses: actions/upload-artifact@v4
         if: always()

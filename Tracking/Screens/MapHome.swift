@@ -82,6 +82,9 @@ struct MapHome: View {
             memberID = nil
             groupID = id
         }
+        #if DEBUG && targetEnvironment(simulator)
+        .onChange(of: SimulatorFamilyTest.shown.group) { _, id in groupID = id }
+        #endif
         .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
         .task(id: Refresh(state: tracker.state, active: phase == .active, group: group.id)) { await refresh() }
         .task(id: Watch(active: phase == .active, group: group.id)) { if phase == .active { await people.watch(group.id) } }
