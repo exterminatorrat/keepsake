@@ -286,9 +286,13 @@ struct MapHome: View {
             waits = 0
             last = nil
             // At the right zoom but beside the place a second time, so aim that much to the other side.
-            if isStill, let now, now.isRightZoom, tries > 1 {
+            // A bigger miss is a map that has not arrived, not one that rests beside the place.
+            let reach = stage.size.width / 2
+            if isStill, let now, now.isRightZoom, tries > 1, abs(now.off.width + nudge.width) < reach, abs(now.off.height + nudge.height) < reach {
                 nudge.width += now.off.width
                 nudge.height += now.off.height
+            } else {
+                nudge = .zero
             }
             // A hair's breadth of zoom makes it a new place to go, which the map would otherwise ignore.
             let next = view(of: aimed, stage, zoom: 1 + CGFloat(tries) / 10_000, nudge: nudge)
