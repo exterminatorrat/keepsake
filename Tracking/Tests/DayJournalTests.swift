@@ -167,6 +167,7 @@ struct SavedHistoryTests {
     }
 }
 
+@MainActor
 struct PersonTests {
     private let now = Date(timeIntervalSinceReferenceDate: 700_000_000)
 
@@ -176,17 +177,65 @@ struct PersonTests {
                batteryPercent: battery, lastConnected: now.addingTimeInterval(-connected * 60))
     }
 
+    private func presence(_ person: Person) -> Presence {
+        Presence(person, journal: nil, places: [], roads: RoadNames { _ in "Fulham Road" }, now: now)
+    }
+
     @Test func anOldPinNeverReadsAsLive() {
         #expect(person(seen: 1, connected: 1, .walking).isLive(now: now))
         #expect(person(seen: 90, connected: 2, .stationary).isLive(now: now))
         #expect(!person(seen: 18, connected: 2, .walking).isLive(now: now))
-        #expect(person(seen: 18, connected: 18, .unknown).detail(now: now) == "18 min ago")
-        #expect(person(seen: 18, connected: 18, .unknown, battery: 3).reason(now: now)?.contains("3%") == true)
+        let old = presence(person(seen: 18, connected: 18, .unknown))
+        #expect(old.title == "Last known location")
+        #expect(old.tag == .lastKnown)
+        #expect(old.third.hasPrefix("Updated "))
     }
 
     @Test func pausedPeopleHaveNoPlace() {
         let paused = Person(id: UUID(), name: "Theo", sharing: .paused)
-        #expect(paused.detail(now: now) == "Paused")
+        #expect(presence(paused).title == "Sharing paused")
+        #expect(presence(paused).tag == .paused)
         #expect(!paused.isLive(now: now))
+    }
+}
+
+@MainActor
+struct ActivityItemTests {
+    /// 9:41 AM in London, on the made-up family's day.
+    private let morning = Date(timeIntervalSince1970: 1_790_671_260)
+
+    private func day(at hours: Double) async throws -> (SampleFamily, [ActivityItem]) {
+        let now = morning.addingTimeInterval(hours * 3600)
+        let family = SampleFamily(now: now), group = family.groups[0].id
+        let nora = family.people(in: group)[0]
+        let journal = try await SampleDay(person: nora.id, now: now).journal(on: now, calendar: nora.calendar)
+        return (family, journal.items(for: nora, places: family.places(in: group)))
+    }
+
+    @Test func savedPlacesBecomeArrivalsAndDepartures() async throws {
+        let (family, items) = try await day(at: 12)
+        let roads = RoadNames { family.road(near: $0) }
+        #expect(items.rows.map { $0.sentence(roads) } == [
+            "Nora took a drive", "Nora stopped near Fulham Road", "Nora took a walk", "Nora arrived at Home", "Nora left Home",
+            "Nora stopped near Old Church Street", "Nora took a walk", "Nora arrived at School", "Nora left School",
+            "Nora stopped near Albert Bridge Road", "Nora took a walk", "Nora arrived at Home",
+        ])
+        #expect(items.last?.isOngoing == true)
+        let departure = try #require(items.first { if case .left = $0.kind { true } else { false } })
+        #expect(departure.journeyAfterLeaving(in: items)?.isJourney == true)
+    }
+
+    @Test func theFeedLeavesOutDeparturesAndTheStartOfTheDay() async throws {
+        let (_, items) = try await day(at: 0)
+        #expect(items.count == 4)
+        #expect(items.cards.count == 4)
+        #expect(items.highlights.count == 1)
+    }
+
+    @Test func timesShareTheirHalfOfTheDay() {
+        let start = morning.addingTimeInterval(-173 * 60)
+        #expect(Words.duration(24 * 60) == "24 min")
+        #expect(Words.duration(72 * 60) == "1 h 12 min")
+        #expect(Words.times(start, start.addingTimeInterval(24 * 60), SampleFamily.zone) == "6:48–7:12\u{A0}AM")
     }
 }

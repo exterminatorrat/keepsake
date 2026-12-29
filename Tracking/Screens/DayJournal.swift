@@ -18,14 +18,14 @@ struct DayJournal: Equatable, Sendable {
         let isLast: Bool
     }
 
-    struct Journey: Equatable, Sendable {
+    struct Journey: Hashable, Sendable {
         let movement: Movement
         let meters: Double
         /// Separate lines. The space between two of them was not observed.
         let lines: [[Point]]
     }
 
-    enum GapReason: Equatable, Sendable {
+    enum GapReason: Hashable, Sendable {
         case signalLost, interrupted, notRecording, noUpdates
     }
 
