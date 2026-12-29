@@ -89,7 +89,7 @@ struct MemberSheet: View {
             .accessibilityLabel(progress < 2 ? "Show the day" : "Show the map")
         }
         .overlay(alignment: .top) {
-            Pin(person: person, style: .memberSelected, isLive: isLive).offset(y: -33).opacity(open > 0.98 ? 1 : 0).allowsHitTesting(false)
+            Pin(person: person, style: .memberSelected, isLive: isLive, glows: false).offset(y: -33).opacity(open > 0.98 ? 1 : 0).allowsHitTesting(false)
         }
     }
 

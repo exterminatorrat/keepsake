@@ -48,7 +48,7 @@ struct GroupActivity: View {
 
     private var header: some View {
         HStack(spacing: 13) {
-            RoundButton(icon: "back.activity", label: "Back", iconSize: 19, size: 44, color: Color(hex: 0x182423), fill: .white) { dismiss() }
+            RoundButton(icon: "back.activity", label: "Back", iconSize: 19, size: 44, color: Color(hex: 0x182423), fill: .white, floats: false) { dismiss() }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Group activity").inter(22, 730, Color(hex: 0x182423), line: 25, tracking: -0.55).accessibilityAddTraits(.isHeader)
                 Text(group.name).inter(13, 500, Color(hex: 0x4C605D), line: 17)

@@ -260,7 +260,7 @@ struct OfflineSheet: View {
             VStack(spacing: 9) {
                 Icon("wifi", 30, Color(hex: 0x5A6577)).frame(width: 68, height: 68).background(Color(hex: 0xEAEEF2), in: .circle)
                     .overlay(alignment: .bottomTrailing) {
-                        Icon("cross", 10, .white).frame(width: 20, height: 20).background(Color(hex: 0xA93142), in: .circle).offset(x: -1)
+                        Icon("cross", 13, .white).frame(width: 20, height: 20).background(Color(hex: 0xA93142), in: .circle).offset(x: -1)
                     }
                 Text("You’re offline").inter(21, 680, line: 26, tracking: -0.38)
                 Text("You can see the cached map. People’s locations won’t update until you reconnect.")

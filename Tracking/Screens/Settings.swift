@@ -286,7 +286,7 @@ struct AccessScreen: View {
                         VStack(spacing: 0) {
                             row("access.arrow", "Precise Location", "Show a more accurate location", isPrecise ? "On" : "Off")
                             Color(hex: 0xE3E7EB).frame(height: 1)
-                            row("access.background", "Background access", "Update when the app isn’t open",
+                            row("access.background", "Background access", "Update when the app isn’t\nopen",
                                 isAlways ? "On" : tracker.permission == .denied && !Demo.isOn ? "Off" : "Limited")
                             Color(hex: 0xE3E7EB).frame(height: 1)
                             row("access.accuracy", "Location accuracy", isPrecise ? "The map shows your exact place" : "The map shows an approximate area",

@@ -34,6 +34,7 @@ struct Pin: View {
     let person: Person
     let style: Style
     let isLive: Bool
+    var glows = true
 
     /// Circle, picture, dot, the dot's corner, its border, its color.
     private var spec: (CGFloat, CGFloat, CGFloat, CGPoint, CGFloat, UInt32) {
@@ -52,7 +53,7 @@ struct Pin: View {
         Avatar(look: person.look, size: photo)
             .frame(width: size, height: size)
             .background(.white, in: .circle)
-            .shade(selected ? 0x08776E : 0x252A3C, selected ? 0.29 : 0.23, y: selected ? 0 : 3, blur: selected ? 15 : 11)
+            .shade(selected ? 0x08776E : 0x252A3C, glows ? selected ? 0.29 : 0.23 : 0, y: selected ? 0 : 3, blur: selected ? 15 : 11)
             .overlay(alignment: .topLeading) {
                 if isLive {
                     Circle().fill(Color(hex: color)).strokeBorder(.white, lineWidth: border)
@@ -110,6 +111,7 @@ struct RoundButton: View {
     var size: CGFloat = 48
     var color = Color.ink
     var fill = Color.surface
+    var floats = true
     let action: () -> Void
 
     var body: some View {
@@ -117,7 +119,7 @@ struct RoundButton: View {
             Icon(icon, iconSize, color)
                 .frame(width: size, height: size)
                 .background(fill, in: .circle)
-                .shade(0x1A1D2F, 0.09, y: 3, blur: 11)
+                .shade(0x1A1D2F, floats ? 0.09 : 0, y: 3, blur: 11)
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)

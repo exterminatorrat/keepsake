@@ -30,6 +30,10 @@ struct MapHome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("askedForAlways") private var askedForAlways = false
     @State private var camera = MapCameraPosition.automatic
+    /// The place the map was last sent to, until the person moves it, and how far Apple's zoom is off the design's scale.
+    @State private var aimed: Aimed?
+    @State private var zoom: CGFloat = 1
+    @State private var isMapReady = false
     @State private var satellite = false
     /// How far a finger has moved the sheet, and the people beside it.
     @State private var drag: CGFloat = 0
@@ -174,7 +178,7 @@ struct MapHome: View {
             }
         }
         .onAppear { aim(stage, animated: false) }
-        .onChange(of: Aim(person: memberID, group: group.id, expanded: expanded, stop: stop, height: stage.size.height)) { aim(stage, animated: true) }
+        .onChange(of: Aim(person: memberID, group: group.id, expanded: expanded, stop: stop, height: stage.size.height, hasPlace: members.contains { $0.position != nil })) { aim(stage, animated: true) }
     }
 
     private struct Aim: Equatable {
@@ -183,6 +187,7 @@ struct MapHome: View {
         let expanded: Bool
         let stop: Stop
         let height: CGFloat
+        let hasPlace: Bool
     }
 
     // MARK: Map
@@ -200,18 +205,59 @@ struct MapHome: View {
 
     private func aim(_ stage: Stage, animated: Bool) {
         let shown = members.filter { $0.position != nil }
-        guard let point = (shown.first { $0.id == memberID } ?? shown.first)?.position?.point else { return }
-        let target = view(of: point.coordinate, stage)
-        if animated { withAnimation(motion) { camera = target } } else { camera = target }
+        guard let point = (shown.first { $0.id == memberID } ?? shown.first)?.position?.point else { isMapReady = true; return }
+        look(at: point, stage, animated: animated)
+    }
+
+    private func look(at point: DayJournal.Point, _ stage: Stage, animated: Bool) {
+        let target = Aimed(place: MKMapPoint(point.coordinate))
+        aimed = target
+        if animated { withAnimation(motion) { camera = view(of: target, stage) } } else { camera = view(of: target, stage) }
+    }
+
+    private struct Aimed {
+        let place: MKMapPoint
+        /// Points on screen to move the map by, so the place lands where it should.
+        var nudge = CGSize.zero
+        var tries = 0
+    }
+
+    /// Meters shown by one point of the design's maps.
+    private static let scale: CGFloat = 1.92
+
+    /// Where on screen the place in view belongs: the middle of what nothing covers.
+    private func middle(_ stage: Stage) -> CGPoint {
+        let clear = clear(stage)
+        return CGPoint(x: stage.size.width / 2, y: (clear.top + stage.size.height - clear.bottom - 4) / 2)
     }
 
     /// The streets around a place at the design's scale, with the place in the middle of what nothing covers.
-    private func view(of place: CLLocationCoordinate2D, _ stage: Stage) -> MapCameraPosition {
-        let clear = clear(stage), center = MKMapPoint(place)
-        let unit = MKMapPointsPerMeterAtLatitude(place.latitude) * 1.92
-        let shown = CGSize(width: stage.size.width - 12, height: stage.size.height - clear.bottom - 4)
-        let middle = (clear.top + shown.height) / 2
-        return .rect(MKMapRect(x: center.x - unit * shown.width / 2, y: center.y - unit * middle, width: unit * shown.width, height: unit * shown.height))
+    private func view(of target: Aimed, _ stage: Stage) -> MapCameraPosition {
+        let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
+        let center = MKMapPoint(x: target.place.x + unit * target.nudge.width, y: target.place.y + unit * (target.nudge.height - clear(stage).top / 2))
+        // Apple's camera sees 30 degrees from top to bottom.
+        let distance = Self.scale * stage.size.height / (2 * tan(.pi / 12)) * zoom
+        return .camera(MapCamera(centerCoordinate: center.coordinate, distance: distance))
+    }
+
+    /// Apple's map can come to rest at another zoom or beside the place while it is being laid out.
+    /// This measures what is on screen and sends the map there again until both are right.
+    private func settle(_ map: MapProxy, _ stage: Stage) {
+        guard var target = aimed, !camera.positionedByUser else { isMapReady = true; return }
+        let middle = middle(stage)
+        guard let left = map.convert(CGPoint(x: 0, y: middle.y), from: .local), let right = map.convert(CGPoint(x: stage.size.width, y: middle.y), from: .local),
+              let place = map.convert(target.place.coordinate, to: .local) else { return }
+        let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
+        let ratio = unit * stage.size.width / (MKMapPoint(right).x - MKMapPoint(left).x)
+        let off = CGSize(width: place.x - middle.x, height: place.y - middle.y)
+        let isRight = abs(ratio - 1) < 0.02 && abs(off.width) < 3 && abs(off.height) < 3
+        guard !isRight, ratio.isFinite, ratio > 0, target.tries < 5 else { isMapReady = true; return }
+        zoom *= min(8, max(0.125, ratio))
+        target.nudge.width += off.width / ratio
+        target.nudge.height += off.height / ratio
+        target.tries += 1
+        aimed = target
+        camera = view(of: target, stage)
     }
 
     private func map(_ stage: Stage, members: [Person], now: Date) -> some View {
@@ -219,7 +265,7 @@ struct MapHome: View {
         let chosen = memberID ?? members.first { $0.position != nil }?.id
         // The chosen person comes last, so nobody covers them.
         let pins = isOffline ? [] : members.filter { $0.position != nil && $0.id != chosen } + members.filter { $0.position != nil && $0.id == chosen }
-        return Map(position: $camera) {
+        return MapReader { proxy in Map(position: $camera) {
             ForEach(pins) { person in
                 if let position = person.position {
                     let isLive = person.isLive(now: now)
@@ -243,6 +289,13 @@ struct MapHome: View {
         .mapControlVisibility(.hidden)
         .safeAreaPadding(EdgeInsets(top: 0, leading: 6, bottom: clear.bottom + 4, trailing: 6))
         .animation(motion, value: clear.bottom)
+        .onMapCameraChange(frequency: .onEnd) { _ in settle(proxy, stage) }
+        }
+        .overlay { Color(hex: 0xE5EBE4).opacity(isMapReady ? 0 : 1).animation(.easeOut(duration: 0.2), value: isMapReady).allowsHitTesting(false) }
+        .task {
+            try? await Task.sleep(for: .seconds(1.5))
+            isMapReady = true
+        }
     }
 
     private func pin(_ person: Person, isChosen: Bool, isLive: Bool) -> some View {
@@ -277,7 +330,7 @@ struct MapHome: View {
 
     private func locate(_ stage: Stage) {
         guard let point = you.position?.point else { path.append(.sharing); return }
-        withAnimation(motion) { camera = view(of: point.coordinate, stage) }
+        look(at: point, stage, animated: true)
     }
 
     // MARK: Home
