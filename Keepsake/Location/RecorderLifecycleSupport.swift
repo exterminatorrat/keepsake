@@ -30,28 +30,36 @@ struct RecorderLocationUpdate {
     let authorizationDenied: Bool
     let authorizationDeniedGlobally: Bool
     let locationUnavailable: Bool
+    let accuracyLimited: Bool
+    let sessionBlocked: Bool
 
     init(
         location: CLLocation?,
         stationary: Bool,
         authorizationDenied: Bool = false,
         authorizationDeniedGlobally: Bool = false,
-        locationUnavailable: Bool = false
+        locationUnavailable: Bool = false,
+        accuracyLimited: Bool = false,
+        sessionBlocked: Bool = false
     ) {
         self.location = location
         self.stationary = stationary
         self.authorizationDenied = authorizationDenied
         self.authorizationDeniedGlobally = authorizationDeniedGlobally
         self.locationUnavailable = locationUnavailable
+        self.accuracyLimited = accuracyLimited
+        self.sessionBlocked = sessionBlocked
     }
 
     init(_ update: CLLocationUpdate) {
         self.init(
             location: update.location,
             stationary: update.stationary,
-            authorizationDenied: update.authorizationDenied,
+            authorizationDenied: update.authorizationDenied || update.authorizationRestricted,
             authorizationDeniedGlobally: update.authorizationDeniedGlobally,
-            locationUnavailable: update.locationUnavailable
+            locationUnavailable: update.locationUnavailable,
+            accuracyLimited: update.accuracyLimited,
+            sessionBlocked: update.serviceSessionRequired || update.insufficientlyInUse
         )
     }
 }
@@ -153,6 +161,18 @@ private final class CoreLocationServiceSessionHandle: RecorderServiceSessionHand
 @MainActor
 protocol RecorderLocationUpdateSource {
     func collect(_ receive: @escaping @MainActor (RecorderLocationUpdate) async -> Bool) async throws
+    func prepare(_ update: RecorderLocationUpdate, epoch: CaptureEpoch, now: Date) -> RouteSample?
+    func completed(_ sample: RouteSample, disposition: SampleIngestResult, at: Date)
+}
+
+extension RecorderLocationUpdateSource {
+    func prepare(_ update: RecorderLocationUpdate, epoch: CaptureEpoch, now: Date) -> RouteSample? {
+        update.location.map {
+            RouteSample(location: $0, recordingID: epoch.recordingID, isStationary: update.stationary)
+        }
+    }
+
+    func completed(_ sample: RouteSample, disposition: SampleIngestResult, at: Date) {}
 }
 
 @MainActor

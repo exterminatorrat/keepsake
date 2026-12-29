@@ -7,6 +7,11 @@ protocol LocationAuthorizationClient: AnyObject {
     var fullAccuracy: Bool { get }
     var onChange: (() -> Void)? { get set }
     func requestWhenInUseAuthorization()
+    func requestAlwaysAuthorization()
+}
+
+extension LocationAuthorizationClient {
+    func requestAlwaysAuthorization() {}
 }
 
 protocol LocationServicesStatusSource: Sendable {
@@ -41,6 +46,10 @@ private final class CoreLocationAuthorizationClient: NSObject, CLLocationManager
 
     func requestWhenInUseAuthorization() {
         manager.requestWhenInUseAuthorization()
+    }
+
+    func requestAlwaysAuthorization() {
+        manager.requestAlwaysAuthorization()
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -103,6 +112,10 @@ final class LocationAuthorizationObserver: RecorderAuthorizationObservation {
 
     func requestWhenInUseAuthorization() {
         authorizationClient.requestWhenInUseAuthorization()
+    }
+
+    func requestAlwaysAuthorization() {
+        authorizationClient.requestAlwaysAuthorization()
     }
 
     private func refreshServicesUntilCurrent() async {

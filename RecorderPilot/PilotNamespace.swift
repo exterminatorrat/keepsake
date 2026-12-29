@@ -76,17 +76,25 @@ struct PilotDiagnostic: Error, Equatable, Sendable {
 }
 
 struct PilotNamespace: Sendable {
+    enum Profile: String, Sendable {
+        case pilot = "RecorderPilot-v1"
+        case tracking = "LocalTracking-v1"
+    }
+
     static let localProfileID = UUID(uuid: (0x54, 0x7A, 0x11, 0x0F, 0x17, 0xE1, 0x4A, 0x65,
                                           0x88, 0x5C, 0x26, 0x0C, 0xD9, 0xD9, 0xDC, 0xBC))
 
     let support: URL
     let profileID: UUID
     let seams: RouteStoreSeams
+    let profile: Profile
 
-    init(support: URL, profileID: UUID = PilotNamespace.localProfileID, seams: RouteStoreSeams = RouteStoreSeams()) {
+    init(support: URL, profileID: UUID = PilotNamespace.localProfileID, seams: RouteStoreSeams = RouteStoreSeams(),
+         profile: Profile = .pilot) {
         self.support = support
         self.profileID = profileID
         self.seams = seams
+        self.profile = profile
     }
 
     init(systemApplicationSupport support: URL, trustedAlias: String = "/var",
@@ -116,8 +124,8 @@ struct PilotNamespace: Sendable {
         self.init(support: canonicalSupport)
     }
 
-    var root: URL { support.appendingPathComponent("RecorderPilot-v1", isDirectory: true) }
-    var claim: URL { support.appendingPathComponent("RecorderPilot-v1.owner") }
+    var root: URL { support.appendingPathComponent(profile.rawValue, isDirectory: true) }
+    var claim: URL { support.appendingPathComponent(profile.rawValue + ".owner") }
     private var ownerBytes: Data { Data(profileID.uuidString.lowercased().utf8) }
 
     func hasClaim() throws -> Bool {

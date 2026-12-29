@@ -1,0 +1,59 @@
+name: KeepsakeTracking
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  KeepsakeTracking:
+    type: application
+    platform: iOS
+    sources:
+      - Core
+      - TrackingApp.swift
+      - ../RecorderPilot/PilotNamespace.swift
+      - ../Keepsake/Domain
+      - ../Keepsake/Location/LocalCaptureCoordinator.swift
+      - ../Keepsake/Location/LocalCaptureLifecycle.swift
+      - ../Keepsake/Location/LocalCaptureWriteAdmission.swift
+      - ../Keepsake/Location/LocationAuthorizationObserver.swift
+      - ../Keepsake/Location/RecorderLifecycleSupport.swift
+      - ../Keepsake/Storage
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.keepsake.local-tracking
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_FILE: Info.plist
+        OTHER_LDFLAGS: "$(inherited) -lsqlite3"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+  TrackingTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: KeepsakeTracking
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.keepsake.local-tracking.tests
+        TARGETED_DEVICE_FAMILY: "1"
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/KeepsakeTracking.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeTracking
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  KeepsakeTracking:
+    build:
+      targets:
+        KeepsakeTracking: all
+        TrackingTests: [test]
+    test:
+      targets: [TrackingTests]
+    run:
+      simulateLocation:
+        allow: false

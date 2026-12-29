@@ -237,6 +237,9 @@ enum CaptureCommandDigest {
                 sample.isStationary ? "1" : "0"
             ]
             content += "|" + fields.joined(separator: ",")
+            if let tracking = sample.tracking {
+                content += ",tracking-v1," + tracking.digestFields
+            }
         }
         return digest(content)
     }

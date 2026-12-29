@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Keepsake Tracking</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>After you start recording, Keepsake saves your location and movement type privately on this iPhone.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Always access lets Keepsake continue the recording you start while locked or in the background, until you stop. Routes stay on this iPhone.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>Use activity recognition to distinguish walking, running, cycling and vehicle travel in your local recordings.</string>
+    <key>UIBackgroundModes</key>
+    <array><string>location</string></array>
+    <key>UILaunchScreen</key>
+    <dict/>
+</dict>
+</plist>
