@@ -1,6 +1,6 @@
 # Keepsake · persistent local tracking
 
-This target owns acquisition and local history for one iPhone. It runs the recorder, not the single-walk diagnostic or the JSONL app. It has no account login, uploader, outbox, analytics, map, replay, family or memories dependency. No pre-existing archive is imported. The application container and a protected local profile separate this installation from other targets. The profile UUID identifies the local namespace; it is not authentication.
+This target owns acquisition and local history for one iPhone. It runs the recorder, not the single-walk diagnostic or the JSONL app. It has no account login, uploader, outbox, analytics or memories dependency. The map and activity screens in `Screens/` only read what it saved. No pre-existing archive is imported. The application container and a protected local profile separate this installation from other targets. The profile UUID identifies the local namespace; it is not authentication.
 
 ## Run and integrate
 
@@ -31,6 +31,15 @@ if let interval = timeline.current { consume(interval) }
 ```
 
 The interval is half-open. Preserve the same dates and cursor until the page chain ends. Restart on invalidation, never stitch two snapshots. Each page has at most 128 rows and 256 KiB of encoded samples. Keep the timestamp, accuracy, movement, confidence, source of inference, power state, delivery time, interruption boundary and epoch. Do not draw through an unknown span, cross epochs, or treat an observed point as proof of when it was committed. The status counters are process-local; history, recording intent and the Stop receipt survive relaunch.
+
+## Screens
+
+`MapHome` is the root: your recording status, a group on Apple Maps, and today. `DayScreen` is one day of activity history. `PersonScreen` is where someone is or was last seen. The recorder controls and the tracking summary are behind the gear.
+
+- `DayJournal` turns one day of saved observations into stops, journeys and missing time. A silence over five minutes becomes a row. A route line never crosses a break marker, an epoch or an interval over 60 seconds, so distances exclude what was not observed. Waking near a resting point counts as a stay. Pauses under five minutes stay inside a journey, and a walking label under three minutes between two halves of a drive counts as traffic. `DaySummary` adds up distance and time by movement.
+- `SavedHistory` is all the screens need from the store. `PeopleSource` is all they need from a backend: groups, people, sharing, sync state and, if available, someone's day. `SamplePeople` fills it with made-up people, marked **Sample** wherever they appear. Its sharing switch changes nothing outside the app until a real source replaces it.
+- Debug builds accept `-sampleDay map`, `day` or `person` to show a made-up day without touching the store.
+- Not yet checked: any of this on a phone, and whether raw coordinates line up with Apple's map in mainland China, where map data uses a shifted coordinate system.
 
 ## Decisions and limits
 

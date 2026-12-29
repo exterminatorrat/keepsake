@@ -17,6 +17,7 @@ targets:
     platform: iOS
     sources:
       - Core
+      - Screens
       - TrackingApp.swift
       - ../RecorderPilot/PilotNamespace.swift
       - ../Keepsake/Domain
