@@ -32,11 +32,38 @@ if let interval = timeline.current { consume(interval) }
 
 The interval is half-open. Preserve the same dates and cursor until the page chain ends. Restart on invalidation, never stitch two snapshots. Each page has at most 128 rows and 256 KiB of encoded samples. Keep the timestamp, accuracy, movement, confidence, source of inference, power state, delivery time, interruption boundary and epoch. Do not draw through an unknown span, cross epochs, or treat an observed point as proof of when it was committed. The status counters are process-local; history, recording intent and the Stop receipt survive relaunch.
 
+## What the app can read
+
+`TrackingService` is the only entry point. Screens and a later upload queue read the same confirmed rows and never write.
+
+- `position` is the newest saved place, also right after a relaunch, with `age(at:)` and `freshness(at:)` (live under a minute, recent under 15 minutes, otherwise old). `health` says whether recording works and lists what the person can fix.
+- `day(containing:)` returns a `DayTimeline`: stops, trips made of walking, running, cycling, vehicle, flying or unknown parts, gaps, and `totals`. Every part has a confidence. `days(last:)` lists days with saved points, newest first.
+- `savedSamples(after:limit:)` returns rows in commit order. `sequence` never repeats and never goes down, even after a clear. `savedState()` gives the highest sequence and what was cleared. `savedEvents()` is only a nudge to read again.
+- `freshFix(timeout:)` saves the next usable fix even if nothing moved.
+- `MapCoordinate.display` is for drawing only. Apps that draw raw fixes on Apple's map in mainland China land roughly 100 to 700 m off. Apple does not document this, so check it on a phone there.
+
+## How a day is told apart
+
+A trip is a drive when a vehicle part covers at least 800 m and exceeds 24 km/h. That is close to the [rule Life360 publishes](https://www.life360.com/blog/life360-driver-report-guide): half a mile and over 15 mph. Shorter or slower trips are just trips. Slow traffic inside a drive stays in the drive, and a short stop at a light or a bus stop is a pause.
+
+`DayTimelineTests` replays made-up mixed days with noisy fixes: walks, a traffic jam, a bus, stops and drives. On 400 other simulated days that were not used for tuning, about 97% of minutes were labelled right. Walks and vehicles were not confused when motion hints were available. Without them, the worst day had 30% of its walking minutes labelled as a vehicle. Simulated noise is kinder than a real street, so these numbers are not a promise.
+
+Underground, fixes of up to 500 m count only between good ones that lie more than 1 km apart, so they can lengthen a ride but never invent one.
+
+A bus or train cannot be told from a car, and nothing here knows who was driving.
+
+## Tested without a phone
+
+[Simulated days](Simulation/README.md) play the real tracker through Low Power Mode, a swiped-away app, restarts, lost signal and a full phone, with marks set beforehand. The page lists the results, the misses, the assumptions and what Life360 says about the same cases. [One day with one iPhone](PHONE-TEST.md) answers what no simulation can.
+
 ## Decisions and limits
 
-- One `CLLocationUpdate.liveUpdates(.default)` sequence, `CLBackgroundActivitySession` and `CLServiceSession(.always)` per active generation. Location permission and identity remain prerequisites on reentry. A matching protected intent **and** active SQLite epoch are required to resume. Stop removes the intent independently of SQL. Missing or mismatched proof never starts a collector. iOS decides when the app runs. System termination, loss of authorization, reboot before first unlock, force-quit and power-off can leave gaps. No keep-alive hack, periodic wake alarm or second location stream.
-- Loss of access closes the runtime. An ended or failed stream retries after 1, 4, 15, 60 and 300 seconds if iOS allows execution, then waits for a lifecycle event. Retrying never starts a second generation before the old one drains. Storage uncertainty is not a reason to silently restart, create a new database or claim success.
-- `TrackingPolicy` rejects invalid, pre-session, implausibly future and non-increasing observations. It isolates a single impossible jump and requires corroboration to establish a new track. A delayed but chronologically admissible observation is history only. Already out-of-order points are rejected, not inserted into an earlier gap. Weak or approximate samples are labeled unknown. No interpolation. Raw Apple measurements stay separate from derived metadata in the existing payload; legacy payloads decode with no metadata.
+- One `CLLocationUpdate.liveUpdates(.default)` sequence, `CLBackgroundActivitySession` and `CLServiceSession(.always)` per active generation. Location permission and identity remain prerequisites on reentry. A matching protected intent **and** active SQLite epoch are required to resume. Stop removes the intent independently of SQL. Missing or mismatched proof never starts a collector. iOS decides when the app runs. System termination, loss of authorization, reboot before first unlock, force-quit and power-off can leave gaps. No keep-alive hack or periodic wake alarm.
+- While a recording is wanted, iOS also watches significant changes, visits and a 200 m circle around the last saved place. These can launch the app again after iOS ended it, usually after 500 m or more. `TrackingAppDelegate` must create the service during launch. Stop removes all three. Apple documents this for system termination. Its older guide also covers a person swiping the app away, but current reports conflict, so treat that as a gap until the app is opened. After a restart iOS delivers nothing before the first unlock.
+- 8 MB is set aside so that recording goes on for a while when the phone is full. It is given back to the disk at the first save that finds no room, and set aside again later.
+- The rough fix that comes with a wake is saved only when the real stream has been silent for 30 seconds, and it is labelled weak.
+- Loss of access closes the runtime. An ended or failed stream restarts after 1, 4, 15, 60 and then every 300 seconds inside the same generation, so the background session stays open: iOS lets an app begin a new one only on screen. A stream that falls silent while moving for 90 seconds is restarted too. Silence at rest is normal. A second stream never starts before the old one drains. When a save has an unknown outcome, the receipt is looked up. If that can't settle it, the store is closed and read again as after a relaunch. It never creates a new database or claims success. An unconfirmed Stop or clear stays with the person.
+- `TrackingPolicy` rejects invalid, pre-session, implausibly future and non-increasing observations. It isolates a single impossible jump. A second fix that agrees, or 30 seconds of disagreement, establishes a new track. A delayed but chronologically admissible observation is history only. Already out-of-order points are rejected, not inserted into an earlier gap. Weak or approximate samples are labeled unknown. No interpolation. Raw Apple measurements stay separate from derived metadata in the existing payload; legacy payloads decode with no metadata.
 - Motion evidence is checked against speed. Without a reliable hint, sustained speed, displacement and dwell drive a low-confidence fallback. Motion labels are provisional. Stop-and-go traffic, cycling versus running, trains and indoor drift need independent labeled field traces. Unknown is a legitimate result.
 - Core Location owns stationary pause and resume. When new samples arrive the app preserves turns, mode transitions, material movement and recovery; moving admission uses 5 or 10 second thresholds, stationary 120 or 300 seconds. These are **write decisions**, not GPS requests or guaranteed delivery intervals. Low Power Mode, low unplugged battery or thermal pressure relax stationary writes, not moving precision. There is no unsaved timer buffer. SQLite retains FULL synchronization and protected, backup-excluded storage; history is filtered at 90 days. Keep tuning conditional on actual energy evidence.
 

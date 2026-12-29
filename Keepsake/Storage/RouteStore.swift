@@ -116,6 +116,14 @@ actor RouteStore {
         }
     }
 
+    func readSaved(after sequence: Int64, limit: Int, now: Date) async throws -> CaptureSavedPage {
+        try captureRead { try core.readSaved(after: sequence, limit: limit, now: now) }
+    }
+
+    func readLastSaved(before date: Date, now: Date) async throws -> CaptureSampleEnvelope? {
+        try captureRead { try core.readLastSaved(before: date, now: now) }
+    }
+
     func clearHistory(
         expectedControlRevision: Int64,
         operationID: UUID
@@ -497,6 +505,96 @@ private final class RouteStoreCore {
             }
             return CapturePage(items: items, encodedPayloadBytes: encodedPayloadBytes, nextCursor: nextCursor)
         }
+    }
+
+    func readSaved(after sequence: Int64, limit: Int, now: Date) throws -> CaptureSavedPage {
+        try requireFoundationStore()
+        let cutoff = now.timeIntervalSinceReferenceDate - Self.retentionInterval
+        guard sequence >= 0, cutoff.isFinite,
+              (1...CapturePersistenceLimits.maximumPageRows).contains(limit) else {
+            throw CapturePersistenceError.invalidHistoryRequest
+        }
+        return try withReadTransaction {
+            let database = try activeDatabase()
+            let snapshot = try RouteStoreSQLite.readCaptureControl(database)
+            let highWater = try RouteStoreSQLite.insertionHighWaterSequence(database)
+            guard snapshot.clearedThroughSequence <= highWater else {
+                throw CapturePersistenceError.invalidControlState
+            }
+            let candidates = try RouteStoreSQLite.captureSavedCandidates(
+                afterSequence: max(sequence, snapshot.clearedThroughSequence),
+                throughSequence: highWater,
+                historyGeneration: snapshot.clearedThroughSequence,
+                onOrAfter: cutoff,
+                limit: limit,
+                from: database
+            )
+            var items: [CaptureSampleEnvelope] = []
+            items.reserveCapacity(candidates.count)
+            var bytes = 0
+            for candidate in candidates {
+                guard candidate.payloadBytes <= CapturePersistenceLimits.maximumPagePayloadBytes else {
+                    throw CapturePersistenceError.oversizedRecord(candidate.sampleID)
+                }
+                guard candidate.payloadBytes <= CapturePersistenceLimits.maximumPagePayloadBytes - bytes else { break }
+                items.append(try savedEnvelope(
+                    candidate, snapshot: snapshot, highWater: highWater, cutoff: cutoff, database: database
+                ))
+                bytes += candidate.payloadBytes
+            }
+            return CaptureSavedPage(
+                items: items,
+                lastSequence: highWater,
+                clearedThroughSequence: snapshot.clearedThroughSequence
+            )
+        }
+    }
+
+    func readLastSaved(before date: Date, now: Date) throws -> CaptureSampleEnvelope? {
+        try requireFoundationStore()
+        let cutoff = now.timeIntervalSinceReferenceDate - Self.retentionInterval
+        let end = date.timeIntervalSinceReferenceDate
+        guard cutoff.isFinite, !end.isNaN else { throw CapturePersistenceError.invalidHistoryRequest }
+        return try withReadTransaction {
+            let database = try activeDatabase()
+            let snapshot = try RouteStoreSQLite.readCaptureControl(database)
+            let highWater = try RouteStoreSQLite.insertionHighWaterSequence(database)
+            guard let candidate = try RouteStoreSQLite.captureLastCandidate(
+                afterSequence: snapshot.clearedThroughSequence,
+                throughSequence: highWater,
+                historyGeneration: snapshot.clearedThroughSequence,
+                onOrAfter: cutoff,
+                before: end,
+                from: database
+            ) else { return nil }
+            return try savedEnvelope(
+                candidate, snapshot: snapshot, highWater: highWater, cutoff: cutoff, database: database
+            )
+        }
+    }
+
+    private func savedEnvelope(
+        _ candidate: RouteStoreCaptureHistoryCandidate, snapshot: CaptureControlSnapshot,
+        highWater: Int64, cutoff: TimeInterval, database: OpaquePointer
+    ) throws -> CaptureSampleEnvelope {
+        guard let record = try RouteStoreSQLite.readCaptureSample(
+            id: candidate.sampleID,
+            historyGeneration: snapshot.clearedThroughSequence,
+            afterSequence: snapshot.clearedThroughSequence,
+            throughSequence: highWater,
+            onOrAfter: cutoff,
+            from: database
+        ),
+              record.epochRevision <= snapshot.revision,
+              record.sequence == candidate.sequence,
+              record.payloadBytes == candidate.payloadBytes else {
+            throw RouteStoreError.corruptDatabase
+        }
+        return CaptureSampleEnvelope(
+            sample: record.sample,
+            epoch: CaptureEpoch(recordingID: record.sample.recordingID, revision: record.epochRevision),
+            sequence: record.sequence
+        )
     }
 
     func clearHistory(
@@ -2609,6 +2707,65 @@ private enum RouteStoreSQLite {
                 }
                 candidates.append(candidate)
             }
+        }
+    }
+
+    static func captureSavedCandidates(
+        afterSequence floor: Int64,
+        throughSequence highWater: Int64,
+        historyGeneration: Int64,
+        onOrAfter cutoff: TimeInterval,
+        limit: Int,
+        from database: OpaquePointer
+    ) throws -> [RouteStoreCaptureHistoryCandidate] {
+        try withStatement(
+            database,
+            sql: "SELECT sequence, sample_id, observed_at_reference, typeof(payload), length(payload) FROM route_samples WHERE sequence > ? AND sequence <= ? AND history_generation = ? AND observed_at_reference >= ? ORDER BY sequence ASC LIMIT ?"
+        ) { statement in
+            try bindInt64(floor, at: 1, to: statement)
+            try bindInt64(highWater, at: 2, to: statement)
+            try bindInt64(historyGeneration, at: 3, to: statement)
+            try bindDouble(cutoff, at: 4, to: statement)
+            try bindInt64(Int64(limit), at: 5, to: statement)
+            return try readCandidates(statement)
+        }
+    }
+
+    static func captureLastCandidate(
+        afterSequence floor: Int64,
+        throughSequence highWater: Int64,
+        historyGeneration: Int64,
+        onOrAfter cutoff: TimeInterval,
+        before upperBound: TimeInterval,
+        from database: OpaquePointer
+    ) throws -> RouteStoreCaptureHistoryCandidate? {
+        try withStatement(
+            database,
+            sql: "SELECT sequence, sample_id, observed_at_reference, typeof(payload), length(payload) FROM route_samples INDEXED BY route_samples_history_order WHERE history_generation = ? AND sequence > ? AND sequence <= ? AND observed_at_reference >= ? AND observed_at_reference < ? ORDER BY observed_at_reference DESC, sequence DESC LIMIT 1"
+        ) { statement in
+            try bindInt64(historyGeneration, at: 1, to: statement)
+            try bindInt64(floor, at: 2, to: statement)
+            try bindInt64(highWater, at: 3, to: statement)
+            try bindDouble(cutoff, at: 4, to: statement)
+            try bindDouble(upperBound, at: 5, to: statement)
+            return try readCandidates(statement).first
+        }
+    }
+
+    private static func readCandidates(_ statement: OpaquePointer) throws -> [RouteStoreCaptureHistoryCandidate] {
+        var candidates: [RouteStoreCaptureHistoryCandidate] = []
+        while true {
+            let status = sqlite3_step(statement)
+            if status == SQLITE_DONE { return candidates }
+            guard status == SQLITE_ROW else { throw map(status) }
+            candidates.append(try decodeCaptureHistoryCandidate(
+                statement,
+                sequenceColumn: 0,
+                sampleIDColumn: 1,
+                observedAtColumn: 2,
+                payloadTypeColumn: 3,
+                payloadLengthColumn: 4
+            ))
         }
     }
 
