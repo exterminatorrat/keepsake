@@ -330,11 +330,12 @@ struct AccessScreen: View {
             }
             .frame(width: 176, alignment: .leading)
             Spacer(minLength: 0)
-            Text(value).inter(12, 550, gray, tracking: -0.22)
-            Icon("chevron.right", 15, gray)
+            HStack(spacing: 8) {
+                Text(value).inter(12, 550, gray, tracking: -0.22)
+                Icon("chevron.small", 15, Color(hex: 0x697386)).offset(x: 0.6)
+            }
         }
-        .padding(.leading, 13)
-        .padding(.trailing, 12.5)
+        .padding(.horizontal, 12)
         .frame(height: 65)
         .accessibilityElement(children: .combine)
     }

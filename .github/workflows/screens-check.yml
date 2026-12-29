@@ -48,7 +48,6 @@ jobs:
             sips -s format jpeg -s formatOptions 88 shot.png --out "pictures/$2.jpg" > /dev/null
             if [ "$3" = YES ]; then
               for i in 1 2 3 4 5 6 7 8; do [ -f "$DATA/Documents/picture.png" ] && break; sleep 1; done
-              mv "$DATA/Documents/map.txt" "pictures/$2.txt" 2>/dev/null || true
               if [ -f "$DATA/Documents/picture.png" ]; then
                 mv "pictures/$2.jpg" "pictures/$2-screen.jpg"
                 sips -s format jpeg -s formatOptions 88 "$DATA/Documents/picture.png" --out "pictures/$2.jpg" > /dev/null
@@ -69,3 +68,23 @@ jobs:
           git add -A
           git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pictures of ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/core-screens-pictures
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a 402 by 874 point phone
+        run: |
+          list=$(xcrun simctl list devices available -j)
+          for name in "iPhone 17 Pro" "iPhone 17" "iPhone 16 Pro"; do
+            device=$(jq -r --arg n "$name" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == $n)] | last | .udid // empty' <<< "$list")
+            [ -n "$device" ] && break
+          done
+          echo "$name $device"
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|✘|Test run|TEST|BUILD"

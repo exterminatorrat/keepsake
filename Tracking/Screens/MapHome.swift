@@ -30,9 +30,8 @@ struct MapHome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("askedForAlways") private var askedForAlways = false
     @State private var camera = MapCameraPosition.automatic
-    /// The place the map was last sent to, until the person moves it, and how far Apple's zoom is off the design's scale.
+    /// The place the map was last sent to.
     @State private var aimed: Aimed?
-    @State private var zoom: CGFloat = 1
     @State private var isMapReady = false
     @State private var satellite = false
     /// How far a finger has moved the sheet, and the people beside it.
@@ -217,13 +216,12 @@ struct MapHome: View {
 
     private struct Aimed {
         let place: MKMapPoint
-        /// Points on screen to move the map by, so the place lands where it should.
-        var nudge = CGSize.zero
         let id = UUID()
     }
 
     /// Meters shown by one point of the design's maps.
     private static let scale: CGFloat = 1.92
+    private static let sidePadding: CGFloat = 6
 
     /// Where on screen the place in view belongs: the middle of what nothing covers.
     private func middle(_ stage: Stage) -> CGPoint {
@@ -232,63 +230,52 @@ struct MapHome: View {
     }
 
     /// The streets around a place at the design's scale, with the place in the middle of what nothing covers.
-    private func view(of target: Aimed, _ stage: Stage) -> MapCameraPosition {
+    private func view(of target: Aimed, _ stage: Stage, zoom: CGFloat = 1) -> MapCameraPosition {
         let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
-        let center = MKMapPoint(x: target.place.x + unit * target.nudge.width, y: target.place.y + unit * (target.nudge.height - clear(stage).top / 2))
+        let center = MKMapPoint(x: target.place.x, y: target.place.y - unit * clear(stage).top / 2)
         // Apple's camera sees 30 degrees from top to bottom.
         let distance = Self.scale * stage.size.height / (2 * tan(.pi / 12)) * zoom
         return .camera(MapCamera(centerCoordinate: center.coordinate, distance: distance))
     }
 
-    /// Apple's map can come to rest at another zoom or beside the place while it is being laid out.
+    /// While it is being laid out, Apple's map can come to rest at another zoom or beside the place.
     /// This reads what is on screen once it stops moving, and sends the map there again until both are right.
     private func settle(_ map: MapProxy, _ stage: Stage) async {
-        var last: Reading?, corrected: Reading?, waits = 0, tries = 0
-        while waits < 12, tries < 6 {
+        var last: Reading?, waits = 0, tries = 0
+        while tries < 6 {
             try? await Task.sleep(for: .milliseconds(100))
             guard !Task.isCancelled else { return }
-            guard var target = aimed, !camera.positionedByUser else { break }
+            guard let aimed, !camera.positionedByUser else { break }
             waits += 1
-            guard let now = reading(map, target, stage) else { continue }
-            defer { last = now }
-            Demo.note("ratio \(now.ratio) off \(now.off) zoom \(zoom) nudge \(target.nudge)")
-            guard let last, now.isClose(to: last) else { continue }
-            if now.isRight { break }
-            // Still the picture from before the last correction.
-            if let corrected, now.isClose(to: corrected) { continue }
-            corrected = now
-            zoom *= now.ratio
-            target.nudge.width += now.off.width / now.ratio
-            target.nudge.height += now.off.height / now.ratio
-            aimed = target
-            let position = view(of: target, stage)
-            if isMapReady { withAnimation(motion) { camera = position } } else { camera = position }
-            waits = 0
+            let now = reading(map, aimed, stage)
+            if let now, now.isRight, last?.isRight == true { break }
+            // Still moving, or not drawn yet.
+            guard waits >= 10 || (now != nil && now == last && waits > 2) else { last = now; continue }
             tries += 1
+            waits = 0
+            last = nil
+            // A hair's breadth of zoom makes it a new place to go, which the map would otherwise ignore.
+            camera = view(of: aimed, stage, zoom: 1 + CGFloat(tries) / 10_000)
         }
         isMapReady = true
     }
 
     /// How the map on screen compares with where it was sent.
-    private struct Reading {
-        let ratio: CGFloat
+    private struct Reading: Equatable {
+        let scale: CGFloat
         let off: CGSize
 
-        var isRight: Bool { abs(ratio - 1) < 0.02 && abs(off.width) < 3 && abs(off.height) < 3 }
-
-        func isClose(to other: Reading) -> Bool {
-            abs(ratio / other.ratio - 1) < 0.005 && abs(off.width - other.off.width) < 1 && abs(off.height - other.off.height) < 1
-        }
+        var isRight: Bool { abs(scale - 1) < 0.02 && abs(off.width) < 2 && abs(off.height) < 2 }
     }
 
     private func reading(_ map: MapProxy, _ target: Aimed, _ stage: Stage) -> Reading? {
         let middle = middle(stage)
-        guard let left = map.convert(CGPoint(x: 0, y: middle.y), from: .local), let right = map.convert(CGPoint(x: stage.size.width, y: middle.y), from: .local),
+        // The map counts from inside its own side padding.
+        let x = middle.x - Self.sidePadding
+        guard let left = map.convert(CGPoint(x: x - 100, y: middle.y), from: .local), let right = map.convert(CGPoint(x: x + 100, y: middle.y), from: .local),
               let place = map.convert(target.place.coordinate, to: .local) else { return nil }
         let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
-        let ratio = unit * stage.size.width / (MKMapPoint(right).x - MKMapPoint(left).x)
-        guard ratio.isFinite, ratio > 0.001 else { return nil }
-        return Reading(ratio: ratio, off: CGSize(width: place.x - middle.x, height: place.y - middle.y))
+        return Reading(scale: (MKMapPoint(right).x - MKMapPoint(left).x) / (200 * unit), off: CGSize(width: place.x - x, height: place.y - middle.y))
     }
 
     private func map(_ stage: Stage, members: [Person], now: Date) -> some View {
@@ -296,32 +283,32 @@ struct MapHome: View {
         let chosen = memberID ?? members.first { $0.position != nil }?.id
         // The chosen person comes last, so nobody covers them.
         let pins = isOffline ? [] : members.filter { $0.position != nil && $0.id != chosen } + members.filter { $0.position != nil && $0.id == chosen }
-        return MapReader { proxy in Map(position: $camera) {
-            ForEach(pins) { person in
-                if let position = person.position {
-                    let isLive = person.isLive(now: now)
-                    let isChosen = person.id == chosen
-                    if !isLive {
-                        MapCircle(center: position.point.coordinate, radius: max(40, position.accuracy))
-                            .foregroundStyle(Color(hex: 0x75481A, 0.12)).stroke(Color(hex: 0x75481A, 0.4), lineWidth: 1)
+        return MapReader { proxy in
+            Map(position: $camera) {
+                ForEach(pins) { person in
+                    if let position = person.position {
+                        let isLive = person.isLive(now: now)
+                        let isChosen = person.id == chosen
+                        if !isLive {
+                            MapCircle(center: position.point.coordinate, radius: max(40, position.accuracy))
+                                .foregroundStyle(Color(hex: 0x75481A, 0.12)).stroke(Color(hex: 0x75481A, 0.4), lineWidth: 1)
+                        }
+                        Annotation(person.name, coordinate: position.point.coordinate) {
+                            Button { select(person) } label: { pin(person, isChosen: isChosen, isLive: isLive) }
+                                .buttonStyle(PressStyle())
+                                .accessibilityLabel("\(person.name), \(isLive ? "live" : "last known location")")
+                                // Standing over the open sheet, the same picture belongs to the sheet.
+                                .opacity(isChosen && memberID != nil && stop == .detail ? 0 : 1)
+                        }
+                        .annotationTitles(.hidden)
                     }
-                    Annotation(person.name, coordinate: position.point.coordinate) {
-                        Button { select(person) } label: { pin(person, isChosen: isChosen, isLive: isLive) }
-                            .buttonStyle(PressStyle())
-                            .accessibilityLabel("\(person.name), \(isLive ? "live" : "last known location")")
-                            // Standing over the open sheet, the same picture belongs to the sheet.
-                            .opacity(isChosen && memberID != nil && stop == .detail ? 0 : 1)
-                    }
-                    .annotationTitles(.hidden)
                 }
             }
-        }
-        .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
-        .mapControlVisibility(.hidden)
-        .safeAreaPadding(EdgeInsets(top: 0, leading: 6, bottom: clear.bottom + 4, trailing: 6))
-        .animation(motion, value: clear.bottom)
-        .onMapCameraChange(frequency: .onEnd) { Demo.note("end \($0.camera.distance) \($0.rect.width) \($0.camera.centerCoordinate)") }
-        .task(id: aimed?.id) { await settle(proxy, stage) }
+            .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
+            .mapControlVisibility(.hidden)
+            .safeAreaPadding(EdgeInsets(top: 0, leading: Self.sidePadding, bottom: clear.bottom + 4, trailing: Self.sidePadding))
+            .animation(motion, value: clear.bottom)
+            .task(id: aimed?.id) { await settle(proxy, stage) }
         }
         .overlay { Color(hex: 0xE5EBE4).opacity(isMapReady ? 0 : 1).animation(.easeOut(duration: 0.2), value: isMapReady).allowsHitTesting(false) }
     }
