@@ -1,0 +1,41 @@
+name: Keychain check
+on:
+  push:
+    branches: ["check/joined-keychain"]
+permissions:
+  contents: read
+concurrency:
+  group: joined-keychain
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -u
+          app=org.keepsake.local-tracking
+          kind=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name == "iPhone 17 Pro" or .name == "iPhone 16 Pro")] | last.identifier')
+          device=$(xcrun simctl create one "$kind")
+          build() { xcodebuild build -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking -destination "id=$device" -derivedDataPath /tmp/build-$1 \
+            KEEPSAKE_SUPABASE_URL=http://127.0.0.1:5481 KEEPSAKE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_local_test KEEPSAKE_ENVIRONMENT=test "${@:2}" > /tmp/$1.log 2>&1; grep -E "error:|BUILD" /tmp/$1.log | head; }
+          look() { echo "--- $1"; codesign -d --entitlements - "$1" 2>&1 | tail -20; for f in "$1"/KeepsakeTracking "$1"/*.dylib; do echo "$f"; otool -X -s __TEXT __entitlements "$f" | head -3; segedit "$f" -extract __TEXT __entitlements /dev/stdout 2>/dev/null; done; }
+          build a CODE_SIGN_IDENTITY=-
+          build b CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=KEEPSAKETE
+          find /tmp/build-a/SourcePackages/checkouts -name 'Keychain*.swift' -not -path '*Tests*' -exec cat {} \;
+          A=/tmp/build-a/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app; B=${A/build-a/build-b}
+          mkdir /tmp/c; cp -R $A /tmp/c/; C=/tmp/c/KeepsakeTracking.app
+          codesign --force --sign - --preserve-metadata=entitlements $C
+          for x in $A $B $C; do look $x; done
+          find /tmp/build-a /tmp/build-b -name "*.xcent" -exec sh -c 'echo "== $1"; cat "$1"' _ {} \;
+          time xcrun simctl bootstatus $device -b | tail -1
+          for x in $A $B $C; do
+            xcrun simctl uninstall $device $app; xcrun simctl install $device $x
+            d=$(xcrun simctl get_app_container $device $app data); mkdir -p "$d/Documents"; touch "$d/Documents/route-test" "$d/Documents/family-commands"
+            xcrun simctl launch $device $app
+            for i in $(seq 60); do sleep 1; grep -q signedOut "$d/Documents/family-seen.json" 2>/dev/null && break; done
+            echo "RESULT $x after $i s"; cat "$d/Documents/family-seen.json"; echo
+            xcrun simctl terminate $device $app
+          done
+          xcrun simctl spawn $device log show --last 6m --style compact --predicate 'process == "securityd" OR (process == "KeepsakeTracking" AND (subsystem CONTAINS "security" OR eventMessage CONTAINS "entitle"))' | grep -i "entitle\|34018\|error" | cut -c1-300 | head -30
