@@ -8,7 +8,13 @@ set -u
 bundle=$1 ana=$2 ben=$3 app=org.keepsake.local-tracking failed=0
 root=$(cd "$(dirname "$0")/../.." && pwd) work=$(mktemp -d) pictures=${PICTURES:-$work/pictures}
 mkdir -p "$pictures"
-sim() { xcrun simctl "$@"; }
+# A busy simulator can leave a command hanging, so each gets two minutes, and slow ones are named.
+sim() {
+    local begin=$SECONDS answer
+    perl -e 'alarm shift; exec @ARGV' 120 xcrun simctl "$@"; answer=$?
+    [ $((SECONDS - begin)) -lt 20 ] || echo "  simctl $1 took $((SECONDS - begin)) s" >&2
+    return $answer
+}
 say() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
 pass() { say "- passed: $*"; }
 fail() { say "- **failed**: $*"; failed=1; }
