@@ -219,7 +219,7 @@ struct MapHome: View {
         let place: MKMapPoint
         /// Points on screen to move the map by, so the place lands where it should.
         var nudge = CGSize.zero
-        var tries = 0
+        let id = UUID()
     }
 
     /// Meters shown by one point of the design's maps.
@@ -241,23 +241,54 @@ struct MapHome: View {
     }
 
     /// Apple's map can come to rest at another zoom or beside the place while it is being laid out.
-    /// This measures what is on screen and sends the map there again until both are right.
-    private func settle(_ map: MapProxy, _ stage: Stage) {
-        guard var target = aimed, !camera.positionedByUser else { isMapReady = true; return }
+    /// This reads what is on screen once it stops moving, and sends the map there again until both are right.
+    private func settle(_ map: MapProxy, _ stage: Stage) async {
+        var last: Reading?, corrected: Reading?, waits = 0, tries = 0
+        while waits < 12, tries < 6 {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+            guard var target = aimed, !camera.positionedByUser else { break }
+            waits += 1
+            guard let now = reading(map, target, stage) else { continue }
+            defer { last = now }
+            Demo.note("ratio \(now.ratio) off \(now.off) zoom \(zoom) nudge \(target.nudge)")
+            guard let last, now.isClose(to: last) else { continue }
+            if now.isRight { break }
+            // Still the picture from before the last correction.
+            if let corrected, now.isClose(to: corrected) { continue }
+            corrected = now
+            zoom *= now.ratio
+            target.nudge.width += now.off.width / now.ratio
+            target.nudge.height += now.off.height / now.ratio
+            aimed = target
+            let position = view(of: target, stage)
+            if isMapReady { withAnimation(motion) { camera = position } } else { camera = position }
+            waits = 0
+            tries += 1
+        }
+        isMapReady = true
+    }
+
+    /// How the map on screen compares with where it was sent.
+    private struct Reading {
+        let ratio: CGFloat
+        let off: CGSize
+
+        var isRight: Bool { abs(ratio - 1) < 0.02 && abs(off.width) < 3 && abs(off.height) < 3 }
+
+        func isClose(to other: Reading) -> Bool {
+            abs(ratio / other.ratio - 1) < 0.005 && abs(off.width - other.off.width) < 1 && abs(off.height - other.off.height) < 1
+        }
+    }
+
+    private func reading(_ map: MapProxy, _ target: Aimed, _ stage: Stage) -> Reading? {
         let middle = middle(stage)
         guard let left = map.convert(CGPoint(x: 0, y: middle.y), from: .local), let right = map.convert(CGPoint(x: stage.size.width, y: middle.y), from: .local),
-              let place = map.convert(target.place.coordinate, to: .local) else { return }
+              let place = map.convert(target.place.coordinate, to: .local) else { return nil }
         let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * Self.scale
         let ratio = unit * stage.size.width / (MKMapPoint(right).x - MKMapPoint(left).x)
-        let off = CGSize(width: place.x - middle.x, height: place.y - middle.y)
-        let isRight = abs(ratio - 1) < 0.02 && abs(off.width) < 3 && abs(off.height) < 3
-        guard !isRight, ratio.isFinite, ratio > 0, target.tries < 5 else { isMapReady = true; return }
-        zoom *= min(8, max(0.125, ratio))
-        target.nudge.width += off.width / ratio
-        target.nudge.height += off.height / ratio
-        target.tries += 1
-        aimed = target
-        camera = view(of: target, stage)
+        guard ratio.isFinite, ratio > 0.001 else { return nil }
+        return Reading(ratio: ratio, off: CGSize(width: place.x - middle.x, height: place.y - middle.y))
     }
 
     private func map(_ stage: Stage, members: [Person], now: Date) -> some View {
@@ -289,13 +320,10 @@ struct MapHome: View {
         .mapControlVisibility(.hidden)
         .safeAreaPadding(EdgeInsets(top: 0, leading: 6, bottom: clear.bottom + 4, trailing: 6))
         .animation(motion, value: clear.bottom)
-        .onMapCameraChange(frequency: .onEnd) { _ in settle(proxy, stage) }
+        .onMapCameraChange(frequency: .onEnd) { Demo.note("end \($0.camera.distance) \($0.rect.width) \($0.camera.centerCoordinate)") }
+        .task(id: aimed?.id) { await settle(proxy, stage) }
         }
         .overlay { Color(hex: 0xE5EBE4).opacity(isMapReady ? 0 : 1).animation(.easeOut(duration: 0.2), value: isMapReady).allowsHitTesting(false) }
-        .task {
-            try? await Task.sleep(for: .seconds(1.5))
-            isMapReady = true
-        }
     }
 
     private func pin(_ person: Person, isChosen: Bool, isLive: Bool) -> some View {

@@ -48,6 +48,7 @@ jobs:
             sips -s format jpeg -s formatOptions 88 shot.png --out "pictures/$2.jpg" > /dev/null
             if [ "$3" = YES ]; then
               for i in 1 2 3 4 5 6 7 8; do [ -f "$DATA/Documents/picture.png" ] && break; sleep 1; done
+              mv "$DATA/Documents/map.txt" "pictures/$2.txt" 2>/dev/null || true
               if [ -f "$DATA/Documents/picture.png" ]; then
                 mv "pictures/$2.jpg" "pictures/$2-screen.jpg"
                 sips -s format jpeg -s formatOptions 88 "$DATA/Documents/picture.png" --out "pictures/$2.jpg" > /dev/null
@@ -55,7 +56,7 @@ jobs:
               fi
             fi
           }
-          shoot routes warm-up NO 30 && rm pictures/warm-up.jpg
+          shoot map warm-up NO 12 && rm pictures/warm-up.jpg
           DATA=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)
           for screen in $(cat .github/screens.txt); do shoot $screen $screen YES 9; done
           for screen in $(cat .github/screens-real.txt); do shoot $screen $screen-phone NO 9; done

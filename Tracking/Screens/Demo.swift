@@ -18,6 +18,15 @@ enum Demo {
     static var isOn: Bool { screen != nil }
     static var startsAtBottom: Bool { screen == "activity-scrolled" }
 
+    static func note(_ text: String) {
+        #if DEBUG
+        guard isBoard else { return }
+        let url = URL.documentsDirectory.appending(path: "map.txt")
+        let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (old + "\(Date.now.timeIntervalSince1970) \(text)\n").write(to: url, atomically: true, encoding: .utf8)
+        #endif
+    }
+
     #if DEBUG
     /// Tuesday, September 29, 2026, at 9:41 AM in London. The design's own day.
     private static let morning = Date(timeIntervalSince1970: 1_790_671_260)
