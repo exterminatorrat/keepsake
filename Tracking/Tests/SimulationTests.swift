@@ -3,6 +3,10 @@ import Testing
 @testable import KeepsakeTracking
 
 private let simulatedRuns = ProcessInfo.processInfo.environment["SIMULATED_RUNS"].flatMap { UInt64($0) } ?? 0
+/// One of four parts of the scenarios, so four machines can share them. All of them when not given.
+private let simulatedScenarios = ProcessInfo.processInfo.environment["SIMULATED_PART"].flatMap { Int($0) }.map { part in
+    SimulatedScenario.allCases.enumerated().filter { $0.offset % 4 == part - 1 }.map(\.element)
+} ?? SimulatedScenario.allCases
 
 /// Whole simulated days on the app's real protected store. The large runs, with the stand-in store, are in
 /// `Tracking/Simulation`. A run keeps the main thread busy, so it only starts when asked:
@@ -10,7 +14,7 @@ private let simulatedRuns = ProcessInfo.processInfo.environment["SIMULATED_RUNS"
 @MainActor
 @Suite(.serialized, .enabled(if: simulatedRuns > 0))
 struct SimulationTests {
-    @Test(arguments: SimulatedScenario.allCases)
+    @Test(arguments: simulatedScenarios)
     func keepsRecordingOnTheRealStore(_ scenario: SimulatedScenario) throws {
         // The store compares some of its own dates with the real clock, so the days end now.
         let days = scenario == .unopenedForWeeks ? 7 : min(scenario.days, 3), began = ContinuousClock.now

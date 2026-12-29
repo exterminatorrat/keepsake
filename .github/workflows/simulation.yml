@@ -30,9 +30,14 @@ jobs:
           path: results
 
   store:
-    name: Simulated days on the real store
+    name: Simulated days on the real store, part ${{ matrix.part }} of 4
     runs-on: macos-26
     timeout-minutes: 60
+    # Every save goes all the way to the disk, about 50 ms each here, so the 20 scenarios share four Macs.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - name: Start a simulator
@@ -44,13 +49,12 @@ jobs:
       - name: Play every scenario once
         env:
           TEST_RUNNER_SIMULATED_RUNS: 1
+          TEST_RUNNER_SIMULATED_PART: ${{ matrix.part }}
         run: |
           set -o pipefail
-          # If it gets stuck, this shows where.
-          ( for minute in 8 16; do sleep 480; sample "$(pgrep -n KeepsakeTracking || pgrep -n xctest)" 3 -mayDie 2>&1 | head -120; done ) &
           xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
             -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-            -only-testing:TrackingTests/SimulationTests SWIFT_OPTIMIZATION_LEVEL=-O | tee build.log | grep --line-buffered -E "error:|^SIMULATED|^    |✔|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+            -only-testing:TrackingTests/SimulationTests SWIFT_OPTIMIZATION_LEVEL=-O | tee build.log | grep --line-buffered -A 7 -E "error:|^SIMULATED|✔|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
 
   routes:
     name: Routes in Apple's simulator
