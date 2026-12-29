@@ -1,0 +1,121 @@
+import Foundation
+import MapKit
+import SwiftUI
+
+/// Pictures of every designed state, for debug builds: `-demo member-card`, and `-boards YES` to leave out
+/// the status bar like the design's boards do. A release build is never a demo.
+@MainActor
+enum Demo {
+    #if DEBUG
+    static let screen = UserDefaults.standard.string(forKey: "demo")
+    static let isBoard = UserDefaults.standard.bool(forKey: "boards")
+    #else
+    static let screen: String? = nil
+    static let isBoard = false
+    #endif
+
+    static var isOn: Bool { screen != nil }
+    static var startsAtBottom: Bool { screen == "activity-scrolled" }
+
+    #if DEBUG
+    /// Tuesday, September 29, 2026, at 9:41 AM in London. The design's own day.
+    private static let morning = Date(timeIntervalSince1970: 1_790_671_260)
+    private static let night = morning.addingTimeInterval(12 * 3600)
+
+    @ViewBuilder
+    static func view(_ name: String, tracker: TrackingService) -> some View {
+        let isLate = ["day", "group-day", "no-activity-today"].contains(name)
+        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly)
+        let yours = SampleDay(person: SampleFamily.otto, now: isLate ? night : morning)
+        DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
+    }
+
+    /// Asks Apple for the walking and driving lines the sample streets are drawn from.
+    static func printRoutes() async {
+        typealias Streets = SampleStreets
+        let pairs: [(String, DayJournal.Point, DayJournal.Point, MKDirectionsTransportType)] = [
+            ("drive", Streets.drive.first!, Streets.drive.last!, .automobile), ("walk", Streets.walk.first!, Streets.walk.last!, .walking),
+            ("toCorner", Streets.toCorner.first!, Streets.toCorner.last!, .walking), ("toSchool", Streets.toSchool.first!, Streets.toSchool.last!, .walking),
+            ("toPark", Streets.toPark.first!, Streets.toPark.last!, .walking),
+        ]
+        var text = ""
+        for (name, from, to, transport) in pairs {
+            let request = MKDirections.Request()
+            request.source = MKMapItem(placemark: MKPlacemark(coordinate: from.coordinate))
+            request.destination = MKMapItem(placemark: MKPlacemark(coordinate: to.coordinate))
+            request.transportType = transport
+            do {
+                guard let route = try await MKDirections(request: request).calculate().routes.first else { continue }
+                var points = [CLLocationCoordinate2D](repeating: .init(), count: route.polyline.pointCount)
+                route.polyline.getCoordinates(&points, range: NSRange(location: 0, length: points.count))
+                text += "\(name) \(route.name) \(Int(route.distance)) m\n" + points.map { String(format: "%.5f, %.5f", $0.latitude, $0.longitude) }.joined(separator: ", ") + "\n"
+            } catch { text += "\(name) failed: \(error)\n" }
+        }
+        try? text.write(to: URL.documentsDirectory.appending(path: "routes.txt"), atomically: true, encoding: .utf8)
+    }
+    #endif
+}
+
+#if DEBUG
+private struct DemoRoot: View {
+    let name: String
+    let tracker: TrackingService
+    @State var activities: Activities
+
+    var body: some View {
+        let now = activities.now
+        let people = activities.people
+        let group = people.groups[0]
+        let nora = people.people(in: group.id)[0]
+        let member = { (id: UUID, stop: MapHome.Stop) in MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop) }
+        Group {
+            switch name {
+            case "expanded": MapHome(tracker: tracker, activities: activities, expanded: true)
+            case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
+            case "member-card": member(nora.id, .card)
+            case "mid-swipe": member(nora.id, .middle)
+            case "detail": member(nora.id, .detail)
+            case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
+            case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
+            case "activity", "activity-scrolled": MapHome(tracker: tracker, activities: activities, path: [.activity])
+            case "day": MapHome(tracker: tracker, activities: activities, path: [.day(nora, now)])
+            case "group-day": MapHome(tracker: tracker, activities: activities, path: [.groupDay(now)])
+            case "not-shared":
+                let ines = people.people(in: people.groups[1].id)[0]
+                MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
+            case "no-activity-today": MapHome(tracker: tracker, activities: activities, path: [.day(nora, MapHome.day(-1, now, nora))])
+            case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
+            case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
+            case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, showsSharing: true)
+            case "location-access": NavigationStack { AccessScreen(tracker: tracker) }
+            case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")
+            default: MapHome(tracker: tracker, activities: activities)
+            }
+        }
+        .statusBarHidden(Demo.isBoard)
+        .task { if name == "routes" { await Demo.printRoutes() } }
+    }
+}
+
+/// Opens the first walk or stop of the day once it is read.
+private struct DemoItem: View {
+    let activities: Activities
+    let group: SharingGroup
+    let person: Person
+    let wantsJourney: Bool
+
+    var body: some View {
+        let item = activities.items(person, in: group.id, on: activities.now).first { item in
+            switch item.kind {
+            case .journey(let journey): wantsJourney && journey.movement == .walking
+            case .stop: !wantsJourney
+            default: false
+            }
+        }
+        NavigationStack {
+            if let item { ItemScreen(item: item, roads: activities.roads) } else { Color.white }
+        }
+        .task { await activities.load(person, in: group.id, on: activities.now) }
+    }
+}
+#endif

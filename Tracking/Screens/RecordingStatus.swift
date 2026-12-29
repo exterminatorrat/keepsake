@@ -139,22 +139,11 @@ extension Movement {
 
     var journeyTitle: String {
         switch self {
-        case .unknown, .stationary: "On the move"
+        case .unknown, .stationary: "Movement"
         case .walking: "Walk"
         case .running: "Run"
-        case .cycling: "Bike ride"
+        case .cycling: "Ride"
         case .automotive: "Drive"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .unknown: "arrow.triangle.turn.up.right.diamond"
-        case .stationary: "mappin"
-        case .walking: "figure.walk"
-        case .running: "figure.run"
-        case .cycling: "bicycle"
-        case .automotive: "car"
         }
     }
 }

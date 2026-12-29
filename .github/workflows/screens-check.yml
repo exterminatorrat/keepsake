@@ -1,0 +1,62 @@
+name: Screens check
+
+on:
+  push:
+    branches: ["check/core-screens"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screens-check
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a 402 by 874 point phone
+        run: |
+          list=$(xcrun simctl list devices available -j)
+          for name in "iPhone 17 Pro" "iPhone 17" "iPhone 16 Pro"; do
+            device=$(jq -r --arg n "$name" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == $n)] | last | .udid // empty' <<< "$list")
+            [ -n "$device" ] && break
+          done
+          echo "$name $device"
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+      - name: Build
+        run: |
+          mkdir -p pictures
+          set -o pipefail
+          xcodebuild build -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || failed=1
+          grep -E "error:|warning: .*Screens|Screens.*warning:|BUILD" build.log | sort -u | tee pictures/build.txt
+          [ -z "$failed" ]
+      - name: Take the pictures
+        run: |
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
+          shoot() {
+            xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
+            xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$1" -boards "$3" > /dev/null
+            sleep "$4"
+            xcrun simctl io "$DEVICE" screenshot --type=png shot.png 2>/dev/null
+            sips -s format jpeg -s formatOptions 88 shot.png --out "pictures/$2.jpg" > /dev/null
+          }
+          shoot routes warm-up NO 40 && rm pictures/warm-up.jpg
+          cp "$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)/Documents/routes.txt" pictures/ || true
+          for screen in $(cat .github/screens.txt); do shoot $screen $screen YES 9; done
+          for screen in $(cat .github/screens-real.txt); do shoot $screen $screen-phone NO 9; done
+          cp ~/Library/Logs/DiagnosticReports/*Keepsake* pictures/ 2>/dev/null || true
+      - name: Hand them over
+        if: always()
+        run: |
+          cd pictures
+          git init -q -b pictures
+          git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pictures of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/core-screens-pictures

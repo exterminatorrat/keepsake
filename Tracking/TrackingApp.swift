@@ -4,6 +4,8 @@ import UIKit
 @MainActor
 final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
     let tracker = TrackingService()
+    /// Other people are made up until the backend supplies them. Your own days are real.
+    private(set) lazy var activities = Activities(people: SampleFamily(), yours: tracker)
     private var launchTask = UIBackgroundTaskIdentifier.invalid
 
     func application(
@@ -36,35 +38,23 @@ struct TrackingApp: App {
     @UIApplicationDelegateAdaptor(TrackingAppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
 
-    private let people = SamplePeople()
-
     @ViewBuilder private var root: some View {
         #if DEBUG
-        if let screen = SampleDay.requestedScreen {
-            MapHome(tracker: delegate.tracker, people: people, history: SampleDay.lisbon, path: demoPath(screen))
+        if let name = Demo.screen {
+            Demo.view(name, tracker: delegate.tracker)
         } else {
-            MapHome(tracker: delegate.tracker, people: people, history: delegate.tracker)
+            MapHome(tracker: delegate.tracker, activities: delegate.activities)
         }
         #else
-        MapHome(tracker: delegate.tracker, people: people, history: delegate.tracker)
+        MapHome(tracker: delegate.tracker, activities: delegate.activities)
         #endif
     }
-
-    #if DEBUG
-    private func demoPath(_ screen: String) -> [Screen] {
-        let group = people.groups[0].id
-        let person = people.people(in: group, near: nil, now: .now)[1].id
-        return switch screen {
-        case "day": [.yourDay]
-        case "person": [.person(person, group)]
-        default: []
-        }
-    }
-    #endif
 
     var body: some Scene {
         WindowGroup {
             root
+                // The design is a light one. A dark one is not drawn yet.
+                .preferredColorScheme(.light)
                 .onChange(of: phase) { _, phase in
                     if phase == .active { Task { await delegate.tracker.restore() } }
                 }
