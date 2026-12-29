@@ -174,7 +174,8 @@ final class TrackingService {
         Task {
             retryCount = 0
             await source.wake(with: event.location)
-            await restore()
+            // A running recorder only needs the check that `wake` just did. Restoring would drop its motion hint.
+            if state != .recording { await restore() }
             await settle(within: 20)
             time.end()
         }
