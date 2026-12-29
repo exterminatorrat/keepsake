@@ -180,7 +180,7 @@ does ana 'share on'; does ben 'share on'
 until_seen ben 40 '.group == "Test Trip" and '$other'.isLive' "Ben sees Ana live in the trip"
 does ana end
 until_seen ana 20 '.group != "Test Trip"' "Ana ends the trip, and it goes from her phone"
-until_seen ben 80 '.group != "Test Trip"' "and from Ben’s"
+until_seen ben 20 '.group != "Test Trip"' "and from Ben’s"
 until_seen ben 20 '.group == "Test Family" and '$other'.isLive' "the family goes on"
 
 say "### Signing out"

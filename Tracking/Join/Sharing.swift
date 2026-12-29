@@ -222,8 +222,8 @@ final class Sharing: PeopleSource {
         guard let api else { return await open() }
         do {
             let list = try await api.all()
-            listedAt = .now
             reached()
+            listedAt = .now
             await show(list)
         } catch {
             // A list is known, so this can wait its turn. Without one it is the only thing that matters.
@@ -244,6 +244,8 @@ final class Sharing: PeopleSource {
             guard !Task.isCancelled else { return }
             reached()
             show(snapshot, measured: true)
+            // The trip just ended. The list takes it off the map.
+            if snapshot.group.endedAt != nil { await refresh() }
         } catch SyncFailure.refused {
             // No longer in this group, or the trip is over. The list knows which.
             members[group] = nil
@@ -256,6 +258,8 @@ final class Sharing: PeopleSource {
         refreshedAt = .now
         guard misses > 0 else { return }
         misses = 0
+        // A group may have changed in the meantime.
+        listedAt = .distantPast
         link?.phone.wake(.opened)
     }
 
