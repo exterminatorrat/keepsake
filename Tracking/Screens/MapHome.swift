@@ -215,7 +215,6 @@ struct MapHome: View {
 
     private func look(at place: MKMapPoint, fit: MapFit, _ stage: Stage, animated: Bool) {
         let target = Aimed(place: place, fit: fit)
-        Demo.note("aim \(place.coordinate.latitude) \(place.coordinate.longitude) \(fit) \(stage.size) \(stage.top) \(animated)")
         aimed = target
         if animated { withAnimation(motion) { camera = view(of: target, stage) } } else { camera = view(of: target, stage) }
     }
@@ -279,10 +278,9 @@ struct MapHome: View {
         while tries < 6 {
             try? await Task.sleep(for: .milliseconds(100))
             guard !Task.isCancelled else { return }
-            guard let aimed, !camera.positionedByUser else { Demo.note("left, aimed \(aimed != nil) byUser \(camera.positionedByUser)"); break }
+            guard let aimed, !camera.positionedByUser else { break }
             waits += 1
             let now = reading(map, aimed)
-            Demo.note("t\(tries) w\(waits) fit \(aimed.fit) scale \(now?.scale ?? -1) off \(now?.off ?? .zero) nudge \(nudge) stage \(stage.size) top \(stage.top)")
             if let now, now.isRight, last?.isRight == true { break }
             // Still moving, or not drawn yet.
             let isStill = now != nil && now == last && waits > 2
@@ -301,7 +299,6 @@ struct MapHome: View {
             }
             // A hair's breadth of zoom makes it a new place to go, which the map would otherwise ignore.
             let next = view(of: aimed, stage, zoom: 1 + CGFloat(tries) / 10_000, nudge: nudge)
-            Demo.note("send \(String(describing: next.camera))")
             if isMapReady { withAnimation(motion) { camera = next } } else { camera = next }
         }
         isMapReady = true
