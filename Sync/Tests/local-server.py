@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {})
         if step == "verify":
             if body.get("token") != "123456":
-                return self.reply(403, {"code": 403, "error_code": "otp_expired", "msg": "Token has expired or is invalid"})
+                return self.reply(403, {"code": "otp_expired", "message": "Token has expired or is invalid"})
             person = user(body["email"])
             psql(f"insert into auth.users(id, email) values ({quoted(person['id'])}, {quoted(person['email'])}) on conflict do nothing;")
             return self.reply(200, session(body["email"]))
@@ -105,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
+        if self.path.startswith("/auth/v1/"):
+            self.send_header("X-Supabase-Api-Version", "2024-01-01")  # the real one says so, and errors depend on it
         self.end_headers()
         self.wfile.write(data)
 

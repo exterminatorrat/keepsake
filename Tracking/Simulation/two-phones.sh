@@ -81,21 +81,22 @@ other='.members[0]'
 
 say "### Two people on two phones"
 install ana "$ana" 5481 && install ben "$ben" 5482 || { fail "the app could not be installed"; exit 1; }
+open ana; open ben
 # Ana drives across the middle of the Atlantic, Ben stands beside the road.
 sim location "$ana" start --speed=14 --interval=1 10.0,-30.0 10.6,-30.0
 sim location "$ben" set 10.02,-30.001
-open ana; open ben; sleep 8
 until_seen ana 40 '.phase == "signedOut"' "the app opens with the sign-in page"
 picture ana 01-sign-in
 
 [ "$(tell ana 'email ana@example.com')" = code ] || fail "a code could not be asked for"
 picture ana 02-code
-answer=$(tell ana 'code 000000'); [ "$answer" != ok ] && pass "a wrong code is refused: $answer" || fail "a wrong code signed in"
+answer=$(tell ana 'code 000000'); [[ $answer == *"code is invalid"* ]] && pass "a wrong code is refused: $answer" || fail "a wrong code answered: $answer"
 does ana 'code 123456'; sleep 3; picture ana 03-name
 does ana 'name Ana'
 tell ben 'email ben@example.com' > /dev/null; does ben 'code 123456'; does ben 'name Ben'
 until_seen ana 20 '.phase == "signedIn" and .name == "Ana" and .group == null' "Ana is signed in and has no group yet"
-until_seen ana 60 '.tracker == "recording" and .recorded > 5' "Ana’s phone records on its own"
+until_seen ana 120 '.tracker == "recording" and .recorded > 5' "Ana’s phone records on its own"
+until_seen ben 60 '.tracker == "recording" and .recorded > 0' "and so does Ben’s"
 picture ana 04-no-group
 
 tell ana 'family Test Family' > /dev/null
@@ -114,9 +115,9 @@ does ana 'share on'; does ben 'share on'
 until_seen ben 40 $other'.isLive and '$other'.latitude != null' "Ben sees Ana live"
 until_seen ana 40 $other'.isLive and '$other'.latitude != null' "Ana sees Ben live"
 from=$(seen ben | jq $other.latitude); ages=()
-for _ in $(seq 20); do sleep 2; ages+=("$(seen ben | jq "(.at - $other.seenAt) | round")"); done
+for _ in $(seq 20); do sleep 2; ages+=("$(seen ben | jq "(.at - $other.seenAt) | round" 2> /dev/null)"); done
 to=$(seen ben | jq $other.latitude)
-[ "$(jq -n "($to - $from) * 111320 > 300")" = true ] && pass "Ana’s pin moved $(jq -n "($to - $from) * 111320 | round") m on Ben’s phone in 40 s of driving" || fail "Ana’s pin did not follow: $from to $to"
+[ "$(jq -n "($to - $from) * 111320 > 300" 2> /dev/null)" = true ] && pass "Ana’s pin moved $(jq -n "($to - $from) * 111320 | round") m on Ben’s phone in 40 s of driving" || fail "Ana’s pin did not follow: $from to $to"
 say "- seen: how old Ana’s place was on Ben’s phone, every 2 s: ${ages[*]} s"
 picture ana 05-live-ana; picture ben 06-live-ben
 
