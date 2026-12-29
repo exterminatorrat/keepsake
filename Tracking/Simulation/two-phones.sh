@@ -27,7 +27,12 @@ psql "postgresql://postgres@127.0.0.1:$port/postgres" -qXc "create database keep
 for file in "$root/Sync/Tests/local-database.sql" "$root"/supabase/migrations/*.sql; do sql -f "$file" > /dev/null || exit 1; done
 
 server_ana='' server_ben=''
-online() { python3 "$root/Sync/Tests/local-server.py" "$database" "$([ "$1" = ana ] && echo 5481 || echo 5482)" >> "$work/server-$1.log" 2>&1 & eval "server_$1=$!"; }
+online() {
+    local at; at=$([ "$1" = ana ] && echo 5481 || echo 5482)
+    python3 "$root/Sync/Tests/local-server.py" "$database" "$at" >> "$work/server-$1.log" 2>&1 & eval "server_$1=$!"
+    # The clock of a check starts once there is a connection.
+    for _ in $(seq 100); do nc -z 127.0.0.1 "$at" 2> /dev/null && return; sleep 0.1; done; fail "the server for $1 did not start"
+}
 offline() { eval "kill \$server_$1; wait \$server_$1" 2> /dev/null; }
 trap 'offline ana; offline ben; pg_ctl -D "$work/db" -m immediate stop > /dev/null' EXIT
 online ana; online ben

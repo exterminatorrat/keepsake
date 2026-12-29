@@ -6,7 +6,7 @@
 It trusts whatever account a request names, and signs anyone in with the code 123456, so never point it at a real
 database or open it to a network.
 """
-import base64, json, re, subprocess, sys, time, uuid
+import base64, json, re, socketserver, subprocess, sys, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DATABASE = sys.argv[1]
@@ -114,5 +114,13 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class LocalServer(ThreadingHTTPServer):
+    def server_bind(self):
+        """Python's own version first looks up this computer's name, which can take a Mac forty seconds."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", PORT
+
+
+server = LocalServer(("127.0.0.1", PORT), Handler)
 print(f"Listening on http://127.0.0.1:{PORT}", flush=True)
-ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+server.serve_forever()
