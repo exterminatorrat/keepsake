@@ -1,6 +1,0 @@
-map
-expanded
-member-card
-detail
-activity
-day
