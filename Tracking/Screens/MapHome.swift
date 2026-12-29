@@ -278,6 +278,7 @@ struct MapHome: View {
             guard let aimed, !camera.positionedByUser else { break }
             waits += 1
             let now = reading(map, aimed)
+            Demo.note("t\(tries) w\(waits) fit \(aimed.fit) scale \(now?.scale ?? -1) off \(now?.off ?? .zero) nudge \(nudge) stage \(stage.size) top \(stage.top)")
             if let now, now.isRight, last?.isRight == true { break }
             // Still moving, or not drawn yet.
             let isStill = now != nil && now == last && waits > 2

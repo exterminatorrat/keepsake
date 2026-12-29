@@ -16,6 +16,12 @@ enum Demo {
     #endif
 
     static var isOn: Bool { screen != nil }
+    static func note(_ line: String) {
+        let url = URL.documentsDirectory.appending(path: "notes.txt")
+        let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (old + line + "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
     static var startsAtBottom: Bool { screen == "activity-scrolled" }
 
     #if DEBUG
