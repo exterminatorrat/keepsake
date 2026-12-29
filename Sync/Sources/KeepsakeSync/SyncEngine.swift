@@ -21,6 +21,8 @@ public struct SyncStatus: Equatable, Sendable {
     public var lastConfirmed: Date?
     /// Locations the server can't use. They don't block the others.
     public var setAside = 0
+
+    public init(state: State = .signedOut) { self.state = state }
 }
 
 /// Times the engine uses. Tests replace them.
