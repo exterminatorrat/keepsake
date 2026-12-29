@@ -225,7 +225,7 @@ struct Cover: View {
     let look: Int
     let size: CGFloat
 
-    static let count = 4
+    nonisolated static let count = 4
     private static let looks: [(sky: UInt32, low: UInt32, sun: UInt32, far: UInt32, near: UInt32)] = [
         (0x9FC3D6, 0xE9F0EE, 0xFFF6DC, 0x6F93A3, 0x2F5D5B), (0xB9D7C6, 0xEFF5E8, 0xFFF3CF, 0x6FA287, 0x2E6048),
         (0xE8C6A8, 0xF9EBDD, 0xFFF8E8, 0xB5806A, 0x6B4A52), (0xA9B8DC, 0xEDE7F1, 0xFFF1E0, 0x7580AE, 0x39426E),

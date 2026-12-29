@@ -278,7 +278,7 @@ struct JoinGroupScreen: View {
     }
 
     private var form: some View {
-        TitledPage(title: "Join group", end: 51) {
+        TitledPage(title: "Join group", end: 54) {
             VStack(spacing: 0) {
                 Icon("join.people", 37, .teal).frame(width: 92, height: 92).background(Color.mint, in: .circle).padding(.top, 67)
                 Text("Join with a code").inter(20, 650, line: 26).padding(.top, 24)
@@ -310,7 +310,7 @@ struct JoinGroupScreen: View {
             VStack(spacing: 0) {
                 Text("Need an invite?").inter(14, 450, gray, line: 19)
                 ShareLink(item: "Can you send me the code for your Keepsake group?") {
-                    Text("Ask a friend").inter(15, 650, .teal, line: 21).frame(height: 32)
+                    Text("Ask a friend").inter(15, 650, .teal, line: 21).frame(height: 29)
                 }
                 .buttonStyle(PressStyle())
             }
@@ -341,7 +341,7 @@ struct JoinedScreen: View {
     @Environment(\.openRoute) private var open
 
     var body: some View {
-        TitledPage(fill: Color(hex: 0xF6F7F8), end: 46, back: { showGroup(group.id) }) {
+        TitledPage(fill: Color(hex: 0xF6F7F8), end: 47, back: { showGroup(group.id) }) {
             VStack(spacing: 12) {
                 Cover(look: group.cover, size: 88).clipShape(.circle)
                 Text("Joined").inter(12, 700, .teal, line: 16).padding(.horizontal, 12).padding(.vertical, 5)
@@ -355,7 +355,7 @@ struct JoinedScreen: View {
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .card(18, border: Color(hex: 0xE1E7EA))
-                .padding(.top, 6)
+                .padding(.top, 7)
             }
             .padding(.horizontal, 24)
             .padding(.top, 29)
@@ -668,7 +668,7 @@ struct SharedHistoryScreen: View {
     var body: some View {
         let isOn = group.historyDays != 0
         GroupSettingsPage(people: people, group: group, title: "Activity & History", detail: "Choose what this group can see.") {
-            section("REAL-TIME", top: 21)
+            section("REAL-TIME", top: 22.5)
             card("access.arrow", "Current location", "Change this in Location Sharing") { open(.sharing) } trailing: {
                 Text(people.isSharing(with: group.id) ? "On" : "Paused").inter(13, 600, .teal, line: 18)
                 Icon("chevron.settings", 14, Color(hex: 0x81869A))
@@ -728,7 +728,7 @@ struct SharedHistoryScreen: View {
     private func face(_ icon: String, _ title: String, _ detail: String, @ViewBuilder trailing: () -> some View) -> some View {
         HStack(spacing: 16) {
             Icon(icon, 22)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title).inter(15, 570, line: 20)
                 Text(detail).inter(12, 450, quiet, line: 16)
             }
