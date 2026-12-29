@@ -121,13 +121,13 @@ final class SampleDay: SavedHistory {
                     .move(Streets.toCorner.reversed(), minute(15, 12), minute(15, 24), .walking),
                     .rest(Streets.leon, minute(15, 24), 1440)]
         case SampleFamily.leon:
-            return [.rest(Streets.leon, 0, minute(12, 30)),
-                    .move([Streets.leon, Streets.home], minute(12, 30), minute(12, 36), .walking),
-                    .rest(Streets.home, minute(12, 36), 1440)]
+            return [.rest(Streets.leon, 0, minute(9, 44)),
+                    .move([Streets.leon, Streets.home], minute(9, 44), minute(9, 50), .walking),
+                    .rest(Streets.home, minute(9, 50), 1440)]
         case SampleFamily.vera where daysAgo != 1:
-            return [.rest(Streets.vera, 0, minute(13, 5)),
-                    .move([Streets.vera, Streets.home, Streets.school], minute(13, 5), minute(13, 21), .walking),
-                    .rest(Streets.school, minute(13, 21), 1440)]
+            return [.rest(Streets.vera, 0, minute(10, 20)),
+                    .move([Streets.vera, Streets.home, Streets.school], minute(10, 20), minute(10, 36), .walking),
+                    .rest(Streets.school, minute(10, 36), 1440)]
         case SampleFamily.otto where daysAgo != 1:
             return [.rest(Streets.otto, 0, minute(18, 38)),
                     .move([Streets.otto, Streets.home], minute(18, 38), minute(18, 52), .walking),

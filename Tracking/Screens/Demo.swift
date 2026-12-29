@@ -1,6 +1,7 @@
 import Foundation
 import MapKit
 import SwiftUI
+import UIKit
 
 /// Pictures of every designed state, for debug builds: `-demo member-card`, and `-boards YES` to leave out
 /// the status bar like the design's boards do. A release build is never a demo.
@@ -24,10 +25,18 @@ enum Demo {
 
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
-        let isLate = ["day", "group-day", "no-activity-today"].contains(name)
+        let isLate = ["day", "group-day"].contains(name)
         let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly)
         let yours = SampleDay(person: SampleFamily.otto, now: isLate ? night : morning)
         DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
+    }
+
+    /// The app's own picture of itself, without the camera housing that covers the top of a real screen.
+    static func savePicture() async {
+        try? await Task.sleep(for: .seconds(8))
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) }
+        try? image.pngData()?.write(to: URL.documentsDirectory.appending(path: "picture.png"), options: .atomic)
     }
 
     /// Asks Apple for the walking and driving lines the sample streets are drawn from.
@@ -83,7 +92,7 @@ private struct DemoRoot: View {
             case "not-shared":
                 let ines = people.people(in: people.groups[1].id)[0]
                 MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
-            case "no-activity-today": MapHome(tracker: tracker, activities: activities, path: [.day(nora, MapHome.day(-1, now, nora))])
+            case "no-activity-today": member(SampleFamily.vera, .detail)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
             case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
             case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, showsSharing: true)
@@ -93,7 +102,10 @@ private struct DemoRoot: View {
             }
         }
         .statusBarHidden(Demo.isBoard)
-        .task { if name == "routes" { await Demo.printRoutes() } }
+        .task {
+            if name == "routes" { await Demo.printRoutes() }
+            if Demo.isBoard { await Demo.savePicture() }
+        }
     }
 }
 

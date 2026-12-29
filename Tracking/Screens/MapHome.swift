@@ -41,6 +41,8 @@ struct MapHome: View {
 
     private var people: any PeopleSource { activities.people }
     private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups[0] }
+    /// Nobody's place is current without a connection, so the map stands alone until you put the message away.
+    private var isOffline: Bool { if case .offline = people.sync { !offlineSeen && memberID == nil } else { false } }
     private var motion: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.08) }
 
     var body: some View {
@@ -141,9 +143,7 @@ struct MapHome: View {
         let isMember = person != nil
         return ZStack(alignment: .topLeading) {
             map(stage, members: members, now: now)
-            Moving(value: isMember ? 0 : homeProgress(stage)) { progress in
-                Color(hex: 0x212530, 0.196 * progress).frame(height: stage.homeExpanded + 22).allowsHitTesting(false)
-            }
+            if isOffline { Color(hex: 0x1A1D2F, 0.16).frame(height: stage.size.height).allowsHitTesting(false) }
             if !isMember {
                 if choosing { Color.clear.contentShape(.rect).onTapGesture { withAnimation(motion) { choosing = false } } }
                 homeTop(stage)
@@ -152,8 +152,12 @@ struct MapHome: View {
                         .opacity(1 - progress * 3)
                 }
                 .allowsHitTesting(!expanded)
+                Moving(value: homeProgress(stage)) { progress in
+                    Color(hex: 0x212530, 0.196 * progress).frame(height: stage.homeExpanded + 22)
+                }
+                .allowsHitTesting(false)
                 homeSheet(stage, members: members, now: now).transition(.move(edge: .bottom))
-                if case .offline = people.sync, !offlineSeen { offline(stage, now: now) }
+                if isOffline { offline(stage, now: now) }
                 TabBar(bottom: stage.bottom) { withAnimation(motion) { expanded = false } }
                     .offset(y: stage.tabBar)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -205,7 +209,7 @@ struct MapHome: View {
         let clear = clear(stage)
         let chosen = memberID ?? members.first { $0.position != nil }?.id
         // The chosen person comes last, so nobody covers them.
-        let pins = members.filter { $0.position != nil && $0.id != chosen } + members.filter { $0.position != nil && $0.id == chosen }
+        let pins = isOffline ? [] : members.filter { $0.position != nil && $0.id != chosen } + members.filter { $0.position != nil && $0.id == chosen }
         return Map(position: $camera) {
             ForEach(pins) { person in
                 if let position = person.position {
@@ -226,7 +230,7 @@ struct MapHome: View {
                 }
             }
         }
-        .mapStyle(satellite ? .hybrid(elevation: .flat) : .standard(elevation: .flat))
+        .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
         .mapControlVisibility(.hidden)
         .safeAreaPadding(EdgeInsets(top: clear.top, leading: 6, bottom: clear.bottom + 4, trailing: 6))
         .animation(motion, value: clear.bottom)

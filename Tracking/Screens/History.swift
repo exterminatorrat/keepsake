@@ -154,7 +154,7 @@ struct DayHistoryScreen: View {
                             DateButton(date: $date, now: activities.now, person: person)
                         }
                     }
-                    .offset(x: 80, y: 27)
+                    .offset(x: 80, y: 28)
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .frame(height: 107, alignment: .top)
@@ -176,7 +176,7 @@ struct DayHistoryScreen: View {
         case .ready(let items):
             let rows = items.rows
             if rows.isEmpty {
-                EmptyBlock(title: "No activity today", text: "There are no shared visits or journeys for this day.").padding(.top, 141)
+                EmptyBlock(title: Words.noActivity(date, now: activities.now, person.calendar), text: "There are no shared visits or journeys for this day.").padding(.top, 141)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -185,7 +185,7 @@ struct DayHistoryScreen: View {
                         }
                     }
                     .padding(.horizontal, 24)
-                    .padding(.top, 26)
+                    .padding(.top, 25.5)
                     .padding(.bottom, 40)
                 }
             }
@@ -200,7 +200,7 @@ struct DayHistoryScreen: View {
             HStack(spacing: 9) {
                 Text(Words.time(item.start, person.timeZone)).inter(12, 600, Color(hex: 0x526162), line: 15).frame(width: 65, alignment: .leading)
                 TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 79)
-                Icon(item.icon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
+                Icon(item.rowIcon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
                     .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11)
@@ -337,7 +337,7 @@ struct GroupDayScreen: View {
                             }
                         }
                         DateButton(date: $date, now: activities.now, person: members[0], weight: 500, hasChevron: false).padding(.top, 4)
-                        HStack(spacing: 3) {
+                        HStack(spacing: -5) {
                             AvatarStack(looks: members.prefix(4).map(\.look), size: 36, step: 27, border: 2)
                             if members.count > 4 {
                                 Text("+\(members.count - 4)").inter(12, 650, Color(hex: 0x526162)).frame(width: 36, height: 36)
@@ -353,7 +353,7 @@ struct GroupDayScreen: View {
                 WeekPicker(date: $date, now: activities.now, calendar: members[0].calendar).padding(.horizontal, 24)
                 if rows.isEmpty {
                     if isLoading { LoadBlock(what: "this day", retry: nil).padding(.top, 140) } else {
-                        EmptyBlock(title: "No activity today", text: "There are no shared visits or journeys for this day.").padding(.top, 102)
+                        EmptyBlock(title: Words.noActivity(date, now: activities.now, members[0].calendar), text: "There are no shared visits or journeys for this day.").padding(.top, 102)
                     }
                 } else {
                     ScrollView {
@@ -363,7 +363,7 @@ struct GroupDayScreen: View {
                             }
                         }
                         .padding(.horizontal, 24)
-                        .padding(.top, 18)
+                        .padding(.top, 17.5)
                         .padding(.bottom, 40)
                     }
                 }
@@ -378,6 +378,8 @@ struct GroupDayScreen: View {
     private func row(_ item: ActivityItem, isFirst: Bool, isLast: Bool, action: @escaping () -> Void) -> some View {
         let isTeal = isFirst && item.isJourney
         let time = Words.time(item.start, item.person.timeZone)
+        // Here the words say whose place it was, so leaving shows the place too.
+        let icon = if case .left(let place, _) = item.kind { place.kind.icon } else { item.rowIcon }
         let detail = switch item.kind {
         case .arrived, .left: time
         case .stop where item.isOngoing: time
@@ -387,10 +389,10 @@ struct GroupDayScreen: View {
             HStack(spacing: 12) {
                 Avatar(look: item.person.look, size: 36)
                 TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 77)
-                Icon(item.icon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
+                Icon(icon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
                     .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.sentence(activities.roads)).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.sentence(activities.roads)).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11).minimumScaleFactor(0.88)
                     Text(detail).inter(12, 510, Color(hex: 0x526162), line: 15, tracking: -0.1)
                 }
                 Spacer(minLength: 0)

@@ -93,7 +93,7 @@ final class RoadNames {
         guard let first = points.first, let last = points.last,
               let from = name(near: first), let to = name(near: last) else { return journey.movement.journeyTitle }
         if from == to { return "Along \(from)" }
-        if journey.movement != .automotive, let middle = name(near: points[points.count / 2]) {
+        if journey.movement != .automotive, let middle = name(near: points.middle) {
             if middle == from || middle == to { return "Along \(middle)" }
         }
         return "\(from) → \(to)"
@@ -107,6 +107,19 @@ final class RoadNames {
     }
 
     func near(_ point: DayJournal.Point) -> String { name(near: point).map { "Near \($0)" } ?? "Unsaved place" }
+}
+
+extension [DayJournal.Point] {
+    /// Halfway along the way, however unevenly the points were recorded.
+    var middle: DayJournal.Point {
+        let lengths = zip(self, dropFirst()).map { $0.meters(to: $1) }
+        var left = lengths.reduce(0, +) / 2
+        for (index, length) in lengths.enumerated() {
+            if left <= length { return self[left * 2 < length ? index : index + 1] }
+            left -= length
+        }
+        return self[count - 1]
+    }
 }
 
 extension SavedPlace.Kind {

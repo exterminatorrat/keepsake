@@ -230,6 +230,9 @@ extension ActivityItem {
         }
     }
 
+    /// The same picture, drawn for the round rows of a day.
+    var rowIcon: String { icon == "walk" ? "row.walk" : icon }
+
     var times: String { Words.times(start, end, person.timeZone) }
 }
 
@@ -247,7 +250,7 @@ struct EventRow: View {
                 Text(time).inter(12, 530, Color(hex: 0x576171))
                 Icon("chevron.right", 17, Color(hex: 0x777A8E))
             }
-            .padding(.horizontal, 15)
+            .padding(.horizontal, 16)
             .frame(height: height)
             .card(22, border: Color(hex: 0xE0E7E5))
             .shade(0x273738, 0.05, y: 2, blur: 7)
@@ -260,13 +263,15 @@ struct EventRow: View {
 struct PastRow: View {
     let title: String
     let time: String
+    var gap: CGFloat = 15
+    var timeColor: UInt32 = 0x777D90
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 15) {
+            HStack(spacing: gap) {
                 Text(title).inter(13.7, 675).frame(maxWidth: .infinity, alignment: .leading)
-                Text(time).inter(12, 520, Color(hex: 0x777D90))
+                Text(time).inter(12, 520, Color(hex: timeColor))
                 Icon("chevron.right", 15, Color(hex: 0x9095A7))
             }
             .padding(.horizontal, 15)
@@ -299,11 +304,12 @@ struct ActivityCard: View {
                         Text(detail).inter(14, 450, Color(hex: 0x676172), line: 20)
                     }
                     Spacer(minLength: 8)
-                    if case .journey = item.kind { Icon("chevron.small", 15, Color(hex: 0x747085)) }
+                    if item.isJourney { Icon("chevron.small", 15, Color(hex: 0x747085)) }
                 }
                 .padding(.horizontal, 22)
-                .frame(height: 87)
+                .frame(height: item.isJourney ? 87 : 86)
             }
+            .padding(1)
             .background(.white)
             .clipShape(.rect(cornerRadius: 28, style: .circular))
             .overlay(RoundedRectangle(cornerRadius: 28, style: .circular).strokeBorder(Color(hex: 0xE7E5EC)))
@@ -321,6 +327,7 @@ struct ActivityCard: View {
             if showsPerson { Text(item.person.name).inter(12, 700, Color(hex: 0x182423), line: 16) }
         }
         .padding(.horizontal, showsPerson ? 13 : 9)
+        .frame(minWidth: showsPerson ? 86 : 39, alignment: showsPerson ? .leading : .center)
         .frame(height: 39)
         .background(Color.white.opacity(0.96), in: .rect(cornerRadius: 14, style: .circular))
         .shade(0x211C30, 0.125, y: 1, blur: 5)

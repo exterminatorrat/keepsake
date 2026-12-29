@@ -73,7 +73,7 @@ struct SettingsScreen: View {
                 Spacer(minLength: 0)
                 Icon("chevron.right", 19, Color(hex: 0x9298A9)).padding(.trailing, 18)
             }
-            .padding(.leading, 18)
+            .padding(.leading, 19)
             .frame(height: 85)
             .card(17, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEEEEF3))
         }
@@ -124,7 +124,8 @@ struct SharingScreen: View {
                     VStack(spacing: 21) {
                         GroupMenu(group: $group, groups: people.groups) { name in
                             Text(name).inter(18, 650, line: 25)
-                                .overlay(alignment: .trailing) { Icon("chevron.date", 14, .teal).offset(x: 20, y: 2) }
+                                .overlay(alignment: .trailing) { Icon("chevron.date", 14, .teal).offset(x: 31, y: 3.5) }
+                                .offset(x: -5)
                         }
                         .frame(maxWidth: .infinity)
                         AvatarStack(looks: (people.people(in: group.id) + [you]).prefix(4).map(\.look), size: 36, step: 28, border: 2, borderColor: Color(hex: 0xFCFCFD))
@@ -156,7 +157,7 @@ struct SharingScreen: View {
                             row("access", "iPhone location access", "Keep updates when the app is closed", value: access) { showsAccess = true }
                         }
                         .card(19, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEBEDF1))
-                        .padding(.top, 10)
+                        .padding(.top, 9)
                         HStack(alignment: .top, spacing: 16) {
                             Icon("lock", 21, quiet).padding(.top, 9)
                             Text("Pausing stops new location updates. Activity and history have separate sharing controls.")
@@ -191,7 +192,7 @@ struct SharingScreen: View {
         }
     }
 
-    private var divider: some View { Color(hex: 0xEBEDF1).frame(height: 1).padding(.leading, 54) }
+    private var divider: some View { Color(hex: 0xEBEDF1).frame(height: 1).padding(.leading, 55) }
 
     private func live(_ isOn: Binding<Bool>) -> some View {
         VStack(spacing: 0) {
@@ -209,15 +210,17 @@ struct SharingScreen: View {
                 .buttonStyle(PressStyle())
                 .accessibilityRepresentation { Toggle("Live location", isOn: isOn) }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 26)
-            .frame(height: 78)
+            .padding(.leading, 15)
+            .padding(.trailing, 25)
+            .frame(height: 79)
             Text(isOn.wrappedValue ? "This group can see your live location. iPhone access controls when it can update."
                  : "This group can’t see where you are. Your own days are still kept on this iPhone.")
                 .inter(13, 500, quiet, line: 18, wraps: true)
-                .padding(.horizontal, 17)
+                .offset(y: 3.5)
+                .padding(.leading, 18)
+                .padding(.trailing, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: 46)
+                .frame(height: 45)
                 .background(Color(hex: 0xEEF1F4))
         }
         .background(Color(hex: 0xFCFCFD))
@@ -236,10 +239,11 @@ struct SharingScreen: View {
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
                     if let value { Text(value).inter(13, 500, quiet) }
-                    Icon("chevron.right", 14, Color(hex: 0x81869A))
+                    Icon("chevron.right", 14, Color(hex: 0x81869A)).offset(y: 2)
                 }
             }
-            .padding(.leading, 16)
+            .padding(.top, 2.5)
+            .padding(.leading, 17)
             .padding(.trailing, 12)
             .frame(height: 65.5)
         }

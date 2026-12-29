@@ -27,11 +27,11 @@ struct HomeSheet: View {
         let height = stage.size.height - at(stage.homeRest, stage.homeExpanded)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                title.frame(height: 43).padding(.leading, at(36, 35)).padding(.trailing, 27)
-                people.frame(height: at(54, 56)).padding(.leading, at(33, 32)).padding(.top, at(11, 12))
-                tiles.padding(.horizontal, at(16, 17)).padding(.top, at(15, 13))
-                today.frame(height: at(18, 26)).padding(.horizontal, at(25, 25)).padding(.top, at(16, 5))
-                list.padding(.horizontal, 16).padding(.top, at(8, 5))
+                title.frame(height: 43).offset(y: -0.5).padding(.leading, at(36, 35)).padding(.trailing, 27)
+                people.frame(height: at(54, 56)).padding(.leading, at(33, 32)).padding(.top, at(12, 15))
+                tiles.padding(.horizontal, at(16, 17)).padding(.top, at(14, 10))
+                today.frame(height: at(18, 26)).padding(.leading, 24).padding(.trailing, at(25, 26.5)).padding(.top, at(16, 4))
+                list.padding(.horizontal, 16).padding(.top, at(8, 6))
                 Color.clear.frame(height: 62 + stage.bottom + 16)
             }
             .padding(.top, at(6, 5))
@@ -185,7 +185,8 @@ struct YesterdayRows: View {
             .frame(height: 31)
             VStack(spacing: 8) {
                 ForEach(items) { item in
-                    PastRow(title: item.sentence(activities.roads), time: Words.time(item.start, item.person.timeZone)) { open(.item(item)) }
+                    PastRow(title: item.sentence(activities.roads), time: Words.time(item.start, item.person.timeZone),
+                            gap: showsAll ? 15 : 14, timeColor: showsAll ? 0x777D90 : 0x576171) { open(.item(item)) }
                 }
             }
         }

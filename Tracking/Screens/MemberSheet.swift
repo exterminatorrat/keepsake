@@ -29,7 +29,7 @@ struct MemberSheet: View {
 
     private var top: CGFloat { at(stage.memberCard, stage.memberMiddle, stage.memberDetail) }
     private var left: CGFloat { at(25, 10, 0) * stage.wide }
-    private var width: CGFloat { stage.size.width - left * 2 + at(1, 0, 0) }
+    private var width: CGFloat { stage.size.width - left * 2 + at(-1, 0, 0) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -45,7 +45,7 @@ struct MemberSheet: View {
         let shift = step * 359 * stage.wide + slide
         // It rises to the middle card's place as it takes over.
         let near = max(0, 1 - abs(shift) / (359 * stage.wide))
-        return MemberHead(person: other.0, presence: other.1, at: { card, _, _ in card }, edge: 0, message: {}, openDay: {})
+        return MemberHead(person: other.0, presence: other.1, at: { card, _, _ in card }, edge: 0, lines: near, message: {}, openDay: {})
             .frame(width: width, height: 346, alignment: .top)
             .background(Color(hex: 0xFBFBFD), in: .rect(cornerRadius: 28, style: .circular))
             .offset(x: left + shift, y: stage.memberCard + 16 * (1 - near) + progress * 340)
@@ -139,7 +139,7 @@ struct MemberSheet: View {
             .padding(.horizontal, 26 * stage.wide)
             .frame(maxWidth: .infinity)
             .frame(height: stage.size.height - stage.memberBar, alignment: .top)
-            .background(LinearGradient(stops: [.init(color: Color(hex: 0xF6F6F8, live ? 0.91 : 0), location: 0),
+            .background(LinearGradient(stops: [.init(color: Color(hex: 0xF6F6F8, live ? mix(0.91, 1, min(1, progress)) : 0), location: 0),
                                                .init(color: Color(hex: 0xF6F6F8, live ? 1 : progress), location: 0.4)],
                                        startPoint: .top, endPoint: .bottom))
         }
@@ -167,6 +167,8 @@ private struct MemberHead: View {
     let at: (CGFloat, CGFloat, CGFloat) -> CGFloat
     /// The sheet's own left edge, since the actions stay put while the sheet widens.
     let edge: CGFloat
+    /// A neighbour's lines appear as it takes over.
+    var lines: CGFloat = 1
     let message: () -> Void
     let openDay: () -> Void
 
@@ -189,7 +191,7 @@ private struct MemberHead: View {
                     .padding(.trailing, at(24, 24, 20))
                     .offset(y: at(25, 29, 48))
             }
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 7) {
                 Text(presence.title).inter(17.8, 730)
                 Text(presence.second).inter(15.1, 520, .quiet)
                 Text(presence.third).inter(15.1, 520, .quiet)
@@ -214,12 +216,12 @@ private struct MemberHead: View {
             }
             HStack(spacing: 0) {
                 action("chat", 20, "Message", 13, 9, message)
-                Color(hex: 0xE9E9F0).frame(width: 1)
+                Color(hex: 0xE9E9F0, lines).frame(width: 1)
                 action("calendar", 22, "View day", 12.5, 9, openDay)
             }
             .frame(height: 52)
-            .overlay(alignment: .top) { Color(hex: 0xE9E9F0).frame(height: 1) }
-            .overlay(alignment: .bottom) { Color(hex: 0xE9E9F0).frame(height: 1) }
+            .overlay(alignment: .top) { Color(hex: 0xE9E9F0, lines).frame(height: 1) }
+            .overlay(alignment: .bottom) { Color(hex: 0xE9E9F0, lines).frame(height: 1) }
             .padding(.horizontal, at(0, 15, 25))
             .offset(y: at(170, 189, 208))
         }

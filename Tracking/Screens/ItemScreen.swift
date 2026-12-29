@@ -17,7 +17,7 @@ struct ItemScreen: View {
             let height = stage.size.height
             let sheetTop = showsMap ? height - 34 - 46 : height - 445
             ZStack(alignment: .topLeading) {
-                map.safeAreaPadding(EdgeInsets(top: 76 + stage.top, leading: 6, bottom: height - sheetTop + 6, trailing: 6))
+                map(stage).safeAreaPadding(EdgeInsets(top: 76 + stage.top, leading: 6, bottom: height - sheetTop + 6, trailing: 6))
                     .animation(.smooth(duration: 0.35), value: showsMap)
                 HStack {
                     RoundButton(icon: "back.day", label: "Back", color: Color(hex: 0x19242D)) { dismiss() }
@@ -54,19 +54,24 @@ struct ItemScreen: View {
         }
     }
 
-    private var region: MapCameraPosition {
+    /// The route or the place where the design has it: a little above the middle, with room for the labels beside the ends.
+    private func region(_ stage: Stage) -> MapCameraPosition {
         guard let first = points.first else { return .automatic }
-        guard points.count > 1 else {
-            return .region(MKCoordinateRegion(center: first.coordinate, latitudinalMeters: 420, longitudinalMeters: 420))
-        }
-        let rect = points.map { MKMapPoint($0.coordinate) }
-            .reduce(MKMapRect.null) { $0.union(MKMapRect(origin: $1, size: MKMapSize(width: 1, height: 1))) }
-        // Room for the two labels beside the ends.
-        return .rect(rect.insetBy(dx: -rect.width * 0.4 - 200, dy: -rect.height * 0.35 - 200))
+        // The part of the map that nothing covers.
+        let width = stage.size.width - 12, height = stage.size.height - 445 - 6 - 76 - stage.top
+        let meter = MKMapPointsPerMeterAtLatitude(first.coordinate.latitude)
+        let route = points.map { MKMapPoint($0.coordinate) }
+            .reduce(MKMapRect(origin: MKMapPoint(first.coordinate), size: MKMapSize())) { $0.union(MKMapRect(origin: $1, size: MKMapSize())) }
+        // Points of the map per point of the screen. A short walk still shows the streets around it.
+        let unit = points.count > 1 ? max(route.width / (width * 0.52), route.height / (height * 0.5), meter * 0.9) : meter * 1.2
+        // The finish has its label outside, so the route leaves room on that side.
+        let x = points.count > 1 ? (first.longitude <= points[points.count - 1].longitude ? 0.375 : 0.625) : 0.5
+        return .rect(MKMapRect(x: route.midX - unit * width * x, y: route.midY - unit * height * (points.count > 1 ? 0.35 : 0.33),
+                               width: unit * width, height: unit * height))
     }
 
-    @ViewBuilder private var map: some View {
-        Map(initialPosition: region) {
+    private func map(_ stage: Stage) -> some View {
+        Map(initialPosition: region(stage)) {
             if case .journey(let journey) = item.kind {
                 ForEach(Array(journey.lines.enumerated()), id: \.offset) { _, line in
                     MapPolyline(coordinates: line.map(\.coordinate)).stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
@@ -95,7 +100,7 @@ struct ItemScreen: View {
                 .annotationTitles(.hidden)
             }
         }
-        .mapStyle(.standard(elevation: .flat))
+        .mapStyle(.quiet)
         .mapControlVisibility(.hidden)
     }
 
@@ -139,11 +144,11 @@ struct ItemScreen: View {
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button { showsMap.toggle() } label: {
-                Capsule().fill(Color(hex: 0xB6C0C2)).frame(width: 40, height: 4).frame(maxWidth: .infinity).frame(height: 36)
+                Capsule().fill(Color(hex: 0xB6C0C2)).frame(width: 40, height: 4).frame(maxWidth: .infinity).frame(height: 36).offset(y: -3)
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(showsMap ? "Show details" : "Show the map")
-            Text(title).inter(25, 720, Color(hex: 0x19242D), line: 32, tracking: -0.65).minimumScaleFactor(0.75).accessibilityAddTraits(.isHeader)
+            Text(title).inter(25, 720, Color(hex: 0x19242D), line: 32, tracking: -0.65).minimumScaleFactor(0.75).offset(y: -0.5).accessibilityAddTraits(.isHeader)
             Text(subtitle).inter(14, 450, Color(hex: 0x526162), line: 18, tracking: -0.11).padding(.top, 6)
             if case .journey(let journey) = item.kind { journeyBody(journey) } else { visitBody }
             Spacer(minLength: 0)
@@ -178,11 +183,11 @@ struct ItemScreen: View {
     private func journeyBody(_ journey: DayJournal.Journey) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                fact("clock", Words.duration(item.duration))
+                fact("row.clock", Words.duration(item.duration))
                 rule
-                fact(journey.movement.icon, journey.movement.journeyTitle)
+                fact(item.rowIcon, journey.movement.journeyTitle)
                 rule
-                fact("pin", roads.road(journey) ?? Words.distance(journey.meters))
+                fact("row.place", roads.road(journey) ?? Words.distance(journey.meters))
             }
             .padding(.horizontal, 7)
             .frame(height: 94)
@@ -193,7 +198,7 @@ struct ItemScreen: View {
                 endpoint(item.end, journey.movement.finished, points.last, isStart: false)
             }
             .overlay(alignment: .top) { Color(hex: 0xDDE4E2).frame(height: 1) }
-            .padding(.top, 15)
+            .padding(.top, 16.5)
         }
     }
 
@@ -227,19 +232,19 @@ struct ItemScreen: View {
         HStack(spacing: 0) {
             switch item.kind {
             case .left:
-                fact("clock", Words.time(item.start, zone), "Departure")
+                fact("row.clock", Words.time(item.start, zone), "Departure")
             case .gap:
-                fact("clock", Words.duration(item.duration), "Missing")
+                fact("row.clock", Words.duration(item.duration), "Missing")
                 rule
-                fact("pin", Words.time(item.start, zone), "From")
+                fact("row.place", Words.time(item.start, zone), "From")
                 rule
-                fact("pin", Words.time(item.end, zone), "Until")
+                fact("row.place", Words.time(item.end, zone), "Until")
             default:
-                fact("clock", Words.duration(item.duration), "Duration")
+                fact("row.clock", Words.duration(item.duration), "Duration")
                 rule
-                fact("pin", Words.time(item.start, zone), "Arrival")
+                fact("row.place", Words.time(item.start, zone), "Arrival")
                 rule
-                fact("pin", item.isOngoing ? "Still here" : Words.time(item.end, zone), "Departure")
+                fact("row.place", item.isOngoing ? "Still here" : Words.time(item.end, zone), "Departure")
             }
         }
         .padding(.horizontal, 7)

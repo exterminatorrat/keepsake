@@ -58,13 +58,20 @@ struct RouteMap: View {
         options.mapRect = area
         options.size = size
         options.traitCollection = UITraitCollection { $0.userInterfaceStyle = .light; $0.displayScale = scale }
-        options.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .default)
+        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        style.pointOfInterestFilter = .excludingAll
+        options.preferredConfiguration = style
         // Offline there is no map to draw. The words in the card still stand.
         guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return }
         let ready = Picture(image: snapshot.image, lines: lines.map { $0.map { snapshot.point(for: $0.coordinate) } })
         Self.pictures.setObject(ready, forKey: key)
         picture = ready
     }
+}
+
+extension MapStyle {
+    /// Streets only, so people and routes stand out like they do in the design.
+    static var quiet: MapStyle { MapStyle.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll) }
 }
 
 extension MKMapRect {
