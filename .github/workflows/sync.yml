@@ -1,0 +1,26 @@
+name: Sync
+
+on:
+  pull_request:
+    paths: ["Sync/**", ".github/workflows/sync.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Sync
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the queue
+        run: swift test
+      - name: Build it for iPhone
+        run: xcodebuild build -scheme KeepsakeSync -destination "generic/platform=iOS Simulator" -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO

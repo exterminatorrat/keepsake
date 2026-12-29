@@ -14,12 +14,12 @@ teardown
 }
 
 session "winner"
-step "w_begin" { BEGIN ISOLATION LEVEL READ COMMITTED; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}',true); }
+step "w_begin" { BEGIN ISOLATION LEVEL READ COMMITTED; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims',json_build_object('sub','44444444-4444-4444-4444-444444444444','role','authenticated')::text,true); }
 step "w_create" { SELECT public.create_solo_group('dddddddd-dddd-dddd-dddd-dddddddddddd','Concurrent')->>'outcome'; }
 step "w_commit" { COMMIT; }
 
 session "loser"
-step "l_begin" { BEGIN ISOLATION LEVEL READ COMMITTED; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}',true); }
+step "l_begin" { BEGIN ISOLATION LEVEL READ COMMITTED; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims',json_build_object('sub','44444444-4444-4444-4444-444444444444','role','authenticated')::text,true); }
 step "l_same" { SELECT public.create_solo_group('dddddddd-dddd-dddd-dddd-dddddddddddd','Concurrent')->>'outcome'; }
 step "l_different" { SELECT public.create_solo_group('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','Not saved')->>'outcome'; }
 step "l_commit" { COMMIT; }
