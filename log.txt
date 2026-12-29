@@ -1,0 +1,46 @@
+### Two people on two phones
+total 0
+drwxr-xr-x   2 runner  staff   64 Dec 29 17:53 .
+drwxr-xr-x  20 runner  staff  640 Dec 29 17:53 ..
+17:56  up 42 mins, 1 user, load averages: 545.40 457.26 432.84
+vm.swapusage: total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+328320   2.5 SpringBoard
+302040   1.5 SpringBoard
+183408   8.7 NewsToday2
+180956   0.0 MobileCal
+180192   0.2 Unity2025Poster
+167308   0.0 PassbookWidgetsExtension-iPhone
+167044   0.0 BackgroundShortcutRunner
+166420   0.0 MercuryPosterExtension
+157808   0.0 Spotlight
+156492   0.0 Spotlight
+152576   0.1 PridePosterExtension
+151520   0.0 PassbookWidgetsExtension-iPad
+149452   0.0 PhotosReliveWidget
+146780   0.0 PridePosterExtension
+145664   0.0 UnityPoster
+145660   0.0 Unity2025Poster
+143860   0.0 RhizomePoster
+143160   0.0 RhizomePoster
+141700   0.0 UnityPoster
+141348   0.0 NewsScoringService
+141292   0.0 ScreenTimeAgent
+140204   0.0 PosterBoard
+139376   0.0 MercuryPosterExtension
+138880   0.0 ScreenTimeAgent
+138700   0.0 PosterBoard
+138312   0.0 SafariWidgetExtension
+138184   0.0 icloudmailagent
+138152   0.0 icloudmailagent
+133152   0.0 PhotosPosterProvider
+129464   0.0 WeatherPoster
+127052   0.0 WidgetRenderer_Default
+126828   0.0 AegirPoster
+126468   0.1 sharingd
+125636   0.0 MercuryPosterExtension
+124840   0.0 WeatherPoster
+124604   0.0 AmbientPhotoFramePosterProvider
+124400   0.0 WidgetRenderer_Default
+122048   0.0 AmbientPhotoFramePosterProvider
+121508   0.1 sharingd
+121204   0.0 KaleidoscopePoster
