@@ -11,10 +11,10 @@ enum SimulatorFamilyTest {
     private static var isRunning = false
     /// The group the commands are about, which is also the one on the map. The first one unless told otherwise.
     private static var name: String?
-    static let shown = Shown()
+    static let map = Chosen()
 
     @Observable @MainActor
-    final class Shown { var group: SharingGroup.ID? }
+    final class Chosen { var group: SharingGroup.ID? }
 
     private static func group(_ sharing: Sharing) -> SharingGroup? { sharing.groups.first { $0.name == name } ?? sharing.groups.first }
 
@@ -59,7 +59,7 @@ enum SimulatorFamilyTest {
             return sharing.you.form.errorMessage ?? "ok"
         case "use":
             name = value
-            shown.group = sharing.groups.first { $0.name == value }?.id
+            map.group = sharing.groups.first { $0.name == value }?.id
         case "name": try await sharing.rename(value)
         case "family": return try await sharing.create(value, isTrip: false).uuidString
         case "trip": return try await sharing.create(value, isTrip: true).uuidString
