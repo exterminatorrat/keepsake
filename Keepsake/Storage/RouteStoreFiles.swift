@@ -665,6 +665,7 @@ enum RouteStoreFiles {
             && optionalBitsEqual(lhs.course, rhs.course)
             && optionalBitsEqual(lhs.courseAccuracy, rhs.courseAccuracy)
             && lhs.isStationary == rhs.isStationary
+            && lhs.tracking == rhs.tracking
     }
 
     static func exactSamplesEquality(_ lhs: [RouteSample], _ rhs: [RouteSample]) -> Bool {

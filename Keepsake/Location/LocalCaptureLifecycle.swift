@@ -36,6 +36,7 @@ final class LocalCaptureLifecycle {
         }
     }
     var onChange: (@MainActor () -> Void)?
+    var onInterruption: (@MainActor (LocalCaptureLifecycleInterruption) -> Void)?
 
     var state: LocalCaptureCoordinatorState {
         coordinator.state
@@ -216,6 +217,7 @@ final class LocalCaptureLifecycle {
             return
         }
         lastInterruption = interruption
+        onInterruption?(interruption)
     }
 
     private func authorizationChanged() {
@@ -406,16 +408,12 @@ private final class LocalCaptureRuntimeSession: LocalCaptureRuntimeHandle {
                         return false
                     }
 
-                    guard let location = update.location else {
+                    let receivedAt = self.now()
+                    guard let sample = source.prepare(update, epoch: self.epoch, now: receivedAt) else {
                         return true
                     }
 
                     do {
-                        let sample = RouteSample(
-                            location: location,
-                            recordingID: self.epoch.recordingID,
-                            isStationary: update.stationary
-                        )
                         guard self.writeAdmission.shouldAdmit(sample) else {
                             return true
                         }
@@ -423,7 +421,10 @@ private final class LocalCaptureRuntimeSession: LocalCaptureRuntimeHandle {
                         guard let coordinator = self.coordinator else {
                             return false
                         }
-                        _ = try await coordinator.append(input, now: self.now())
+                        let receipt = try await coordinator.append(input, now: receivedAt)
+                        if self.isAcceptingUpdates, let item = receipt.items.first, item.sampleID == sample.id {
+                            source.completed(sample, disposition: item.disposition, at: self.now())
+                        }
                     } catch {
                         guard self.isAcceptingUpdates else {
                             return false

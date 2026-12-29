@@ -1,0 +1,217 @@
+import SwiftUI
+import UIKit
+
+@MainActor
+final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
+    let tracker = TrackingService()
+    private var launchTask = UIBackgroundTaskIdentifier.invalid
+
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        launchTask = application.beginBackgroundTask(withName: "Verify local recording") { [weak self] in
+            self?.endLaunchTask()
+        }
+        Task {
+            await tracker.restore()
+            endLaunchTask()
+        }
+        return true
+    }
+
+    private func endLaunchTask() {
+        guard launchTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(launchTask)
+        launchTask = .invalid
+    }
+
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        Task { await tracker.restore() }
+    }
+}
+
+@main
+struct TrackingApp: App {
+    @UIApplicationDelegateAdaptor(TrackingAppDelegate.self) private var delegate
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            RecordingControls(tracker: delegate.tracker)
+                .onChange(of: phase) { _, phase in
+                    if phase == .active { Task { await delegate.tracker.restore() } }
+                }
+        }
+    }
+}
+
+private struct HistoryReport: View {
+    let tracker: TrackingService
+    @Environment(\.dismiss) private var dismiss
+    @State private var days = 7
+    @State private var report: TrackingReport?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Picker("History", selection: $days) {
+                    ForEach([7, 30, 90], id: \.self) { Text("\($0) days").tag($0) }
+                }
+                .pickerStyle(.segmented)
+                if let report, report.days == days {
+                    if report.saved == 0 {
+                        Text("No saved observations in this period. Try a longer range.")
+                    } else {
+                        let text = report.text(build: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–")
+                        Section {
+                            LabeledContent("Estimated trip segments", value: report.trips.formatted())
+                            LabeledContent("Gaps near movement", value: report.gaps.formatted())
+                            if report.gaps > 0 {
+                                LabeledContent("Longest gap", value: "\(report.longestGap) s")
+                            }
+                            ShareLink(item: text) { Label("Share report", systemImage: "square.and.arrow.up") }
+                        } footer: {
+                            Text("Only the text below is shared. No coordinates, dates or device IDs.")
+                        }
+                        Section("Report preview") {
+                            Text(text).font(.subheadline).textSelection(.enabled)
+                        }
+                        Section {
+                            Text("A segment needs two precise moving observations no more than a minute apart. Stops and interruptions can split a trip. Gaps count only within a recording, not between sessions. Background delivery doesn’t prove the screen was locked.")
+                        }
+                    }
+                } else if failed {
+                    Text("Couldn’t read a consistent snapshot. No partial report was created.")
+                    Button("Try again") { attempt += 1 }
+                } else {
+                    ProgressView("Reading saved history…")
+                }
+            }
+            .navigationTitle("Tracking summary")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+            .task(id: [days, attempt]) {
+                report = nil
+                failed = false
+                do {
+                    let result = try await tracker.report(days: days)
+                    try Task.checkCancellation()
+                    report = result
+                } catch {
+                    if !Task.isCancelled { failed = true }
+                }
+            }
+        }
+    }
+}
+
+private struct RecordingControls: View {
+    let tracker: TrackingService
+    @State private var showReport = false
+    @State private var confirmClear = false
+    @State private var clearError = false
+    @Environment(\.openURL) private var openURL
+
+    private var status: String {
+        switch tracker.state {
+        case .checking: "Checking previous recording"
+        case .off: "Not recording"
+        case .permissionRequired: "Allow Always access, then tap Start"
+        case .starting: "Starting"
+        case .recording: tracker.source.metrics.lastSave == nil ? "Waiting for first save" : "Recording on this iPhone"
+        case .stopping: "Verifying Stop"
+        case .interrupted: "Recording interrupted"
+        case .unconfirmed: "Verification required"
+        case .storageUnavailable: "Protected storage unavailable"
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(status).font(.headline)
+                    if let problem = tracker.problem { Text(problem) }
+                    if tracker.canStop {
+                        Button(tracker.state == .unconfirmed ? "Verify Stop" : "Stop recording", role: .destructive) {
+                            Task { await tracker.stop() }
+                        }
+                    } else if tracker.state == .storageUnavailable {
+                        Button("Check storage") { Task { await tracker.restore() } }
+                    } else if tracker.state == .off || tracker.state == .permissionRequired {
+                        Button("Start persistent recording") { Task { await tracker.start() } }
+                    }
+                } footer: {
+                    Text("Recording continues while locked and can resume after iOS interruptions. Nothing uploads. iOS may pause updates, and force-quitting can leave a gap.")
+                }
+                Section {
+                    Button { showReport = true } label: {
+                        Label("View tracking summary", systemImage: "chart.bar")
+                    }
+                } footer: {
+                    Text("Review saved trips and gaps on this iPhone, including earlier recordings.")
+                }
+                Section("Access") {
+                    LabeledContent("Location", value: tracker.permission.title)
+                    LabeledContent("Accuracy", value: tracker.precise ? "Precise" : "Reduced")
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    if tracker.state == .recording {
+                        Button("Enable motion recognition") { tracker.source.environment.enableMotion() }
+                    }
+                }
+                Section("Since this recorder opened") {
+                    let metrics = tracker.source.metrics
+                    LabeledContent("Saved", value: metrics.stored.formatted())
+                    LabeledContent("Confirmed in background", value: metrics.backgroundConfirmed.formatted())
+                    LabeledContent("Redundant fixes skipped", value: metrics.redundant.formatted())
+                    LabeledContent("Rejected fixes", value: metrics.rejected.formatted())
+                    if let delay = metrics.firstUsableDelay {
+                        LabeledContent("First usable save", value: "\(delay.formatted(.number.precision(.fractionLength(1)))) s")
+                    }
+                    if let p95 = metrics.p95MovingGap {
+                        LabeledContent("Moving gap · p95", value: p95 > 600 ? ">600 s" : "\(p95) s")
+                        LabeledContent("Longest moving gap", value: "\(metrics.worstMovingGap.formatted(.number.precision(.fractionLength(1)))) s")
+                    }
+                    LabeledContent("Resumptions", value: metrics.recoveries.formatted())
+                    if let time = metrics.lastBackgroundConfirmation {
+                        LabeledContent("Last background save", value: time.formatted(date: .abbreviated, time: .standard))
+                    }
+                    if tracker.source.unavailable { Text("Location unavailable") }
+                    if let fix = tracker.source.latest, let info = fix.tracking {
+                        LabeledContent("Observed", value: fix.observedAt.formatted(date: .abbreviated, time: .standard))
+                        TimelineView(.periodic(from: .now, by: 10)) { context in
+                            let stale = context.date.timeIntervalSince(fix.observedAt) > 60
+                            LabeledContent("Last fix", value: stale ? "Stale" : info.quality.rawValue.capitalized)
+                        }
+                        LabeledContent("Movement at fix", value: "\(info.movement.rawValue.capitalized) · \(info.confidence.rawValue)")
+                        LabeledContent("Accuracy", value: "±\(fix.horizontalAccuracy.formatted(.number.precision(.fractionLength(0)))) m")
+                    }
+                }
+                if tracker.canClear {
+                    Section {
+                        Button("Clear recording history", role: .destructive) { confirmClear = true }
+                    } footer: {
+                        Text("History is kept locally for 90 days. Expired records are removed in batches.")
+                    }
+                }
+                if tracker.maintenanceFailed { Text("Storage cleanup is pending.") }
+            }
+            .navigationTitle("Keepsake Tracking")
+            .sheet(isPresented: $showReport) { HistoryReport(tracker: tracker) }
+            .confirmationDialog("Clear all local recordings?", isPresented: $confirmClear) {
+                Button("Clear history", role: .destructive) {
+                    Task {
+                        do { try await tracker.clearHistory() }
+                        catch { clearError = true }
+                    }
+                }
+            }
+            .alert("Could not verify deletion", isPresented: $clearError) {}
+        }
+    }
+}
