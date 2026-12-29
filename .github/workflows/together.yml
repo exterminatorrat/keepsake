@@ -14,7 +14,8 @@ concurrency:
 jobs:
   phones:
     name: Two people on two phones
-    runs-on: macos-26
+    # Two iPhones at once need more memory than the Apple silicon machines have.
+    runs-on: macos-26-intel
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -25,10 +26,11 @@ jobs:
       - name: Make two simulators
         run: |
           kind=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name == "iPhone 17 Pro" or .name == "iPhone 16 Pro")] | last.identifier')
-          for person in ana ben; do
-            device=$(xcrun simctl create "$person" "$kind")
-            echo "$person=$device" >> "$GITHUB_ENV"
-          done
+          # The first start of a new one takes minutes, so the second is a copy of the first.
+          ana=$(xcrun simctl create ana "$kind")
+          xcrun simctl boot "$ana" && xcrun simctl bootstatus "$ana" > /dev/null && xcrun simctl shutdown "$ana"
+          echo "ana=$ana" >> "$GITHUB_ENV"
+          echo "ben=$(xcrun simctl clone "$ana" ben)" >> "$GITHUB_ENV"
       - name: Build
         # Signed for this Mac only, because the keychain that holds a sign-in works for signed apps alone.
         run: |
@@ -39,9 +41,8 @@ jobs:
         env:
           PICTURES: pictures
         run: |
-          # Not earlier, because two of them starting up slow the build down.
-          xcrun simctl boot "$ana"; xcrun simctl boot "$ben"
-          xcrun simctl bootstatus "$ana" -b; xcrun simctl bootstatus "$ben" -b
+          # Not earlier, because two of them running slow the build down.
+          for device in "$ana" "$ben"; do xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" > /dev/null; done
           Tracking/Simulation/two-phones.sh "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app "$ana" "$ben"
       - uses: actions/upload-artifact@v4
         if: always()
