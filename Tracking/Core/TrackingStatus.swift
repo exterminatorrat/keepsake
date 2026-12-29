@@ -50,4 +50,6 @@ enum SavedEvent: Equatable, Sendable {
     /// Only a nudge. Read from your bookmark.
     case saved
     case cleared(at: Date)
+    /// iOS woke the app because the phone moved. There may be nothing new, but it is a chance to send what waits.
+    case woke
 }

@@ -170,6 +170,7 @@ final class TrackingService {
             watch(TrackCoordinate(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude))
         }
         let time = BackgroundTime("Continue recording")
+        tell(.woke)
         Task {
             retryCount = 0
             await source.wake(with: event.location)

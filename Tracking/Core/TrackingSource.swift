@@ -201,7 +201,7 @@ final class TrackingSource: RecorderLocationUpdateSource {
             let began = ContinuousClock.now
             watch.started(at: began)
             let run = Task { [upstream] in
-                try? await upstream.collect { [weak self] update in
+                _ = try? await upstream.collect { [weak self] update in
                     self?.watch.heard(at: .now, resting: update.stationary)
                     return await inbound(update)
                 }

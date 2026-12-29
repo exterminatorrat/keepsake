@@ -21,7 +21,7 @@ protocol WakeAnchoring: AnyObject {
 /// They only bring the app back so that the real stream can continue.
 @MainActor
 final class CoreLocationWakeAnchors: NSObject, WakeAnchoring, CLLocationManagerDelegate {
-    private static let area = "keepsake.last-place"
+    private nonisolated static let area = "keepsake.last-place"
     private static let radius: CLLocationDistance = 200
 
     private let manager = CLLocationManager()
