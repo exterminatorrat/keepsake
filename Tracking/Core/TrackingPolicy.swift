@@ -155,6 +155,8 @@ struct TrackingPolicy {
     private var committed: RouteSample?
     private var previous: RouteSample?
     private var suspect: RouteSample?
+    private var suspectSince: Date?
+    private var saveNextFix = false
     private var speedAnchor: RouteSample?
     private var candidate = Movement.unknown
     private var candidateSince = Date.distantPast
@@ -173,12 +175,22 @@ struct TrackingPolicy {
         resetMotion()
     }
 
+    /// The stream was restarted inside the same recording.
+    mutating func resumed() {
+        pendingBreak = .resumed
+        resetMotion()
+    }
+
+    /// Someone asked where the phone is now, so the next good fix counts even if nothing moved.
+    mutating func saveNext() { saveNextFix = true }
+
     mutating func confirm(_ sample: RouteSample) {
         if sample.tracking?.quality == .delayed {
             lastDelayed = sample.observedAt
         }
         committed = sample
         pendingBreak = nil
+        if sample.tracking?.quality != .delayed { saveNextFix = false }
     }
 
     mutating func evaluate(_ input: RouteSample, receivedAt now: Date, conditions: TrackingConditions) -> Decision {
@@ -191,7 +203,7 @@ struct TrackingPolicy {
             quality = .delayed
         } else if !conditions.precise {
             quality = .approximate
-        } else if sample.horizontalAccuracy > 50 {
+        } else if sample.horizontalAccuracy > (previous?.tracking?.quality == .precise ? 65 : 50) {
             quality = .weak
         } else {
             quality = .precise
@@ -204,12 +216,20 @@ struct TrackingPolicy {
             pendingBreak = pendingBreak ?? .signalLoss
         }
         if let previous, sample.observedAt.timeIntervalSince(previous.observedAt) > 60 {
-            pendingBreak = pendingBreak ?? .timeGap
-            resetMotion()
+            if Self.restedInPlace(from: previous, to: sample) {
+                // Core Location goes quiet while the phone lies still. That is a stop, not lost time.
+                speedAnchor = nil
+            } else {
+                pendingBreak = pendingBreak ?? .timeGap
+                resetMotion()
+            }
         }
         if quality == .precise, let previous, previous.tracking?.quality == .precise,
            !Self.plausible(from: previous, to: sample) {
-            guard let suspect, Self.plausible(from: suspect, to: sample) else {
+            let since = suspectSince ?? sample.observedAt
+            suspectSince = since
+            let corroborated = suspect.map { Self.plausible(from: $0, to: sample) } ?? false
+            guard corroborated || sample.observedAt.timeIntervalSince(since) >= 30 else {
                 suspect = sample
                 return .rejected
             }
@@ -217,6 +237,7 @@ struct TrackingPolicy {
             resetMotion()
         }
         suspect = nil
+        suspectSince = nil
         var confidence = TrackingEvidence.Confidence.low
         var assisted = false
         if quality == .precise {
@@ -230,10 +251,9 @@ struct TrackingPolicy {
             conservingPower: conditions.conserve
         )
         previous = sample
-        guard let committed, let last = committed.tracking,
+        guard !saveNextFix, let committed, let last = committed.tracking,
               last.quality == quality, last.movement == movement,
-              last.background == conditions.background, last.conservingPower == conditions.conserve,
-              last.confidence == confidence, last.motionAssisted == assisted,
+              last.conservingPower == conditions.conserve,
               sample.isStationary == committed.isStationary else { return .save(sample) }
         let elapsed = sample.observedAt.timeIntervalSince(committed.observedAt)
         if quality != .precise {
@@ -321,7 +341,9 @@ struct TrackingPolicy {
         if movement == .stationary && !stopped {
             movement = .unknown
         }
-        if movement == .automotive, !assisted, inferred != .automotive, duration < 25 {
+        // A car creeping through a jam moves at walking pace, so leaving the vehicle label takes longer than entering it.
+        let leavingVehicle: TimeInterval = stopped ? 25 : 90
+        if movement == .automotive, !assisted, inferred != .automotive, duration < leavingVehicle {
             return (.low, false)
         }
         if (assisted && certainty == .high && !stopped) || (stopped && sample.isStationary)
@@ -350,8 +372,19 @@ struct TrackingPolicy {
             .distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
     }
 
+    private static func restedInPlace(from a: RouteSample, to b: RouteSample) -> Bool {
+        (a.isStationary || a.tracking?.movement == .stationary)
+            && distance(a, b) <= max(100, a.horizontalAccuracy + b.horizontalAccuracy)
+    }
+
     private static func plausible(from a: RouteSample, to b: RouteSample) -> Bool {
         let dt = b.observedAt.timeIntervalSince(a.observedAt)
-        return dt > 0 && distance(a, b) <= 100 * dt + a.horizontalAccuracy + b.horizontalAccuracy
+        guard dt > 0 else { return false }
+        let slack = a.horizontalAccuracy + b.horizontalAccuracy
+        let moved = distance(a, b)
+        if moved <= 100 * dt + slack { return true }
+        // Fast trains and flights: believe the jump only when the measured speed explains it.
+        guard let speed = b.speed, (b.speedAccuracy ?? .infinity) <= 10, speed <= 350 else { return false }
+        return moved <= 1.3 * speed * dt + slack
     }
 }

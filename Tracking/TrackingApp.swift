@@ -4,26 +4,18 @@ import UIKit
 @MainActor
 final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
     let tracker = TrackingService()
-    private var launchTask = UIBackgroundTaskIdentifier.invalid
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        launchTask = application.beginBackgroundTask(withName: "Verify local recording") { [weak self] in
-            self?.endLaunchTask()
-        }
+        let time = BackgroundTime("Verify local recording")
         Task {
             await tracker.restore()
-            endLaunchTask()
+            await tracker.settle(within: 25)
+            time.end()
         }
         return true
-    }
-
-    private func endLaunchTask() {
-        guard launchTask != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(launchTask)
-        launchTask = .invalid
     }
 
     func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
@@ -145,7 +137,7 @@ private struct RecordingControls: View {
                         Button("Start persistent recording") { Task { await tracker.start() } }
                     }
                 } footer: {
-                    Text("Recording continues while locked and can resume after iOS interruptions. Nothing uploads. iOS may pause updates, and force-quitting can leave a gap.")
+                    Text("Recording continues while locked and can resume after iOS interruptions. Nothing uploads. If iOS closes the app, it can start again once you move about 500 metres. Swiping the app away can leave a gap until you open it.")
                 }
                 Section {
                     Button { showReport = true } label: {

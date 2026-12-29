@@ -134,6 +134,14 @@ actor TrackingArchive: LocalCapturePersistence, LocalCaptureHistoryReading {
         try await checked { try await $0.readPage(interval: interval, now: now, limit: limit, cursor: cursor) }
     }
 
+    func readSaved(after sequence: Int64, limit: Int, now: Date) async throws -> CaptureSavedPage {
+        try await checked { try await $0.readSaved(after: sequence, limit: limit, now: now) }
+    }
+
+    func readLastSaved(before date: Date, now: Date) async throws -> CaptureSampleEnvelope? {
+        try await checked { try await $0.readLastSaved(before: date, now: now) }
+    }
+
     func clearHistory(expectedControlRevision: Int64, operationID: UUID) async throws -> CaptureClearReceipt {
         try await checked {
             try await $0.clearHistory(expectedControlRevision: expectedControlRevision, operationID: operationID)

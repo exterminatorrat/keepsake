@@ -1,0 +1,54 @@
+name: Tracking
+
+on:
+  pull_request:
+    paths: ["Tracking/**", "Keepsake/**", "RecorderPilot/**", ".github/workflows/tracking.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tracking-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a simulator
+        run: |
+          xcodebuild -version
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*Screens|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+      - name: Take pictures of the made-up day
+        run: |
+          mkdir -p pictures
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
+          shoot() {
+            xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking || true
+            xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -sampleDay "$1"
+            sleep 20
+            xcrun simctl io "$DEVICE" screenshot "pictures/$2.png"
+          }
+          shoot map warm-up && rm pictures/warm-up.png
+          for screen in map day person; do shoot $screen $screen; done
+          xcrun simctl ui "$DEVICE" appearance dark
+          for screen in map day; do shoot $screen $screen-dark; done
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl ui "$DEVICE" content_size accessibility-large
+          for screen in map day; do shoot $screen $screen-large-text; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+          if-no-files-found: ignore
