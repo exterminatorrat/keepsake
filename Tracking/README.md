@@ -1,6 +1,6 @@
 # Keepsake · persistent local tracking
 
-This target owns acquisition and local history for one iPhone. It runs the recorder, not the single-walk diagnostic or the JSONL app. It has no account login, uploader, outbox, analytics, map, replay, family or memories dependency. No pre-existing archive is imported. The application container and a protected local profile separate this installation from other targets. The profile UUID identifies the local namespace; it is not authentication.
+This target owns acquisition and local history for one iPhone. It runs the recorder, not the single-walk diagnostic or the JSONL app. It has no account login, uploader, outbox, analytics or memories dependency. The map and activity screens in `Screens/` only read what it saved. No pre-existing archive is imported. The application container and a protected local profile separate this installation from other targets. The profile UUID identifies the local namespace; it is not authentication.
 
 ## Run and integrate
 
@@ -55,6 +55,17 @@ A bus or train cannot be told from a car, and nothing here knows who was driving
 ## Tested without a phone
 
 [Simulated days](Simulation/README.md) play the real tracker through Low Power Mode, a swiped-away app, restarts, lost signal and a full phone, with marks set beforehand. The page lists the results, the misses, the assumptions and what Life360 says about the same cases. [One day with one iPhone](PHONE-TEST.md) answers what no simulation can.
+
+## Screens
+
+`MapHome` is the root: the map with everyone on it, the group's sheet, and one person's card that opens into their day. `GroupActivity`, `DayHistoryScreen` and `GroupDayScreen` are the feeds, `ItemScreen` is one journey or stop, and `Settings.swift` holds settings, location sharing, location access and the recorder's own controls. Sizes, colors and type come from the Keepsake UI design file, pages 02, 05, 07 and 08, and `Stage` keeps its positions on other phone sizes. Inter is bundled under the SIL Open Font License (`Resources/`).
+
+- `DayJournal` turns one day of saved observations into stops, journeys and missing time. A silence over five minutes becomes a row. A route line never crosses a break marker, an epoch or an interval over 60 seconds, so distances exclude what was not observed. Waking near a resting point counts as a stay. Pauses under five minutes stay inside a journey, and a walking label under three minutes between two halves of a drive counts as traffic. `DaySummary` adds up distance and time by movement.
+- `SavedHistory` is all the screens need from the store. `PeopleSource` is all they need from a backend: groups, people, sharing, sync state and, if available, someone's day. `SampleFamily` fills it with made-up people. Its sharing switch changes nothing outside the app until a real source replaces it.
+- Streets without a saved name are looked up with Apple's geocoder, so those coordinates go to Apple. Names stay in memory only.
+- Parts of the design that aren't built yet are drawn and say so when tapped (`comesLater`).
+- Debug builds accept `-demo <screen>` to show a designed state with made-up people without touching the store, for example `-demo member-card`. The names are in `Demo.swift`. `-boards YES` leaves out the status bar for a comparison with the design.
+- Not yet checked: any of this on a phone, and whether raw coordinates line up with Apple's map in mainland China, where map data uses a shifted coordinate system.
 
 ## Decisions and limits
 
