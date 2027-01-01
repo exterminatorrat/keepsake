@@ -55,8 +55,14 @@ enum Inter {
     }
 }
 
+extension EnvironmentValues {
+    /// How far text grows with the reader's setting. Most sheets have fixed stops, and this is as far as they can hold it.
+    @Entry var largestText: CGFloat = 1.3
+}
+
 private struct InterText: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var scale = 1.0
+    @Environment(\.largestText) private var largest
     let size: CGFloat
     let weight: CGFloat
     let color: Color
@@ -65,8 +71,7 @@ private struct InterText: ViewModifier {
     let wraps: Bool
 
     func body(content: Content) -> some View {
-        // The sheets have fixed stops, so text grows with the reader's setting only as far as they can hold it.
-        let scale = min(1.3, max(0.9, scale))
+        let scale = min(largest, max(0.9, scale))
         let font = Inter.font(size * scale, weight)
         let styled = content.font(Font(font)).tracking(tracking * scale).foregroundStyle(color)
         if wraps {
@@ -130,28 +135,6 @@ struct PressStyle: ButtonStyle {
                 .scaleEffect(isPressed && !reduceMotion ? 0.97 : 1)
                 .opacity(isPressed ? 0.82 : 1)
                 .animation(.easeOut(duration: 0.12), value: isPressed)
-        }
-    }
-}
-
-/// A dialog's card grows the last bit into place while the whole dialog fades in.
-private struct DialogCard: ViewModifier {
-    @State private var isThere = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content.scaleEffect(isThere || reduceMotion ? 1 : 0.95)
-            .onAppear { withAnimation(.spring(duration: 0.28, bounce: 0.1)) { isThere = true } }
-    }
-}
-
-extension View {
-    func dialogCard() -> some View { modifier(DialogCard()) }
-
-    /// A dialog over everything, for as long as there is something to ask or say.
-    func dialog<Item, Dialog: View>(_ item: Item?, @ViewBuilder dialog: @escaping (Item) -> Dialog) -> some View {
-        overlay {
-            ZStack { if let item { dialog(item).transition(.opacity) } }.animation(.easeOut(duration: 0.18), value: item != nil)
         }
     }
 }

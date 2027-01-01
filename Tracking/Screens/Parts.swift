@@ -27,44 +27,8 @@ struct RoundButton: View {
 }
 
 extension EnvironmentValues {
-    /// Tells someone who tapped it that a designed part isn't built yet.
-    @Entry var comesLater: @MainActor (String) -> Void = { _ in }
     /// How far the top row sits below its place in the design, to clear the status bar.
     @Entry var topShift: CGFloat = 0
-}
-
-struct LaterDialog: View {
-    let name: String
-    let close: () -> Void
-
-    var body: some View {
-        ZStack {
-            Color(hex: 0x17172F, 0.38).ignoresSafeArea().onTapGesture(perform: close)
-            VStack(spacing: 12) {
-                Icon("clock", 23).frame(width: 47, height: 47).background(Color.mint, in: .circle)
-                Text("\(name) comes later").inter(20, 720, line: 26, tracking: -0.36, wraps: true).multilineTextAlignment(.center)
-                Text("This version is about seeing each other and each day’s activity.")
-                    .inter(14, 460, Color(hex: 0x656C80), line: 18, wraps: true).multilineTextAlignment(.center)
-                Button(action: close) {
-                    Text("OK").inter(15, 650, .white, line: 20).frame(maxWidth: .infinity).frame(height: 48)
-                        .background(Color(hex: 0x172132), in: .rect(cornerRadius: 14, style: .circular))
-                }
-                .buttonStyle(PressStyle())
-                .padding(.top, 5)
-            }
-            .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
-            .frame(width: 330)
-            .background(.white, in: .rect(cornerRadius: 23, style: .circular))
-            .dialogCard()
-            .accessibilityAddTraits(.isModal)
-        }
-    }
-}
-
-extension View {
-    func saysLater(_ name: Binding<String?>) -> some View {
-        dialog(name.wrappedValue) { LaterDialog(name: $0) { name.wrappedValue = nil } }
-    }
 }
 
 // MARK: Activity

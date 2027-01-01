@@ -54,7 +54,7 @@ struct GroupPanel: View {
                    headlines: offline.map { $0.headlines(now: now, calendar.timeZone) } ?? (isAlone ? ["See your people here"] : members.count > 1 ? members.headlines(now: now)
                        : missing > 0 ? [group.name] : ["Nobody else is here yet"]),
                    isOffline: offline != nil, now: now, calendar: calendar, notice: isAlone ? nil : notice,
-                   add: isAlone ? { open(.page(.start)) } : group.isOwner ? { open(.page(.invite)) } : nil,
+                   add: isAlone ? { open(.entry(.alone)) } : group.isOwner ? { open(.entry(.invite(group.id, isNew: false))) } : nil,
                    addTitle: isAlone ? "Add a group" : "Invite someone", select: select)
     }
 

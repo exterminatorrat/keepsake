@@ -27,6 +27,8 @@ enum Demo {
         default: .always
         }
     }
+    /// Whether iPhone never asked about location in this picture.
+    static var canStillAsk: Bool { ["create", "ready", "before-asks"].contains(screen) }
     static var isPrecise: Bool { screen != "access" && screen != "access-rough" }
 
     /// A picture never takes over how you like your own map.
@@ -49,6 +51,9 @@ enum Demo {
     /// Settings were drawn for Thursday, December 31.
     private static let lastDay = Date(timeIntervalSince1970: 1_798_710_060)
 
+    /// Getting in was drawn for the day after.
+    private static let newYear = lastDay.addingTimeInterval(24 * 3600)
+
     /// The moment behind `person-car`, and whether it is pulled up.
     static func scene(_ name: String) -> (name: String, stop: Panel.Stop)? {
         guard name.hasPrefix("person-") else { return nil }
@@ -63,6 +68,9 @@ enum Demo {
             let people = SampleScene(scene.name, morning: morning)
             DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: people.yours))
                 .dynamicTypeSize(scene.name == "large" ? .xxxLarge : scene.name == "huge" ? .accessibility3 : .large)
+        } else if DemoEntry.names.contains(name) {
+            let people = SampleFamily(now: newYear, isBusy: true, more: DemoEntry.groups(name))
+            DemoEntry(name: name, tracker: tracker, activities: Activities(people: people, yours: SampleDay(person: SampleFamily.hannah, now: newYear, isBusy: true)))
         } else {
             family(name, tracker: tracker)
         }
@@ -94,7 +102,7 @@ enum Demo {
         case "history-all": return .settings(days: nil)
         default:
             if name.hasPrefix("picker") || name.hasPrefix("style") { return .list }
-            return DemoSettings.pages(name) == nil && name != "set-home" ? nil : .settings()
+            return DemoSettings.pages(name) == nil && name != "set-home" && HomeTab(rawValue: name) == nil ? nil : .settings()
         }
     }
 
@@ -165,10 +173,9 @@ private struct DemoRoot: View {
             case "picker", "picker-one", "picker-many", "picker-loading", "picker-offline":
                 MapHome(tracker: tracker, activities: activities, choosing: true, stop: .low)
             case "style-standard", "style-satellite", "style-automatic": MapHome(tracker: tracker, activities: activities, styling: true)
-            case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")
+            case "explore", "camera", "friends", "memories": MapHome(tracker: tracker, activities: activities, tab: HomeTab(rawValue: name) ?? .groups)
             default:
-                if let page = DemoPage(name: name, people: people) { NavigationStack { page } }
-                else if let pages = DemoSettings.pages(name) { DemoSettings(name: name, tracker: tracker, activities: activities, pages: pages) }
+                if let pages = DemoSettings.pages(name) { DemoSettings(name: name, tracker: tracker, activities: activities, pages: pages) }
                 else { MapHome(tracker: tracker, activities: activities) }
             } }
         }
@@ -180,34 +187,101 @@ private struct DemoRoot: View {
     }
 }
 
-/// The pages around groups and your account.
-private struct DemoPage: View {
-    private static let names = ["start", "create", "join", "join-expired", "joined", "invite", "sign-in", "code", "name"]
-    let name: String
-    let people: any PeopleSource
+/// Getting in, on any of its pages and from there on by hand, with a sign-in that only pretends.
+private struct DemoEntry: View {
+    static let names = ["sign-in", "sign-in-wrong", "sign-in-large", "mail", "mail-old", "name", "alone", "create", "create-trip", "invite", "join", "join-refused", "joined", "ready", "before-asks"]
+    private static let mail = "hannah@example.com", trip = "Weekend in London"
 
-    init?(name: String, people: any PeopleSource) {
-        guard Self.names.contains(name) else { return nil }
+    let name: String
+    let tracker: TrackingService
+    let activities: Activities
+    @State private var account: Account
+    @State private var entry: Entry
+    @State private var isReady = false
+
+    static func groups(_ name: String) -> SampleGroups {
+        switch name {
+        case "sign-in", "sign-in-wrong", "sign-in-large", "mail", "mail-old", "name": .none(name: "")
+        case "invite": .fresh("Sample Family", isOwner: true)
+        case "joined": .fresh("Großeltern, Tanten und Cousins in Baden-Württemberg", isOwner: false)
+        case "before-asks": .fresh("Sample Family", isOwner: false)
+        case "ready": .fresh(trip, isTrip: true, isOwner: true)
+        default: .none()
+        }
+    }
+
+    init(name: String, tracker: TrackingService, activities: Activities) {
         self.name = name
-        self.people = people
+        self.tracker = tracker
+        self.activities = activities
+        let defaults = UserDefaults(suiteName: "demo") ?? .standard
+        defaults.removePersistentDomain(forName: "demo")
+        if name.hasPrefix("mail") {
+            defaults.set(Self.mail, forKey: "signIn.askedEmail")
+            defaults.set(Date.now.addingTimeInterval(name == "mail" ? -11 : -300), forKey: "signIn.askedAt")
+        }
+        let isOut = name.hasPrefix("sign-in") || name.hasPrefix("mail")
+        _account = State(initialValue: Account(service: DemoSignIn(isIn: !isOut), defaults: defaults))
+        UserDefaults.standard.removeObject(forKey: "sharesAsked.\(Self.mail)")
+        // Something for Paste, which iOS dims when there is nothing.
+        UIPasteboard.general.string = name.hasPrefix("join") || name == "alone" ? "Join Sample Family on Keepsake. Tap Join with a code and type KEEP 2468." : "123456"
+
+        let group = activities.people.groups.first?.id
+        let entry = Entry(path: switch (name, group) {
+        case ("create", _), ("create-trip", _): [.create]
+        case ("join", _), ("join-refused", _): [.join]
+        case ("invite", let group?): [.invite(group, isNew: true)]
+        case ("joined", let group?): [.question(group, .joined)]
+        case ("ready", let group?): [.question(group, .made)]
+        case ("before-asks", let group?): [.asks(group, .joined)]
+        default: []
+        })
+        switch name {
+        case "sign-in-wrong":
+            entry.email = "hannah@example"
+            entry.problem = EmailSlip(entry.email)?.sentence
+        case "sign-in-large": entry.email = "hannah.maria.vonhohenstein@example.com"
+        case "name": entry.name = "Hannah"
+        case "create-trip": (entry.groupName, entry.isTrip) = (Self.trip, true)
+        case "join": (entry.code, entry.caret) = (InviteCode(field: "KEEP2"), 5)
+        case "join-refused": (entry.code, entry.caret, entry.answer) = (InviteCode(field: "KEEP2463"), 8, .wrongCode)
+        default: break
+        }
+        entry.startsTyping = ["sign-in-wrong", "create"].contains(name)
+        _entry = State(initialValue: entry)
     }
 
     var body: some View {
-        let family = people.groups[0]
-        let friends = people.groups[1]
-        switch name {
-        case "create": CreateGroupScreen(people: people, name: "Weekend in London")
-        case "join": JoinGroupScreen(people: people, code: "KEEP 2468")
-        case "join-expired": JoinGroupScreen(people: people, code: "KEEP 2468", problem: .expiredCode)
-        case "joined": JoinedScreen(group: friends)
-        case "invite": InviteScreen(people: people, group: family)
-        case "sign-in", "code":
-            SignInScreen(form: AuthScreenState(step: name == "code" ? .code : .email, email: name == "code" ? "hana@example.com" : ""),
-                         sendCode: { _ in }, check: { _ in }, useAnotherEmail: {})
-        case "name": NameScreen(name: "", isNew: true) { _ in }
-        default: GroupPageView(page: .start, people: people, group: family)
+        ZStack {
+            if isReady { EntryRoot(tracker: tracker, activities: activities, account: account, isLoaded: true, hasTried: true, entry: entry) }
+        }
+        .task {
+            await account.open()
+            if name == "mail-old" {
+                entry.pasted = "keepsake://sign-in?code=1f5f6ea6d0d9cbe5ea8e4f6"
+                await account.check(entry.pasted)
+            }
+            isReady = true
         }
     }
+}
+
+/// A server that sends no email, and takes 123456 as the code from it.
+private struct DemoSignIn: SignInService {
+    let isIn: Bool
+    private var person: AccountIdentity { AccountIdentity(id: AccountID(rawValue: SampleFamily.hannah), email: "hannah@example.com") }
+
+    func storedAccount() async throws -> AccountIdentity? { isIn ? person : nil }
+    func restore() async throws -> AccountIdentity? { isIn ? person : nil }
+    func accessToken(for account: AccountID, refresh: Bool) async throws -> String { "" }
+    func sendEmailCode(to email: String) async throws { try await Task.sleep(for: .milliseconds(600)) }
+    func signIn(with link: String, email: String) async throws -> AccountIdentity { throw AppServiceError.usedLink }
+    func verifyEmailCode(_ code: String, email: String) async throws -> AccountIdentity {
+        try await Task.sleep(for: .milliseconds(600))
+        guard code == "123456" else { throw AppServiceError.usedLink }
+        return person
+    }
+    func signOutOnThisDevice() async throws {}
 }
 
 /// Settings over the map, on any of their pages.

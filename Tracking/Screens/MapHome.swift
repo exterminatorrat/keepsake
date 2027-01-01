@@ -8,7 +8,8 @@ enum Route: Hashable {
     case groupDay(Date)
     case item(ActivityItem)
     case settings(SettingsPage)
-    case page(GroupPage)
+    /// Making a group, joining or inviting, over everything else.
+    case entry(EntryStep)
 }
 
 /// The map with everyone on it, and one panel over it: about the group, or about one person when you pick them.
@@ -24,7 +25,11 @@ struct MapHome: View {
     @State private var slide: SheetSlide
     @State private var settings: [Route]
     @State private var groupID: SharingGroup.ID?
-    @State private var later: String?
+    @State private var tab: HomeTab
+    /// Making a group, joining one or inviting someone.
+    @State private var entry = Entry()
+    /// Whether the recording starts with the map, because sharing was just chosen on the way in.
+    private let starts: Bool
     @State private var panel: Panel
 
     @Environment(\.openURL) private var openURL
@@ -47,7 +52,7 @@ struct MapHome: View {
     @State private var wantsStart = false
 
     init(tracker: TrackingService, activities: Activities, path: [Route] = [], choosing: Bool = false, memberID: Person.ID? = nil,
-         stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, later: String? = nil, styling: Bool = false, settings: [Route]? = nil) {
+         stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, starts: Bool = false, tab: HomeTab = .groups, styling: Bool = false, settings: [Route]? = nil) {
         self.tracker = tracker
         self.activities = activities
         _path = State(initialValue: path)
@@ -60,7 +65,8 @@ struct MapHome: View {
         _scene = State(initialValue: MapScene(look))
         _memberID = State(initialValue: memberID)
         _groupID = State(initialValue: groupID)
-        _later = State(initialValue: later)
+        self.starts = starts
+        _tab = State(initialValue: tab)
         _panel = State(initialValue: Panel(stop ?? .middle))
     }
 
@@ -70,7 +76,7 @@ struct MapHome: View {
     private var people: any PeopleSource { activities.people }
     private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups.first ?? Self.alone }
     /// The map also works before you share it with anyone.
-    private static let alone = SharingGroup(id: Activities.you, name: "Just you", memberCount: 1)
+    static let alone = SharingGroup(id: Activities.you, name: "Just you", memberCount: 1)
     private var isAlone: Bool { group.id == Self.alone.id }
     /// Also while a question from iOS or Control Centre lies over the map, because the map still shows behind it.
     private var isOnScreen: Bool { phase != .background }
@@ -98,42 +104,60 @@ struct MapHome: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { destination($0) }
         }
-        .saysLater($later)
         .overlay { QuestionCard.Place(question: $question) }
-        .accessibilityHidden(slide.isShown)
+        .accessibilityHidden(slide.isShown || entry.isShown)
         .overlay {
             if slide.isShown {
                 SettingsSheet(slide: slide, path: $settings, sharing: YourSharing(tracker: tracker, activities: activities), group: group, you: you)
+                    .accessibilityHidden(entry.isShown)
             }
         }
+        .overlay { if let step = entry.step { EntryView(step: step, isNeeded: false, entry: entry, world: world) {} } }
         .environment(\.colorScheme, .light)
-        .environment(\.comesLater) { later = $0 }
         .environment(\.openRoute) { go($0) }
-        .environment(\.showGroup) { id in
-            slide.close()
-            choosing.close()
-            path = []
-            memberID = nil
-            groupID = id
-            panel.move(to: .middle, animated: false)
-        }
+        .environment(\.showGroup) { show($0) }
         #if DEBUG && targetEnvironment(simulator)
         .onChange(of: SimulatorFamilyTest.map.group) { _, id in groupID = id }
         #endif
-        .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
+        .environment(\.startRecording) { startRecording() }
+        .task { if starts { startRecording() } }
         .task(id: Refresh(state: tracker.state, onScreen: isOnScreen, group: group.id)) { await refresh() }
         .task(id: Watch(onScreen: isOnScreen, group: group.id)) { if isOnScreen { await people.watch(group.id) } }
         .task(id: members.contains { $0.position != nil }) { await rehearse() }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: look) { if !Demo.isOn { look.save() } }
         // Only the clock and the battery above all this turn white.
-        .preferredColorScheme(scene.isDark || slide.isOpen ? .dark : .light)
+        .preferredColorScheme(!entry.isShown && (slide.isOpen || tab == .groups && scene.isDark) ? .dark : .light)
         .onChange(of: phase) { continueStart() }
     }
 
     /// Pages about the map go over it, and everything about sharing opens in settings.
     private func go(_ route: Route) {
-        if case .settings = route { openSettings([route]) } else { path.append(route) }
+        switch route {
+        case .settings: openSettings([route])
+        case .entry(let step): entry.open(step, calm: reduceMotion)
+        default: path.append(route)
+        }
+    }
+
+    /// Back to the map, with this group on it.
+    private func show(_ id: SharingGroup.ID?) {
+        slide.close()
+        choosing.close()
+        path = []
+        memberID = nil
+        groupID = id
+        tab = .groups
+        panel.move(to: .middle, animated: false)
+    }
+
+    private var world: EntryWorld {
+        EntryWorld(account: nil, sharing: YourSharing(tracker: tracker, activities: activities)) { id, starts in
+            show(id)
+            GroupsOpened.add(id)
+            entry.leave(calm: reduceMotion)
+            if starts { startRecording() }
+        }
     }
 
     private func openSettings(_ path: [Route] = []) {
@@ -155,8 +179,7 @@ struct MapHome: View {
         case .groupDay(let date):
             GroupDayScreen(activities: activities, group: group, you: you, date: date) { path.append($0) }
         case .item(let item): ItemScreen(item: item, roads: activities.roads)
-        case .settings: EmptyView()
-        case .page(let page): GroupPageView(page: page, people: people, group: group)
+        case .settings, .entry: EmptyView()
         }
     }
 
@@ -219,12 +242,18 @@ struct MapHome: View {
         let person = members.first { $0.id == memberID }
         let detail = person.map { self.detail($0, members: members, width: stage.size.width, now: now) }
         return ZStack(alignment: .topLeading) {
-            map(stage, detail: detail, members: members, now: now)
-            overMap(stage, detail: detail, members: members, now: now)
-            TabBar(height: stage.tabs) { if memberID == nil { panel.move(to: .middle) } else { showGroup() } }
+            Group {
+                map(stage, detail: detail, members: members, now: now)
+                overMap(stage, detail: detail, members: members, now: now)
+            }
+            .accessibilityHidden(tab != .groups)
+            TabBar(height: stage.tabs, chosen: tab, choose: choose)
                 .offset(y: stage.tabBar)
                 .leaves(styling.isOpen, by: stage.tabs + 40)
-            top(stage)
+            top(stage).accessibilityHidden(tab != .groups)
+            if tab != .groups {
+                TabPage(tab: tab, size: CGSize(width: stage.size.width, height: stage.tabBar), top: stage.controls, you: you.likeness).id(tab).transition(.opacity)
+            }
             if styling.isShown {
                 MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - heights(stage, detail)[panel.stop], width: stage.size.width),
                              growth: styling, scene: scene, look: $look)
@@ -232,7 +261,7 @@ struct MapHome: View {
             if choosing.isShown {
                 GroupPicker(stage: stage, people: people, group: group, isDark: scene.isDark, growth: choosing) { page in
                     choosing.close()
-                    path.append(.page(page))
+                    entry.open(page, calm: reduceMotion)
                 } choose: { id in
                     if id != group.id, memberID != nil { showGroup() }
                     groupID = id
@@ -266,6 +295,13 @@ struct MapHome: View {
             } else if isSameScreen || !hand.hasMoved { go(to: aim(stage, detail, members), glides: isSameScreen) }
         }
         .onChange(of: everyone.compactMap { $0.position?.point }) { _, points in makeRoom(for: points, stage, members) }
+    }
+
+    /// A tap on the tab that is open goes back to where it began.
+    private func choose(_ next: HomeTab) {
+        guard next == tab else { return withAnimation(.easeOut(duration: 0.2)) { tab = next } }
+        guard tab == .groups else { return }
+        if memberID == nil { panel.move(to: .middle) } else { showGroup() }
     }
 
     private func top(_ stage: Stage) -> some View {
@@ -382,7 +418,7 @@ struct MapHome: View {
                 // Stays where it is under a person, so that going back has nothing to build.
                 Kept(key: GroupPanel.Key(stage: stage, group: group, members: members, now: now, offline: offline, notice: notice)) {
                     GroupPanel(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, offline: offline, notice: notice,
-                               select: select, open: { path.append($0) })
+                               select: select, open: { go($0) })
                 }
                 .equatable()
                 .opacity(isHome ? 1 : 0)
@@ -528,6 +564,9 @@ struct MapHome: View {
         case .checkStorage: Task { await tracker.restore() }
         }
     }
+
+    /// A picture of the design records nothing.
+    private func startRecording() { if !Demo.isOn, tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
 
     private func start() {
         if tracker.permission == .whileInUse { askedForAlways = true }

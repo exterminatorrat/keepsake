@@ -34,7 +34,7 @@ enum GroupProblem: Error, Equatable {
     var message: String {
         switch self {
         case .notSetUp: "This build isn’t connected to a Keepsake server yet."
-        case .offline: "You’re offline. Check your connection and try again."
+        case .offline: "You’re offline. Try again when you have a connection."
         case .signInNeeded: "Your sign-in ended. Sign in again to continue."
         case .expiredCode: "This invite expired. Ask for a new code."
         case .tooManyAttempts: "Too many tries. Wait a few minutes, then try again."
@@ -99,6 +99,8 @@ struct Person: Identifiable, Hashable, Sendable {
     var isOwner = false
     /// Whether they let this group see their past days.
     var showsDays = true
+    /// How many of their days this group can open. 0 is none, nil is everything they shared.
+    var historyDays: Int? = 7
 
     var calendar: Calendar {
         var calendar = Calendar.current
@@ -151,6 +153,8 @@ protocol PeopleSource: AnyObject {
     var refreshedAt: Date? { get }
     func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID
     func join(_ code: String) async throws -> SharingGroup.ID
+    /// Joins, and says everything that is known about how it went.
+    func answer(to code: String) async -> JoinAnswer
     /// The code that still works, or a new one that ends it.
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite
     func leave(_ group: SharingGroup.ID) async throws
@@ -177,6 +181,7 @@ extension PeopleSource {
     var refreshedAt: Date? { nil }
     func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID { throw GroupProblem.notSetUp }
     func join(_ code: String) async throws -> SharingGroup.ID { throw GroupProblem.notSetUp }
+    func answer(to code: String) async -> JoinAnswer { await answer(byJoining: code) }
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite { throw GroupProblem.notSetUp }
     func leave(_ group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }
     func remove(_ person: Person.ID, from group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }

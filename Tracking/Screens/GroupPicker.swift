@@ -7,7 +7,7 @@ struct GroupPicker: View {
     let group: SharingGroup
     let isDark: Bool
     let growth: Growth
-    let open: (GroupPage) -> Void
+    let open: (EntryStep) -> Void
     let choose: (SharingGroup.ID) -> Void
 
     @Environment(\.dynamicTypeSize) private var type
@@ -182,7 +182,7 @@ struct GroupPicker: View {
         .padding([.horizontal, .bottom], 16)
     }
 
-    private func button(_ icon: String, _ title: String, _ page: GroupPage) -> some View {
+    private func button(_ icon: String, _ title: String, _ page: EntryStep) -> some View {
         let color = isOffline ? Color(hex: 0x8D90A0) : .ink
         return Button { if isOffline { sayOffline() } else { open(page) } } label: {
             HStack(spacing: 6) {

@@ -63,7 +63,7 @@ struct MapTarget {
         return fit.clear(points.map { Self.pin($0, from: place) }, in: Self.room(stage))
     }
 
-    private static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
+    static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
         let there = MKMapPoint(point.coordinate), unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
         return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit), radius: MapPin.Size.usual.rawValue / 2)
     }

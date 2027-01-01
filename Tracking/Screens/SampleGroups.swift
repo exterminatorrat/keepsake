@@ -54,6 +54,37 @@ struct SampleGroups {
         return all
     }
 
+    /// Before the first one. `name` is empty for someone who was never asked for it.
+    static func none(name: String = "Hannah") -> SampleGroups {
+        var all = SampleGroups(family: family())
+        all.groups = []
+        all.account = YourAccount(email: "hannah@example.com", name: name)
+        return all
+    }
+
+    /// One that was just made or joined, which doesn't see you yet.
+    static func fresh(_ name: String, isTrip: Bool = false, isOwner: Bool) -> SampleGroups {
+        var all = none()
+        if isOwner { all.make(name, isTrip: isTrip) } else { all.comeIn(name) }
+        all.hidden = Set(all.groups.map(\.id))
+        return all
+    }
+
+    /// A new one with nobody else in it.
+    @discardableResult mutating func make(_ name: String, isTrip: Bool) -> SharingGroup.ID {
+        let id = Self.id(40 + groups.count)
+        groups.insert(SharingGroup(id: id, name: name, memberCount: 1, isTrip: isTrip, isOwner: true, historyDays: isTrip ? nil : 7), at: 0)
+        people[id] = []
+        return id
+    }
+
+    /// The family, whose people are on the map.
+    @discardableResult mutating func comeIn(_ name: String = "Sample Family") -> SharingGroup.ID {
+        let id = Self.id(0)
+        groups.insert(SharingGroup(id: id, name: name, memberCount: 6, historyDays: 7), at: 0)
+        return id
+    }
+
     static var one: SampleGroups { SampleGroups(family: family()) }
 
     /// Long names, and more of them than fit.

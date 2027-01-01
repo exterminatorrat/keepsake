@@ -44,7 +44,7 @@ final class SampleFamily: PeopleSource {
         if case .offline = sync { clock.addingTimeInterval(-29 * 60) } else { nil }
     }
 
-    func knows(_ group: SharingGroup.ID) -> Bool { more?.isLoading != true || group == groups[0].id }
+    func knows(_ group: SharingGroup.ID) -> Bool { more?.isLoading != true || group == groups.first?.id }
 
     private var clock: Date { now ?? .now }
     /// On a day that stands still, working everyone's place out once is enough.
@@ -98,6 +98,33 @@ final class SampleFamily: PeopleSource {
 
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite {
         GroupInvite(code: "KEEP2468", expiresAt: clock.addingTimeInterval(48 * 3600))
+    }
+
+    /// Only where a picture has groups of its own, which can change.
+    func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID {
+        try await work()
+        let group = more!.make(name, isTrip: isTrip)
+        hidden.insert(group)
+        return group
+    }
+
+    func join(_ code: String) async throws -> SharingGroup.ID {
+        try await work()
+        guard code == "KEEP2468" else { throw GroupProblem.expiredCode }
+        let group = more!.comeIn()
+        hidden.insert(group)
+        return group
+    }
+
+    func rename(_ name: String) async throws {
+        try await work()
+        more?.account = YourAccount(email: more!.account.email, name: name)
+    }
+
+    /// As long as a server takes.
+    private func work() async throws {
+        guard more != nil else { throw GroupProblem.notSetUp }
+        try await Task.sleep(for: .milliseconds(600))
     }
 
     func places(in group: SharingGroup.ID) -> [SavedPlace] {
