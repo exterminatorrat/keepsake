@@ -38,8 +38,13 @@ struct MapHome: View {
     @State private var look: MapLook
     @State private var scene: MapScene
     @State private var turn = PageTurn()
+    @State private var shelf = DetailShelf()
+    @State private var rehearsal = Rehearsal.waits
+    /// The height the group's panel goes back to.
+    @State private var former = Panel.Stop.middle
+    @State private var question: Question?
+    @ScaledMetric private var textScale: CGFloat = 1
     @State private var wantsStart = false
-    @State private var offlineSeen = false
 
     init(tracker: TrackingService, activities: Activities, path: [Route] = [], choosing: Bool = false, memberID: Person.ID? = nil,
          stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, later: String? = nil, styling: Bool = false, settings: [Route]? = nil) {
@@ -59,16 +64,21 @@ struct MapHome: View {
         _panel = State(initialValue: Panel(stop ?? .middle))
     }
 
+    /// Someone's panel is drawn once before anyone asks for it.
+    private enum Rehearsal { case waits, runs, done }
+
     private var people: any PeopleSource { activities.people }
     private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups.first ?? Self.alone }
     /// The map also works before you share it with anyone.
     private static let alone = SharingGroup(id: Activities.you, name: "Just you", memberCount: 1)
     private var isAlone: Bool { group.id == Self.alone.id }
-    /// Nobody's place is current without a connection, so the map stands alone until you put the message away.
-    private var isOffline: Bool { !isConnected && !offlineSeen && memberID == nil }
     /// Also while a question from iOS or Control Centre lies over the map, because the map still shows behind it.
     private var isOnScreen: Bool { phase != .background }
     private var isConnected: Bool { if case .offline = people.sync { false } else { true } }
+    /// Without a connection everyone stays where they were, and the heading says when that was.
+    private var offline: GroupPanel.Offline? {
+        isConnected || isAlone ? nil : GroupPanel.Offline(since: people.refreshedAt ?? everyone.filter { !$0.isYou }.compactMap(\.lastConnected).max())
+    }
     private var motion: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.36, bounce: 0.06) }
 
     var body: some View {
@@ -89,6 +99,7 @@ struct MapHome: View {
             .navigationDestination(for: Route.self) { destination($0) }
         }
         .saysLater($later)
+        .overlay { QuestionCard.Place(question: $question) }
         .accessibilityHidden(slide.isShown)
         .overlay {
             if slide.isShown {
@@ -112,7 +123,7 @@ struct MapHome: View {
         .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
         .task(id: Refresh(state: tracker.state, onScreen: isOnScreen, group: group.id)) { await refresh() }
         .task(id: Watch(onScreen: isOnScreen, group: group.id)) { if isOnScreen { await people.watch(group.id) } }
-        .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
+        .task(id: members.contains { $0.position != nil }) { await rehearse() }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: look) { if !Demo.isOn { look.save() } }
         // Only the clock and the battery above all this turn white.
@@ -164,7 +175,7 @@ struct MapHome: View {
             id: Activities.you, name: "You", isYou: true, ownName: people.account?.name, sharing: latest == nil ? .waiting : .on,
             movement: latest?.tracking?.movement ?? .unknown,
             position: latest.map { .init(point: $0.point, accuracy: $0.horizontalAccuracy, seenAt: $0.observedAt) },
-            lastConnected: isRecording ? activities.now : nil, look: PersonColor.yours
+            batteryPercent: people.yourBattery, lastConnected: isRecording ? activities.now : nil, look: PersonColor.yours
         )
     }
 
@@ -177,14 +188,17 @@ struct MapHome: View {
         person.calendar.date(byAdding: .day, value: offset, to: now) ?? now
     }
 
-    private func presence(_ person: Person, now: Date) -> Presence {
-        if person.isYou {
+    private func detail(_ person: Person, members: [Person], width: CGFloat, now: Date) -> PersonDetail {
+        var problem: RecordingStatus?
+        if person.isYou, !Demo.isOn {
             let status = status(now: now)
-            // Only what needs a word from you replaces where you are.
-            if status.tone != .good { return Presence(title: status.title, second: status.detail) }
+            if status.tone != .good { problem = status }
         }
-        return Presence(person, journal: activities.journal(person, in: group.id, on: now), places: people.places(in: group.id),
-                        roads: activities.roads, now: now)
+        let key = DetailShelf.Key(person: person, you: members.last { $0.isYou }?.position?.point, group: group.id, width: width, scale: textScale,
+                                  time: Int(now.timeIntervalSinceReferenceDate / 30), status: [problem?.title, problem?.detail])
+        return shelf.detail(key) {
+            PersonDetail(person, members: members, activities: activities, group: group.id, width: width, textScale: textScale, now: now, status: problem)
+        }
     }
 
     private func status(now: Date) -> RecordingStatus {
@@ -203,25 +217,16 @@ struct MapHome: View {
 
     private func screen(_ stage: Stage, members: [Person], now: Date) -> some View {
         let person = members.first { $0.id == memberID }
-        let presence = person.map { self.presence($0, now: now) }
+        let detail = person.map { self.detail($0, members: members, width: stage.size.width, now: now) }
         return ZStack(alignment: .topLeading) {
-            map(stage, members: members, now: now)
-            if isOffline { Color(hex: 0x1A1D2F, 0.16).frame(height: stage.size.height).allowsHitTesting(false).transition(.opacity) }
-            overMap(stage, person: person, presence: presence, members: members, now: now)
-            if let person {
-                PersonTop(stage: stage, isDark: scene.isDark, person: person, now: now, back: showGroup).transition(.opacity)
-                MemberBar(stage: stage, isLive: person.position != nil && presence?.tag == nil,
-                          directions: { directions(to: person) }, back: showGroup)
-                    .transition(.opacity)
-            } else {
-                TabBar(height: stage.tabs) { panel.move(to: .middle) }
-                    .offset(y: stage.tabBar)
-                    .leaves(styling.isOpen, by: stage.tabs + 40)
-                    .transition(.opacity)
-                top(stage).transition(.opacity)
-            }
+            map(stage, detail: detail, members: members, now: now)
+            overMap(stage, detail: detail, members: members, now: now)
+            TabBar(height: stage.tabs) { if memberID == nil { panel.move(to: .middle) } else { showGroup() } }
+                .offset(y: stage.tabBar)
+                .leaves(styling.isOpen, by: stage.tabs + 40)
+            top(stage)
             if styling.isShown {
-                MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - (isOffline ? stage.offline : stage.home)[panel.stop], width: stage.size.width),
+                MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - heights(stage, detail)[panel.stop], width: stage.size.width),
                              growth: styling, scene: scene, look: $look)
             }
             if choosing.isShown {
@@ -229,20 +234,38 @@ struct MapHome: View {
                     choosing.close()
                     path.append(.page(page))
                 } choose: { id in
+                    if id != group.id, memberID != nil { showGroup() }
                     groupID = id
                     GroupsOpened.add(id)
                     choosing.close()
                 }
             }
         }
-        .onAppear { if target == nil { target = aim(stage, members) } }
-        .onChange(of: chosenPoint(members)) { old, _ in follow(stage, members, from: old) }
-        .onChange(of: Aim(person: memberID, group: group.id, stage: stage, hasPlace: members.contains { $0.position != nil })) { old, new in
+        .onAppear {
+            if let memberID, turn.order.isEmpty { turn.open(memberID, in: members) }
+            if target == nil { target = aim(stage, detail, members) }
+        }
+        .onChange(of: chosen(members).map { Chosen(id: $0.id, point: $0.position?.point) }) { old, new in
+            // Someone else is not the same person in a new place.
+            if old?.id == new?.id {
+                follow(stage, detail, members, from: old?.point)
+            } else if let memberID, new?.id == memberID, !hand.hasMoved {
+                // The place of the one in view may come a moment after their panel.
+                go(to: aim(stage, detail, members))
+            }
+        }
+        .onChange(of: Aim(person: memberID, group: group.id, stage: stage, placed: Set(members.filter { $0.position != nil }.map(\.id)))) { old, new in
             // A screen that gets its real size or margins only now was never seen with the others.
             let isSameScreen = old.stage == new.stage
-            if isSameScreen || !hand.hasMoved { go(to: aim(stage, members), glides: isSameScreen) }
+            if old.isSameView(as: new), !old.placed.isEmpty {
+                // Makes room for whoever has just come, and never because someone has gone.
+                if memberID == nil, !hand.hasMoved, !new.placed.isSubset(of: old.placed) { go(to: aim(stage, detail, members)) }
+            } else if isSameScreen, old.person != new.person, old.group == new.group {
+                // Going back leaves the map alone, and someone without a place has nowhere to go.
+                if person?.position != nil { go(to: aim(stage, detail, members)) }
+            } else if isSameScreen || !hand.hasMoved { go(to: aim(stage, detail, members), glides: isSameScreen) }
         }
-        .onChange(of: isOffline) { if isOffline { panel.move(to: .middle) } }
+        .onChange(of: everyone.compactMap { $0.position?.point }) { _, points in makeRoom(for: points, stage, members) }
     }
 
     private func top(_ stage: Stage) -> some View {
@@ -259,7 +282,11 @@ struct MapHome: View {
         let person: Person.ID?
         let group: SharingGroup.ID
         let stage: Stage
-        let hasPlace: Bool
+        /// Everyone who has a place. Yours often comes a moment after the others'.
+        let placed: Set<Person.ID>
+
+        /// Whether only the people on the map are others than before.
+        func isSameView(as other: Aim) -> Bool { person == other.person && group == other.group && stage == other.stage }
     }
 
     /// Who the map is about. Without a place for the one you picked, it still shows where the others are.
@@ -267,12 +294,18 @@ struct MapHome: View {
         members.first { $0.id == memberID && $0.position != nil } ?? everyone.first { $0.position != nil }
     }
 
+    private struct Chosen: Equatable {
+        let id: Person.ID
+        let point: DayJournal.Point?
+    }
+
     private func chosenPoint(_ members: [Person]) -> DayJournal.Point? { chosen(members)?.position?.point }
 
-    private func aim(_ stage: Stage, _ members: [Person]) -> MapTarget? {
+    private func aim(_ stage: Stage, _ detail: PersonDetail?, _ members: [Person]) -> MapTarget? {
         guard let point = chosenPoint(members) else { return nil }
         let others = members.compactMap { $0.position?.point }.filter { $0 != point }
-        return .around(point, others: others, stage: stage, isOne: memberID != nil)
+        if let detail, detail.person.position != nil { return .person(point, others: others, stage: stage, edge: heights(stage, detail).middle) }
+        return .around(point, others: others, stage: stage)
     }
 
     private func go(to next: MapTarget?, glides: Bool = true) {
@@ -283,11 +316,18 @@ struct MapHome: View {
     }
 
     /// Keeps up with someone who moves, until you look elsewhere yourself.
-    private func follow(_ stage: Stage, _ members: [Person], from old: DayJournal.Point?) {
+    private func follow(_ stage: Stage, _ detail: PersonDetail?, _ members: [Person], from old: DayJournal.Point?) {
         guard !hand.hasMoved, let old, let point = chosenPoint(members), let target else { return }
         // Small steps stay small steps of the picture, and a map that shows you instead stays with you.
         guard MKMapPoint(old.coordinate).distance(to: target.place) < 25, MKMapPoint(point.coordinate).distance(to: target.place) >= 25 else { return }
-        go(to: aim(stage, members))
+        go(to: aim(stage, detail, members))
+    }
+
+    /// Steps aside when someone walks behind a button or off the edge, and only if that shows more people than before.
+    private func makeRoom(for points: [DayJournal.Point], _ stage: Stage, _ members: [Person]) {
+        guard memberID == nil, !hand.hasMoved, let target, !target.keepsZoom, let point = chosenPoint(members),
+              MKMapPoint(point.coordinate).distance(to: target.place) < 25, let next = aim(stage, nil, members) else { return }
+        if next.clear(points, stage: stage) > target.clear(points, stage: stage) { go(to: next) }
     }
 
     private func locate(_ stage: Stage) {
@@ -295,66 +335,68 @@ struct MapHome: View {
         go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? .usual : .chosen, stage))))
     }
 
-    private func map(_ stage: Stage, members: [Person], now: Date) -> some View {
-        let marks = isOffline ? [] : members.compactMap { person in
+    private func map(_ stage: Stage, detail: PersonDetail?, members: [Person], now: Date) -> some View {
+        let marks = members.compactMap { person in
             person.position.map {
                 MapMark(person: person, point: $0.point, isLive: person.isLive(now: now),
                         size: memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
             }
         }
-        return PeopleMap(marks: marks, target: target ?? aim(stage, members), look: look, scene: scene,
+        return PeopleMap(marks: marks, route: detail.flatMap(route), target: target ?? aim(stage, detail, members), look: look, scene: scene,
                          // Apple's words stay above the card with the styles too, so that nothing shifts when it opens.
-                         bottom: max(stage.size.height - stage.home.low, 8 + MapStyleCard.usualHeight), hand: hand, select: select)
+                         bottom: max(stage.size.height - stage.home.low, 8 + MapStyleCard.usualHeight), hand: hand, select: select) { if memberID != nil { showGroup() } }
             .onAppear { scene.spot = CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + stage.home.middle) / 2) }
+    }
+
+    /// The journey someone is still on.
+    private func route(_ detail: PersonDetail) -> MapRoute? {
+        guard detail.words.isLive, case .ready(let journal) = detail.day, case .journey(let journey)? = journal.entries.last?.kind else { return nil }
+        return MapRoute(way: DayLine.Way(journey.movement), lines: journey.lines, color: detail.person.color)
     }
 
     // MARK: Panel
 
-    private func overMap(_ stage: Stage, person: Person?, presence shown: Presence?, members: [Person], now: Date) -> some View {
-        let isHome = person == nil && !isOffline, notice = self.notice(now: now)
+    /// What someone's panel needs, which is the same for everyone at the usual size of text.
+    private func heights(_ stage: Stage, _ detail: PersonDetail?) -> Panel.Heights {
+        guard let detail else { return stage.home }
+        let middle = max(stage.home.full, stage.tabBar - detail.needed)
+        return Panel.Heights(low: middle, middle: middle, full: stage.home.full)
+    }
+
+    private func overMap(_ stage: Stage, detail: PersonDetail?, members: [Person], now: Date) -> some View {
+        let isHome = detail == nil, notice = self.notice(now: now), offline = self.offline, width = stage.size.width
         return PanelHost(
-            panel: panel, heights: isOffline ? stage.offline : stage.home,
-            sideways: person.flatMap { person in
-                members.count < 2 ? nil : Panel.Sideways { turn.x = $0 } ended: { turnPage($0, $1, width: stage.size.width, from: person, in: members) }
+            panel: panel, heights: heights(stage, detail),
+            sideways: detail.flatMap { detail in
+                turn.order.count < 2 ? nil : Panel.Sideways {
+                    turn.carry($0, from: turn.index(of: detail.person.id) ?? 0, width: width)
+                } ended: { turnPage(by: PageTurn.step($0, $1)) }
             },
-            putAway: person == nil ? nil : { showGroup() }
+            putAway: detail == nil ? nil : { showGroup() },
+            grabber: detail?.person.color.mid ?? .grabber
         ) {
             ZStack(alignment: .top) {
+                if isHome, rehearsal == .runs, let person = members.first {
+                    PersonRehearsal(detail: self.detail(person, members: members, width: width, now: now), group: group)
+                }
                 // Stays where it is under a person, so that going back has nothing to build.
-                Kept(key: GroupPanel.Key(stage: stage, group: group, members: members, now: now, notice: notice)) {
-                    GroupPanel(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, notice: notice,
+                Kept(key: GroupPanel.Key(stage: stage, group: group, members: members, now: now, offline: offline, notice: notice)) {
+                    GroupPanel(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, offline: offline, notice: notice,
                                select: select, open: { path.append($0) })
                 }
                 .equatable()
                 .opacity(isHome ? 1 : 0)
                 .allowsHitTesting(isHome)
                 .accessibilityHidden(!isHome)
-                if let person, let shown {
-                    PersonPager(
-                        turn: turn, width: stage.size.width,
-                        current: MemberSheet(
-                            stage: stage, person: person, presence: shown, activities: activities, group: group.id, now: now,
-                            openDay: { path.append(.day(person, now)) }, open: { path.append(.item($0)) }
-                        ),
-                        before: neighbour(-1, of: person, in: members), after: neighbour(1, of: person, in: members),
-                        presence: { presence($0, now: now) }
-                    )
-                    .modifier(ScrollsWhenOpen(panel: panel))
-                    .transition(.opacity)
-                } else if isOffline {
-                    OfflineSheet(lastRefresh: people.refreshedAt ?? members.compactMap(\.lastConnected).max(), now: now) {
-                        Task {
-                            await people.refresh()
-                            // Still nothing, so show the last known places instead of asking forever.
-                            withAnimation(motion) { offlineSeen = !isConnected }
-                        }
-                    }
+                if let detail {
+                    PersonPanel(panel: panel, stage: stage, turn: turn, detail: detail, other: { id in
+                        members.first { $0.id == id }.map { self.detail($0, members: members, width: width, now: now) }
+                    }, group: group, isSharing: people.isSharing(with: group.id), actions: actions(for: detail.person, now: now))
                     .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .animation(.easeOut(duration: 0.2), value: person == nil)
-            .animation(.easeOut(duration: 0.2), value: isOffline)
+            .animation(.easeOut(duration: 0.2), value: detail == nil)
         } floating: {
             MapButtons(style: look.style, isDark: scene.isDark, styling: styling, locate: { locate(stage) }, change: { styling.open(calm: reduceMotion) })
         }
@@ -372,39 +414,55 @@ struct MapHome: View {
         return nil
     }
 
+    private func actions(for person: Person, now: Date) -> PersonActions {
+        PersonActions(
+            close: showGroup, directions: { directions(to: person) }, openDay: { path.append(.day(person, now)) }, openSharing: { openSettings([.settings(.sharing(group.id))]) },
+            reload: { Task { await activities.load(person, in: group.id, on: activities.now) } },
+            share: { share(!people.isSharing(with: group.id)) }, turn: { turnPage(by: $0) }
+        )
+    }
+
     private func select(_ person: Person) {
-        turn.x = 0
+        guard person.id != memberID else { return }
+        if memberID == nil { former = panel.stop }
+        turn.open(person.id, in: members)
+        panel.pace = Panel.usualPace
         choosing.close()
-        withAnimation(motion) {
+        withAnimation(.easeOut(duration: 0.2)) {
             memberID = person.id
         }
         panel.move(to: .middle)
     }
 
     private func showGroup() {
-        withAnimation(motion) { memberID = nil }
-        panel.move(to: .middle)
-    }
-
-    private func neighbour(_ step: Int, of person: Person, in members: [Person]) -> Person? {
-        guard let index = members.firstIndex(where: { $0.id == person.id }), members.count > 1 else { return nil }
-        return members[(index + step + members.count) % members.count]
-    }
-
-    private func turnPage(_ move: CGFloat, _ speed: CGFloat, width: CGFloat, from person: Person, in members: [Person]) {
-        let end = move + speed * 0.099
-        let step = end < -width * 0.3 ? 1 : end > width * 0.3 ? -1 : 0
-        guard step != 0, let next = neighbour(step, of: person, in: members) else {
-            withAnimation(motion) { turn.x = 0 }
-            return
-        }
-        // The next person takes over at once, in exactly the place where the finger left them.
-        withAnimation(motion) { memberID = next.id }
-        turn.x = move + CGFloat(step) * width
+        guard memberID != nil else { return }
+        panel.pace = 0.3
+        withAnimation(.easeOut(duration: 0.2)) { memberID = nil }
+        panel.move(to: former)
+        // Only this one move is quicker.
         Task {
-            try? await Task.sleep(for: .milliseconds(17))
-            withAnimation(motion) { turn.x = 0 }
+            try? await Task.sleep(for: .milliseconds(350))
+            panel.pace = Panel.usualPace
         }
+    }
+
+    /// To the next person, to the one before, or back to where this one was.
+    private func turnPage(by step: Int) {
+        guard let id = memberID, let index = turn.index(of: id) else { return }
+        let next = min(turn.order.count - 1, max(0, index + step))
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 0.86)) {
+            turn.at = CGFloat(next)
+            memberID = turn.order[next]
+        }
+        if next != index { UISelectionFeedbackGenerator().selectionChanged() }
+    }
+
+    /// Stopping is asked about first, because the others notice it. Starting again is not.
+    private func share(_ isOn: Bool) {
+        let people = people, group = group
+        if isOn { people.setSharing(true, with: group.id); return }
+        question = Question(title: "Pause your sharing?", text: "\(group.name) stops seeing where you are until you turn it back on.",
+                            no: "Keep sharing", yes: "Pause") { people.setSharing(false, with: group.id) }
     }
 
     private func directions(to person: Person) {
@@ -447,6 +505,16 @@ struct MapHome: View {
             }
             try? await Task.sleep(for: .seconds(30))
         }
+    }
+
+    /// Once the map has settled, and never while a finger is on the panel.
+    private func rehearse() async {
+        guard rehearsal == .waits, members.contains(where: { $0.position != nil }) else { return }
+        repeat { try? await Task.sleep(for: .seconds(1)) } while panel.isHeld && !Task.isCancelled
+        guard !Task.isCancelled else { return }
+        rehearsal = memberID == nil ? .runs : .done
+        try? await Task.sleep(for: .milliseconds(300))
+        rehearsal = .done
     }
 
     private func perform(_ action: RecordingStatus.Action) {

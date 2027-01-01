@@ -23,7 +23,7 @@ if pid is None: sys.exit("never started")
 print(time.time(), "started", pid, flush=True)
 if always:
     time.sleep(11)
-    sample(pid, 10, "sample")
+    sample(pid, 16, "sample")
     sys.exit()
 time.sleep(8)
 data = subprocess.run(["xcrun", "simctl", "get_app_container", device, "org.keepsake.local-tracking", "data"], capture_output=True, text=True).stdout.strip()

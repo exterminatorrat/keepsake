@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import UIKit
 
 /// People who agreed to see each other: a family, or friends on a trip.
 struct SharingGroup: Identifiable, Hashable, Sendable {
@@ -98,6 +99,8 @@ struct Person: Identifiable, Hashable, Sendable {
     var isOwner = false
     /// Whether they let this group see their past days.
     var showsDays = true
+    /// How many of their days this group can open. 0 is none, nil is everything they shared.
+    var historyDays: Int? = 7
 
     var calendar: Calendar {
         var calendar = Calendar.current
@@ -132,6 +135,10 @@ protocol PeopleSource: AnyObject {
     func history(of person: Person.ID, in group: SharingGroup.ID) -> (any SavedHistory)?
     /// Known street names, so a made-up day never asks Apple about them.
     func road(near point: DayJournal.Point) -> String?
+    /// A known address, for the same reason.
+    func address(near point: DayJournal.Point) -> Address?
+    /// How full your own phone's battery is, in percent. Nil when it doesn't say.
+    var yourBattery: Int? { get }
     /// Whether this group can see you. Always your own choice.
     func isSharing(with group: SharingGroup.ID) -> Bool
     func setSharing(_ sharing: Bool, with group: SharingGroup.ID)
@@ -146,6 +153,8 @@ protocol PeopleSource: AnyObject {
     var refreshedAt: Date? { get }
     func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID
     func join(_ code: String) async throws -> SharingGroup.ID
+    /// Joins, and says everything that is known about how it went.
+    func answer(to code: String) async -> JoinAnswer
     /// The code that still works, or a new one that ends it.
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite
     func leave(_ group: SharingGroup.ID) async throws
@@ -158,6 +167,12 @@ protocol PeopleSource: AnyObject {
 
 /// What a source without a server answers.
 extension PeopleSource {
+    func address(near point: DayJournal.Point) -> Address? { nil }
+    var yourBattery: Int? {
+        let device = UIDevice.current
+        if !device.isBatteryMonitoringEnabled { device.isBatteryMonitoringEnabled = true }
+        return device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
+    }
     var account: YourAccount? { nil }
     func knows(_ group: SharingGroup.ID) -> Bool { !people(in: group).isEmpty }
     func lookAround() async {}
@@ -166,6 +181,7 @@ extension PeopleSource {
     var refreshedAt: Date? { nil }
     func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID { throw GroupProblem.notSetUp }
     func join(_ code: String) async throws -> SharingGroup.ID { throw GroupProblem.notSetUp }
+    func answer(to code: String) async -> JoinAnswer { await answer(byJoining: code) }
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite { throw GroupProblem.notSetUp }
     func leave(_ group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }
     func remove(_ person: Person.ID, from group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }

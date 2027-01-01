@@ -76,6 +76,12 @@ struct DayJournal: Equatable, Sendable {
         }
     }
 
+    /// A day that was read before, with its entries put in order.
+    init(entries: [Entry], lastSample: RouteSample?) {
+        self.entries = entries
+        self.lastSample = lastSample
+    }
+
     init(_ items: [CaptureSampleEnvelope]) {
         let items = items.filter(\.sample.isValid)
         lastSample = items.last?.sample

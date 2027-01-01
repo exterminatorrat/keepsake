@@ -76,14 +76,14 @@ extension MapStyle {
 
 extension MKMapRect {
     /// Room around a route like the design's: it fills up to 62% of the width and sits a little below the middle.
-    static func around(_ lines: [[DayJournal.Point]], in size: CGSize) -> MKMapRect? {
+    static func around(_ lines: [[DayJournal.Point]], in size: CGSize, width: CGFloat = 0.62, height: CGFloat = 0.52, sink: CGFloat = 14) -> MKMapRect? {
         let points = lines.flatMap { $0 }.map { MKMapPoint($0.coordinate) }
         guard let first = points.first else { return nil }
         let route = points.reduce(MKMapRect(origin: first, size: MKMapSize())) { $0.union(MKMapRect(origin: $1, size: MKMapSize())) }
         // Points of the map per point of the screen. A short walk still shows the streets around it.
-        let unit = max(route.width / (size.width * 0.62), route.height / (size.height * 0.52),
+        let unit = max(route.width / (size.width * width), route.height / (size.height * height),
                        MKMapPointsPerMeterAtLatitude(first.coordinate.latitude) * 0.9)
-        return MKMapRect(x: route.midX - unit * size.width / 2, y: route.midY - unit * (size.height / 2 + 14),
+        return MKMapRect(x: route.midX - unit * size.width / 2, y: route.midY - unit * (size.height / 2 + sink),
                          width: unit * size.width, height: unit * size.height)
     }
 }

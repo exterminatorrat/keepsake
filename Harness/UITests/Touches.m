@@ -17,6 +17,10 @@
 @interface Touches : XCTestCase
 @end
 
+@interface Touches ()
+- (void)slow:(NSString *)name in:(XCUIApplication *)app from:(CGPoint)a to:(CGPoint)b speed:(CGFloat)speed;
+@end
+
 @implementation Touches {
     NSMutableString *_marks;
     CGFloat _height;
@@ -70,7 +74,7 @@
 
 - (XCUIApplication *)open:(NSString *)screen {
     XCUIApplication *app = [[XCUIApplication alloc] initWithBundleIdentifier:@"org.keepsake.local-tracking"];
-    app.launchArguments = @[@"-demo", screen, @"-probe", @"YES", @"-AppleLocale", @"en_AU"];
+    app.launchArguments = @[@"-demo", screen, @"-probe", @"YES", @"-AppleLocale", @"en_IE"];
     app.launchEnvironment = @{@"TZ": @"Europe/London"};
     [app launch];
     [NSThread sleepForTimeInterval:12];
@@ -133,6 +137,27 @@
     [self play:@"catch and put back" paths:@[tap, grab] rest:3];
 }
 
+- (void)closePerson:(XCUIApplication *)app name:(NSString *)name rest:(double)rest {
+    CGRect f = app.buttons[@"close-person"].firstMatch.frame;
+    [self tap:name at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:rest];
+}
+
+// Two people for the first time and one again, with nothing asked in between.
+- (void)testOpen {
+    XCUIApplication *app = [self open:@"map"];
+    XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
+    CGRect a = [people elementBoundByIndex:0].frame, b = [people elementBoundByIndex:1].frame;
+    CGPoint first = CGPointMake(CGRectGetMidX(a), CGRectGetMidY(a)), second = CGPointMake(CGRectGetMidX(b), CGRectGetMidY(b));
+    CGPoint cross = CGPointMake(app.frame.size.width - 32, [self edge:app old:450] + 32);
+    [self tap:@"open A" at:first rest:2.5];
+    [self tap:@"close A" at:cross rest:1.5];
+    [self tap:@"open B" at:second rest:2.5];
+    [self tap:@"close B" at:cross rest:1.5];
+    [self tap:@"open A again" at:first rest:2.5];
+    [self drag:@"swipe to the next" points:@[P(300, cross.y + 70), P(60, cross.y + 70)] times:@[@0.35] hold:0 rest:2];
+    [self shot:@"after"];
+}
+
 - (void)testPerson {
     XCUIApplication *app = [self open:@"map"];
     CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = h - 400;
@@ -140,14 +165,28 @@
     CGPoint second = CGPointMake(125, rest + 72);
     if (people.count > 1) { CGRect f = [people elementBoundByIndex:1].frame; second = CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)); }
     [self tap:@"open a person" at:second rest:2.5];
-    CGFloat card = [self edge:app old:h - 311] + 21;
+    CGFloat card = [self edge:app old:h - 442] + 21;
+    [self shot:@"person"];
     [self drag:@"swipe to the next" points:@[P(300, card + 100), P(60, card + 100)] times:@[@0.35] hold:0 rest:2.5];
-    [self drag:@"card to halfway" points:@[P(w / 2, card), P(w / 2, card - 235)] times:@[@0.9] hold:0.15 rest:2.5];
-    CGFloat half = [self edge:app old:h - 551] + 21;
-    [self drag:@"halfway to open" points:@[P(w / 2, half), P(w / 2, half - 190)] times:@[@0.9] hold:0.15 rest:2.5];
-    CGFloat open = [self edge:app old:279] + 21;
-    [self drag:@"open to card" points:@[P(w / 2, open), P(w / 2, open + 430)] times:@[@0.9] hold:0.15 rest:2.5];
-    [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
+    [self shot:@"next"];
+    [self drag:@"flick to the one before" points:@[P(150, card + 100), P(230, card + 100)] times:@[@0.08] hold:0 rest:2.5];
+    for (int i = 0; i < 3; i++) {
+        [self slow:@"up by the handle" in:app from:CGPointMake(w / 2, card) to:CGPointMake(w / 2, card - 300) speed:500];
+        [self slow:@"down by the handle" in:app from:CGPointMake(w / 2, [self edge:app old:118] + 21) to:CGPointMake(w / 2, card + 20) speed:500];
+    }
+    [self drag:@"card to open" points:@[P(w / 2, card), P(w / 2, card - 300)] times:@[@0.9] hold:0.15 rest:2.5];
+    [self shot:@"person open"];
+    CGFloat open = [self edge:app old:118] + 21;
+    [self drag:@"open to card" points:@[P(w / 2, open), P(w / 2, open + 300)] times:@[@0.9] hold:0.15 rest:2.5];
+    [self drag:@"flick open" points:@[P(w / 2, card + 60), P(w / 2, card - 40)] times:@[@0.1] hold:0 rest:2.5];
+    [self drag:@"flick to card" points:@[P(w / 2, open + 60), P(w / 2, open + 160)] times:@[@0.1] hold:0 rest:2.5];
+    [self closePerson:app name:@"back to map" rest:2.5];
+    [self tap:@"open a person again" at:second rest:2.5];
+    [self tap:@"tap on the map" at:CGPointMake(50, 330) rest:2.5];
+    [self shot:@"after a tap on the map"];
+    [self tap:@"open a third time" at:second rest:2.5];
+    [self drag:@"pull away" points:@[P(w / 2, card), P(w / 2, card + 180)] times:@[@0.5] hold:0 rest:2.5];
+    [self shot:@"after pulling away"];
 }
 
 // A drag at a walking pace, with the public call, because the made-up touches above play faster than they are told.
@@ -177,20 +216,23 @@
     }
     [self shot:@"after a page"];
     if (app.staticTexts[@"Invite with a code"].exists) [self drag:@"flick back from a page" points:@[P(2, 400), P(w - 120, 400)] times:@[@0.3] hold:0 rest:2.5];
+    // The system's own swipe can miss touches that arrive in one burst.
+    if (app.staticTexts[@"Invite with a code"].exists) [self tap:@"back button" at:CGPointMake(42, 84) rest:2.5];
     [self shot:@"after a second try"];
     [self tap:@"heading to middle" at:CGPointMake(120, [self edge:app old:260] + 32) rest:2.5];
     XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
     CGPoint second = CGPointMake(125, h - 400 + 72);
     if (people.count > 1) { CGRect f = [people elementBoundByIndex:1].frame; second = CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)); }
     [self tap:@"open a person" at:second rest:2.5];
-    CGFloat card = [self edge:app old:h - 311] + 121;
+    CGFloat card = [self edge:app old:h - 442] + 121;
     [self shot:@"person"];
     [self slow:@"slow swipe to the next" in:app from:CGPointMake(330, card) to:CGPointMake(90, card) speed:240];
     [self shot:@"next"];
     [self slow:@"small swipe that returns" in:app from:CGPointMake(280, card) to:CGPointMake(220, card) speed:120];
     [self slow:@"slow swipe back" in:app from:CGPointMake(70, card) to:CGPointMake(310, card) speed:240];
     [self slow:@"person up" in:app from:CGPointMake(w / 2, card - 100) to:CGPointMake(w / 2, card - 320) speed:160];
-    [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
+    [self shot:@"person up"];
+    [self closePerson:app name:@"back to map" rest:2.5];
 }
 
 // Every height for the first time and for the second, without asking the app anything in between.
@@ -242,7 +284,6 @@
     [self shot:@"satellite"];
     [self tap:@"street again" at:CGPointMake(w - 38, low - 90) rest:3];
 }
-
 // Settings: up, a page in and back, and every way down.
 - (void)testSettings {
     XCUIApplication *app = [self open:@"set-home"];

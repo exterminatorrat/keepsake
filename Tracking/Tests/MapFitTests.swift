@@ -45,4 +45,26 @@ import Testing
         let room = room(top: 122, sheet: 240)
         #expect(holds(room, nora, MapFit.around(nora, others: others, spot: CGPoint(x: 201, y: 150), room: room)))
     }
+
+    /// A small iPhone, with someone coming to stand where the map buttons are.
+    @Test func stepsAsideForWhoeverWalksBehindAButton() {
+        let person = MapFit.Pin(radius: 24, below: 32)
+        let buttons = CGRect(x: 326, y: 286, width: 52, height: 112)
+        let room = MapFit.Room(free: CGRect(x: 8, y: 95, width: 374, height: 303), taken: [buttons])
+        let others = [CGSize(width: 104, height: 34), CGSize(width: 127, height: 68)].map { MapFit.Pin(offset: $0, radius: 24) }
+        let before = MapFit(spot: CGPoint(x: 195, y: 247)), after = MapFit.around(person, others: others, spot: before.spot, room: room)
+        #expect(before.clear([person] + others, in: room) == 2)
+        #expect(after.clear([person] + others, in: room) == 3)
+        #expect(after.spread < 1.3)
+    }
+
+    /// The sample family on a small iPhone. Stepping back alone never brings the one by the buttons out from behind them.
+    @Test func movesTheMapPastTheButtonsBeforeLettingAnyoneGo() {
+        let person = MapFit.Pin(radius: 26, below: 33.2), spot = CGPoint(x: 195, y: 246.5)
+        let others = [(19, -89), (64, 181), (220, 113), (179, 55)].map { MapFit.Pin(offset: CGSize(width: $0.0, height: $0.1), radius: 26) }
+        let room = MapFit.Room(free: CGRect(x: 8, y: 95, width: 374, height: 303), taken: [CGRect(x: 326, y: 286, width: 52, height: 112)])
+        let fit = MapFit.around(person, others: others, spot: spot, room: room)
+        for pin in [person] + others { #expect(holds(room, pin, fit)) }
+        #expect(fit.spread < 1.3)
+    }
 }

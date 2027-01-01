@@ -30,11 +30,6 @@ struct Stage: Equatable {
         let middle = tabBar - 359
         return Panel.Heights(low: tabBar - 180, middle: middle, full: min(controls + 56, middle - 100))
     }
-    /// Without a connection there is nothing above the message to pull up.
-    var offline: Panel.Heights {
-        let middle = tabBar - 318
-        return Panel.Heights(low: tabBar - 82, middle: middle, full: middle)
-    }
 }
 
 /// Keeps the swipe from the left edge working without a navigation bar.

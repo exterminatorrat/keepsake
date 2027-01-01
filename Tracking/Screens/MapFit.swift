@@ -19,25 +19,46 @@ struct MapFit: Equatable {
         let free: CGRect
         /// Smaller things inside it, like the map buttons and Apple's own label.
         var taken: [CGRect] = []
+
+        /// The whole of it first, then what is left beside, above and below each thing in it.
+        fileprivate var parts: [CGRect] {
+            [free] + taken.flatMap { thing in
+                [CGRect(x: free.minX, y: free.minY, width: thing.minX - free.minX, height: free.height),
+                 CGRect(x: thing.maxX, y: free.minY, width: free.maxX - thing.maxX, height: free.height),
+                 CGRect(x: free.minX, y: free.minY, width: free.width, height: thing.minY - free.minY),
+                 CGRect(x: free.minX, y: thing.maxY, width: free.width, height: free.maxY - thing.maxY)]
+            }.filter { $0.width > 0 && $0.height > 0 }
+        }
     }
 
     /// Keeps the design's place and scale when everyone is clear, then moves the map, then steps back to at most half
     /// the scale. If that is not enough, whoever is farthest away is let go.
     static func around(_ person: Pin, others: [Pin], spot: CGPoint, room: Room) -> MapFit {
-        // Someone the design's own view would not show stays out of it.
+        // Someone who would be off the screen even from the farthest step back stays out of it.
         let seen = CGRect(x: 0, y: 0, width: room.free.minX + room.free.maxX, height: room.free.maxY)
-        var near = others.filter { box($0, at: spot, spread: 1).intersects(seen) }
+        var near = others.filter { box($0, at: spot, spread: 2).intersects(seen) }
             .sorted { hypot($0.offset.width, $0.offset.height) < hypot($1.offset.width, $1.offset.height) }
         while true {
             let pins = [person] + near
             for step in 0...50 {
                 let spread = 1 / (1 - CGFloat(step) / 100)
-                guard let moved = place(pins, near: spot, spread: spread, in: room.free) else { continue }
-                let isClear = pins.allSatisfy { pin in !room.taken.contains { $0.intersects(box(pin, at: moved, spread: spread)) } }
-                if isClear { return MapFit(spot: moved, spread: spread) }
+                let clear = room.parts.compactMap { place(pins, near: spot, spread: spread, in: $0) }.filter { moved in
+                    pins.allSatisfy { pin in !room.taken.contains { $0.intersects(box(pin, at: moved, spread: spread)) } }
+                }
+                if let moved = clear.min(by: { hypot($0.x - spot.x, $0.y - spot.y) < hypot($1.x - spot.x, $1.y - spot.y) }) {
+                    return MapFit(spot: moved, spread: spread)
+                }
             }
             if near.popLast() == nil { return MapFit(spot: spot) }
         }
+    }
+
+    /// How many of these people stand clear of the edges and the buttons.
+    func clear(_ pins: [Pin], in room: Room) -> Int {
+        pins.count(where: { pin in
+            let box = Self.box(pin, at: spot, spread: spread)
+            return room.free.insetBy(dx: -0.5, dy: -0.5).contains(box) && !room.taken.contains { $0.intersects(box) }
+        })
     }
 
     /// The nearest place to `spot` that keeps every picture inside.

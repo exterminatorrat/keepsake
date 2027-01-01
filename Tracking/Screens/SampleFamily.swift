@@ -115,6 +115,8 @@ final class SampleFamily: PeopleSource {
         SampleStreets.names.map { ($0.name, $0.point.meters(to: point)) }.min { $0.1 < $1.1 }.flatMap { $0.1 < 450 ? $0.0 : nil }
     }
 
+    let yourBattery: Int? = 76
+
     func isSharing(with group: SharingGroup.ID) -> Bool { !hidden.contains(group) }
 
     func shareHistory(days: Int?, with group: SharingGroup.ID) async throws { more?.share(days: days, with: group) }
@@ -132,6 +134,15 @@ final class SampleDay: PagedHistory {
     private let now: Date?
     private let isBusy: Bool
     private let recording = UUID()
+    /// One day written out, with nothing before it.
+    private var only: [Leg]?
+
+    init(_ only: [Leg], now: Date?) {
+        self.only = only
+        self.now = now
+        person = SampleFamily.you
+        isBusy = false
+    }
 
     init(person: UUID, now: Date?, isBusy: Bool = false) {
         self.person = person
@@ -151,6 +162,7 @@ final class SampleDay: PagedHistory {
     private func legs(daysAgo: Int) -> [Leg] {
         typealias Streets = SampleStreets
         func minute(_ hour: Double, _ minute: Double) -> Double { hour * 60 + minute }
+        if let only { return daysAgo == 0 ? only : [] }
         if isBusy, daysAgo == 0, let legs = SampleMorning.legs(person) { return legs }
         switch person {
         case SampleFamily.nora where daysAgo != 1:

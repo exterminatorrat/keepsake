@@ -250,7 +250,7 @@ struct AccessPage: View {
         }
     }
 
-    /// A walk in London that has a hole in it. Never your own.
+    /// A drawn walk that has a hole in it. Never your own.
     private var picture: some View {
         ZStack(alignment: .topLeading) {
             Color(hex: 0xEDEEF1).overlay { Image("access.gap").resizable().scaledToFill() }

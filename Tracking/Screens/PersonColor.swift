@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One person's color in the four strengths it is used in, the same wherever they appear.
-struct PersonColor {
+struct PersonColor: Equatable {
     /// Behind a whole panel about them.
     let sky: Color
     /// The ground they stand on.

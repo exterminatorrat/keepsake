@@ -82,6 +82,7 @@ jobs:
             xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$DEVICE" \
               -derivedDataPath build -only-testing:Touches/Touches/$test CODE_SIGN_IDENTITY=- > test.log 2>&1 || tail -30 test.log > "out/$test.failed.txt"
             kill -INT $video; wait $video || true
+            [ -z "${{ matrix.sample }}" ] || wait $watcher || true
             kill $watcher 2>/dev/null || true
             grep -o "MARK .*" test.log | sed 's/^MARK //' > "out/$test.marks.csv"
             data=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)
@@ -104,14 +105,11 @@ jobs:
           xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map; sleep 30
           for screen in $(if [ -n "${{ matrix.text }}" ]; then cat Harness/large.txt; else cat Harness/screens.txt; fi); do
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
-            SIMCTL_CHILD_TZ=Europe/London xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" -AppleLocale en_AU > /dev/null
+            SIMCTL_CHILD_TZ=Europe/London xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" -AppleLocale en_IE > /dev/null
             sleep 8
             xcrun simctl io "$DEVICE" screenshot --type=png shot.png 2>/dev/null
             sips -s format jpeg -s formatOptions 88 shot.png --out "out/$screen.jpg" > /dev/null
           done
-          xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
-          xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map -pictures YES > /dev/null; sleep 20
-          cp "$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)"/Documents/*.png out/ 2>/dev/null || true
           cp ~/Library/Logs/DiagnosticReports/*Keepsake* out/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
