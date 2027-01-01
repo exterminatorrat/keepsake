@@ -26,3 +26,10 @@ p.write_text(s)
 a = pathlib.Path("Tracking/TrackingApp.swift"); t = a.read_text()
 assert "phoneTest.attach(tracker)" in t
 a.write_text(t.replace("        phoneTest.attach(tracker)\n", "        phoneTest.attach(tracker)\n        MotionProbe.start()\n        if UserDefaults.standard.bool(forKey: \"pictures\") { Task { await Pictures.make() } }\n", 1))
+
+p = pathlib.Path("Tracking/Screens/Panel.swift") if "pathlib" in globals() else a.parent / "Screens/Panel.swift"
+t = p.read_text()
+t = t.replace("        let move = pan.translation(in: view), speed = pan.velocity(in: view)\n        if isSideways {", "        let move = pan.translation(in: view), speed = pan.velocity(in: view)\n        MotionProbe.say(\"drag\\(pan.state.rawValue):\\(Int(move.y)):\\(Int(speed.y)):\\(isSideways ? 1 : 0):\\(held == nil ? 0 : 1)\")\n        if isSideways {", 1)
+t = t.replace("        guard size != .zero else { return }\n        held = nil\n", "        guard size != .zero else { return }\n        held = nil\n        MotionProbe.say(\"settle>\\(Int(heights[panel.stop]))\")\n", 1)
+assert t.count("MotionProbe.say") == 2
+p.write_text(t)

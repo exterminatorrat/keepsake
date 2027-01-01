@@ -422,11 +422,15 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
     /// Gives way to the list inside at full height, and takes over when that is at its start and the finger pulls down.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-        let speed = pan.velocity(in: view)
-        let point = pan.location(in: content.view)
+        let move = pan.translation(in: view)
+        var speed = pan.velocity(in: view)
+        // A finger that is first heard of when it is already far away has no speed yet.
+        if speed == .zero { speed = move }
+        // Where it was put down, which can be above a list that it has reached by now.
+        let now = pan.location(in: content.view), point = CGPoint(x: now.x - move.x, y: now.y - move.y)
         isSideways = abs(speed.x) > abs(speed.y)
         if isSideways {
-            if let sideways, sideways.band?.contains(point.y - pan.translation(in: view).y) ?? true { return true }
+            if let sideways, sideways.band?.contains(point.y) ?? true { return true }
             guard panel.stop != .full else { return false }
             isSideways = false
             // A row of faces that goes on past the edge takes this finger itself.

@@ -137,6 +137,23 @@
     [self play:@"catch and put back" paths:@[tap, grab] rest:3];
 }
 
+// The same drag up and down many times, to catch one that the panel doesn't answer.
+- (void)testAgain {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = [self edge:app old:h - 425] + 47;
+    CGFloat open = 118 + 45;
+    for (int i = 0; i < 14; i++) {
+        [self tap:@"up" at:CGPointMake(120, rest) rest:1.2];
+        [self drag:@"down" points:@[P(w / 2, open), P(w / 2, open + 220)] times:@[@1.2] hold:0.15 rest:1.4];
+        if ([self edge:app old:0] < 200) {
+            [_marks appendString:@"# STUCK\n"];
+            [self tap:@"tap down" at:CGPointMake(120, open) rest:1.5];
+        } else if ([self edge:app old:0] > 500) {
+            [self drag:@"low to middle" points:@[P(w / 2, 611 + 47), P(w / 2, 611 - 60)] times:@[@0.12] hold:0 rest:1.5];
+        }
+    }
+}
+
 - (void)closePerson:(XCUIApplication *)app name:(NSString *)name rest:(double)rest {
     CGRect f = app.buttons[@"close-person"].firstMatch.frame;
     [self tap:name at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:rest];

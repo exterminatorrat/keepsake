@@ -1,53 +1,33 @@
 [
  {
-  "name": "touch-panel",
+  "name": "again",
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "touch",
-  "tests": "testPanel testOpen testPerson"
+  "tests": "testAgain"
  },
  {
-  "name": "touch-set",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testSettings testPicker testStyles"
- },
- {
-  "name": "touch-day",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testDay testEveryone"
- },
- {
-  "name": "touch-enter",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testEnter testJoin"
- },
- {
-  "name": "sample-day",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "sample": "14 60",
-  "tests": "testDay"
- },
- {
-  "name": "touch-calm",
+  "name": "again-calm",
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "touch",
   "reduce": "yes",
-  "tests": "testDay testPanel"
+  "tests": "testAgain"
  },
  {
-  "name": "look-max",
+  "name": "look-huge",
   "ref": "",
-  "phone": "iPhone 17 Pro Max",
+  "phone": "iPhone 17 Pro",
   "what": "look",
-  "screens": "map expanded person-nora picker set style-standard sign-in join ready before-asks explore friends memories day day-full day-journey day-older everyone-day"
+  "text": "accessibility-large",
+  "screens": "before-asks sign-in map person-nora picker set style-standard"
+ },
+ {
+  "name": "sample-view",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "sample": "12 30",
+  "tests": "testDay"
  }
 ]

@@ -19,6 +19,7 @@ final class MotionProbe: NSObject {
     /// Every touch the app is given, and what the panel's finger follower makes of it.
     private let touches = TouchLog(target: nil, action: nil)
     fileprivate static var touch = ""
+    static func say(_ word: String) { touch += " " + word }
 
     static func start() {
         guard UserDefaults.standard.bool(forKey: "probe"), shared == nil else { return }
@@ -109,7 +110,7 @@ private final class TouchLog: UIGestureRecognizer {
         guard let touch = touches.first else { return }
         let point = touch.location(in: nil)
         let busy = (touch.gestureRecognizers ?? []).filter { $0.state == .began || $0.state == .changed }.map { String(describing: type(of: $0)) }
-        MotionProbe.touch = "\(kind)\(Int(point.x))/\(Int(point.y)) " + busy.joined(separator: " ")
+        MotionProbe.touch += " \(kind)\(Int(point.x))/\(Int(point.y)) " + busy.joined(separator: " ")
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { note("down", touches) }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { note("move", touches) }
