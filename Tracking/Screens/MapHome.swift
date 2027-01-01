@@ -39,6 +39,7 @@ struct MapHome: View {
     @State private var scene: MapScene
     @State private var turn = PageTurn()
     @State private var shelf = DetailShelf()
+    @State private var rehearsal = Rehearsal.waits
     /// The height the group's panel goes back to.
     @State private var former = Panel.Stop.middle
     @State private var question: Question?
@@ -62,6 +63,9 @@ struct MapHome: View {
         _later = State(initialValue: later)
         _panel = State(initialValue: Panel(stop ?? .middle))
     }
+
+    /// Someone's panel is drawn once before anyone asks for it.
+    private enum Rehearsal { case waits, runs, done }
 
     private var people: any PeopleSource { activities.people }
     private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups.first ?? Self.alone }
@@ -119,6 +123,7 @@ struct MapHome: View {
         .environment(\.startRecording) { if tracker.state == .off || tracker.state == .permissionRequired { perform(.start) } }
         .task(id: Refresh(state: tracker.state, onScreen: isOnScreen, group: group.id)) { await refresh() }
         .task(id: Watch(onScreen: isOnScreen, group: group.id)) { if isOnScreen { await people.watch(group.id) } }
+        .task(id: members.contains { $0.position != nil }) { await rehearse() }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: look) { if !Demo.isOn { look.save() } }
         // Only the clock and the battery above all this turn white.
@@ -249,10 +254,13 @@ struct MapHome: View {
                 go(to: aim(stage, detail, members))
             }
         }
-        .onChange(of: Aim(person: memberID, group: group.id, stage: stage, hasPlace: members.contains { $0.position != nil })) { old, new in
+        .onChange(of: Aim(person: memberID, group: group.id, stage: stage, placed: Set(members.filter { $0.position != nil }.map(\.id)))) { old, new in
             // A screen that gets its real size or margins only now was never seen with the others.
             let isSameScreen = old.stage == new.stage
-            if isSameScreen, old.person != new.person, old.group == new.group {
+            if old.isSameView(as: new), !old.placed.isEmpty {
+                // Makes room for whoever has just come, and never because someone has gone.
+                if memberID == nil, !hand.hasMoved, !new.placed.isSubset(of: old.placed) { go(to: aim(stage, detail, members)) }
+            } else if isSameScreen, old.person != new.person, old.group == new.group {
                 // Going back leaves the map alone, and someone without a place has nowhere to go.
                 if person?.position != nil { go(to: aim(stage, detail, members)) }
             } else if isSameScreen || !hand.hasMoved { go(to: aim(stage, detail, members), glides: isSameScreen) }
@@ -273,7 +281,11 @@ struct MapHome: View {
         let person: Person.ID?
         let group: SharingGroup.ID
         let stage: Stage
-        let hasPlace: Bool
+        /// Everyone who has a place. Yours often comes a moment after the others'.
+        let placed: Set<Person.ID>
+
+        /// Whether only the people on the map are others than before.
+        func isSameView(as other: Aim) -> Bool { person == other.person && group == other.group && stage == other.stage }
     }
 
     /// Who the map is about. Without a place for the one you picked, it still shows where the others are.
@@ -356,6 +368,9 @@ struct MapHome: View {
             grabber: detail?.person.color.mid ?? .grabber
         ) {
             ZStack(alignment: .top) {
+                if isHome, rehearsal == .runs, let person = members.first {
+                    PersonRehearsal(detail: self.detail(person, members: members, width: width, now: now), group: group)
+                }
                 // Stays where it is under a person, so that going back has nothing to build.
                 Kept(key: GroupPanel.Key(stage: stage, group: group, members: members, now: now, offline: offline, notice: notice)) {
                     GroupPanel(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, offline: offline, notice: notice,
@@ -482,6 +497,16 @@ struct MapHome: View {
             }
             try? await Task.sleep(for: .seconds(30))
         }
+    }
+
+    /// Once the map has settled, and never while a finger is on the panel.
+    private func rehearse() async {
+        guard rehearsal == .waits, members.contains(where: { $0.position != nil }) else { return }
+        repeat { try? await Task.sleep(for: .seconds(1)) } while panel.isHeld && !Task.isCancelled
+        guard !Task.isCancelled else { return }
+        rehearsal = memberID == nil ? .runs : .done
+        try? await Task.sleep(for: .milliseconds(300))
+        rehearsal = .done
     }
 
     private func perform(_ action: RecordingStatus.Action) {
