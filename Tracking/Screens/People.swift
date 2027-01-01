@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import UIKit
 
 /// People who agreed to see each other: a family, or friends on a trip.
 struct SharingGroup: Identifiable, Hashable, Sendable {
@@ -128,6 +129,10 @@ protocol PeopleSource: AnyObject {
     func history(of person: Person.ID, in group: SharingGroup.ID) -> (any SavedHistory)?
     /// Known street names, so a made-up day never asks Apple about them.
     func road(near point: DayJournal.Point) -> String?
+    /// A known address, for the same reason.
+    func address(near point: DayJournal.Point) -> Address?
+    /// How full your own phone's battery is, in percent. Nil when it doesn't say.
+    var yourBattery: Int? { get }
     /// Whether this group can see you. Always your own choice.
     func isSharing(with group: SharingGroup.ID) -> Bool
     func setSharing(_ sharing: Bool, with group: SharingGroup.ID)
@@ -154,6 +159,12 @@ protocol PeopleSource: AnyObject {
 
 /// What a source without a server answers.
 extension PeopleSource {
+    func address(near point: DayJournal.Point) -> Address? { nil }
+    var yourBattery: Int? {
+        let device = UIDevice.current
+        if !device.isBatteryMonitoringEnabled { device.isBatteryMonitoringEnabled = true }
+        return device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
+    }
     var account: YourAccount? { nil }
     func watch(_ group: SharingGroup.ID) async {}
     func refresh() async {}

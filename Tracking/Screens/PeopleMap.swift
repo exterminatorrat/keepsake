@@ -20,6 +20,8 @@ struct MapTarget {
     let fit: MapFit
     var number = 0
     var glides = true
+    /// Moves without coming closer or going away.
+    var keepsZoom = false
 
     /// Meters shown by one point of the design's maps.
     static let scale: CGFloat = 1.92
@@ -33,17 +35,23 @@ struct MapTarget {
         CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + stage.home.middle) / 2)
     }
 
+    /// Someone in the middle of what their panel leaves free, as near as the map already was.
+    static func person(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage, edge: CGFloat) -> MapTarget {
+        var fit = MapTarget.around(point, others: others, stage: stage).fit
+        // A little higher than the middle, because the pointer hangs below the face.
+        fit.spot = CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + edge) / 2 - 27 + MapPin.Size.chosen.rise)
+        return MapTarget(place: MKMapPoint(point.coordinate), fit: fit, keepsZoom: true)
+    }
+
     /// Everyone near the person in view, between the controls and the panel at its usual height.
-    static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage, isOne: Bool) -> MapTarget {
+    static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage) -> MapTarget {
         let place = MKMapPoint(point.coordinate)
         let sheet = stage.home.middle
         let unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
-        let size = isOne ? MapPin.Size.chosen : .usual, other = isOne ? MapPin.Size.others : .usual
+        let size = MapPin.Size.usual
         let around = others.map { point in
             let there = MKMapPoint(point.coordinate)
-            // Faces are fitted, and each stands above its place on its own pointer.
-            let lift = size.rise - other.rise
-            return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit + lift), radius: other.rawValue / 2)
+            return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit), radius: size.rawValue / 2)
         }
         let top = stage.controls + Stage.control + 4, buttons = Stage.control * 2 + MapButtons.gap * 2
         var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: around, spot: middle(stage), room: MapFit.Room(
@@ -55,18 +63,28 @@ struct MapTarget {
     }
 }
 
+/// The way someone is on right now, drawn like it is everywhere else.
+struct MapRoute: Equatable {
+    let way: DayLine.Way
+    let lines: [[DayJournal.Point]]
+    let color: PersonColor
+}
+
 /// Whether someone has moved the map by hand since it was last sent somewhere.
 @MainActor final class MapHand { var hasMoved = false }
 
 /// Apple's map with people on it. Its size and margins never change, so nothing but a new target moves it.
 struct PeopleMap: UIViewRepresentable {
     let marks: [MapMark]
+    let route: MapRoute?
     let target: MapTarget?
     let satellite: Bool
     /// What the sheet covers at its lowest, which Apple's own label stays above.
     let bottom: CGFloat
     let hand: MapHand
     let select: (Person) -> Void
+    /// A tap on nobody.
+    let tapped: () -> Void
 
     func makeCoordinator() -> MapDriver { MapDriver(hand: hand) }
 
@@ -89,8 +107,10 @@ struct PeopleMap: UIViewRepresentable {
 
     private func update(_ map: SteadyMap, _ driver: MapDriver, animated: Bool) {
         driver.select = select
+        driver.tapped = tapped
         driver.dress(map, satellite: satellite)
         driver.show(marks, on: map, animated: animated)
+        driver.show(route, on: map)
         if let target { driver.go(to: target, on: map, animated: animated) }
     }
 }
@@ -110,10 +130,14 @@ final class SteadyMap: MKMapView {
 @MainActor
 final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
     var select: (Person) -> Void = { _ in }
+    var tapped: () -> Void = {}
 
     private let hand: MapHand
     private var pins: [Person.ID: PersonPin] = [:]
     private var circles: [Person.ID: MKCircle] = [:]
+    private var route: MapRoute?
+    private var lines: [MKPolyline] = []
+    private let once = UITapGestureRecognizer()
     private var satellite: Bool?
     private var shown: Int?
     private var waiting: MapTarget?
@@ -145,15 +169,17 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     }
 
     private func look(at target: MapTarget, on map: MKMapView, animated: Bool) {
+        // Before the lens is measured there is no zoom to keep.
+        let seen = target.keepsZoom && self.lens?.size == map.bounds.size ? map.camera.centerCoordinateDistance : nil
         let lens = lens(of: map, near: target.place)
-        let meters = MapTarget.scale * target.fit.spread
+        let meters = seen.map { $0 * lens.scale } ?? MapTarget.scale * target.fit.spread
         let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * meters
         let center = MKMapPoint(x: target.place.x + unit * (lens.middle.x - target.fit.spot.x), y: target.place.y + unit * (lens.middle.y - target.fit.spot.y))
         let camera = MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: meters / lens.scale, pitch: 0, heading: 0)
         // Flying across a city shows only grey tiles on the way.
         let isNear = MKMapPoint(map.camera.centerCoordinate).distance(to: center) < meters * map.bounds.height * 12
         guard animated, target.glides, isNear, !UIAccessibility.isReduceMotionEnabled else { map.setCamera(camera, animated: false); return }
-        UIView.animate(withDuration: 0.5, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) { map.camera = camera }
+        UIView.animate(springDuration: 0.38, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { map.camera = camera }
     }
 
     /// Measured on the map itself, once for each size, because Apple doesn't say how margins move the middle.
@@ -186,9 +212,26 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
             touch.delegate = self
             map.addGestureRecognizer(touch)
         }
+        once.addTarget(self, action: #selector(tap))
+        once.cancelsTouchesInView = false
+        once.delegate = self
+        once.require(toFail: twice)
+        map.addGestureRecognizer(once)
     }
 
     @objc private func moved() { hand.hasMoved = true }
+    @objc private func tap() { tapped() }
+
+    /// A tap on someone is theirs.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard recognizer === once else { return true }
+        var view = touch.view
+        while let next = view, !(next is MKMapView) {
+            if next is MKAnnotationView || next is UIControl { return false }
+            view = next.superview
+        }
+        return true
+    }
 
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
@@ -231,6 +274,18 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         circle(marks, on: map)
     }
 
+    func show(_ route: MapRoute?, on map: MKMapView) {
+        guard route != self.route else { return }
+        self.route = route
+        let old = lines
+        lines = (route?.lines ?? []).filter { $0.count > 1 }.map { line in
+            let points = line.map(\.coordinate)
+            return MKPolyline(coordinates: points, count: points.count)
+        }
+        map.addOverlays(lines, level: .aboveRoads)
+        map.removeOverlays(old)
+    }
+
     /// How far off a place that is no longer live may be.
     private func circle(_ marks: [MapMark], on map: MKMapView) {
         var wanted: [Person.ID: MKCircle] = [:]
@@ -258,6 +313,15 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     }
 
     func mapView(_ map: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
+        if let line = overlay as? MKPolyline, let route {
+            let drawn = MKPolylineRenderer(polyline: line), pen = DayPen.full(route.way)
+            drawn.strokeColor = UIColor(route.color.ink)
+            drawn.lineWidth = pen.width
+            drawn.lineCap = .round
+            drawn.lineJoin = .round
+            if let dash = pen.dash { drawn.lineDashPattern = [NSNumber(value: max(0.01, dash.on)), NSNumber(value: dash.off)] }
+            return drawn
+        }
         guard let circle = overlay as? MKCircle else { return MKOverlayRenderer(overlay: overlay) }
         let drawn = MKCircleRenderer(circle: circle)
         drawn.fillColor = UIColor(Color(hex: 0x75481A, 0.12))

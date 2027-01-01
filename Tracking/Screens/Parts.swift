@@ -1,27 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct Battery: View {
-    let percent: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Canvas { context, _ in
-                let ink = Color(hex: 0x171B27)
-                context.scaleBy(x: 26 / 27, y: 1)
-                context.stroke(Path(roundedRect: CGRect(x: 1, y: 2, width: 22, height: 12), cornerRadius: 2.8), with: .color(ink), lineWidth: 2)
-                let fill = CGRect(x: 3.5, y: 4, width: max(1.5, 17 * CGFloat(percent) / 100), height: 8)
-                context.fill(Path(roundedRect: fill, cornerRadius: 1.2), with: .color(Color(hex: percent > 20 ? 0x68C584 : 0xF05147)))
-                context.fill(Path(roundedRect: CGRect(x: 24, y: 5, width: 2.5, height: 6), cornerRadius: 1), with: .color(ink))
-            }
-            .frame(width: 26, height: 16)
-            Text("\(percent)%").inter(14.3, 730)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Battery \(percent) percent")
-    }
-}
-
 // MARK: Controls
 
 /// The round white buttons that float over the map and head every page.

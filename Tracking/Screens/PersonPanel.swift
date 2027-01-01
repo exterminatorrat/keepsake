@@ -1,0 +1,362 @@
+import SwiftUI
+
+/// All there is to show about someone, worked out before any of it is drawn.
+struct PersonDetail: Equatable {
+    enum Day: Equatable { case loading, failed, notShared, ready(DayJournal) }
+
+    let person: Person
+    let words: PersonWords
+    /// Nil where nobody stands.
+    let figure: Figure?
+    let plan: ScenePlan
+    let ground: DayGround
+    /// The names of the ground's stops.
+    let names: [String?]
+    let day: Day
+    /// Names and addresses for the day's list, by the number of the entry.
+    let places: [Int: String]
+    let now: Date
+    let isSparse: Bool
+
+    var hasDirections: Bool { !person.isYou && person.position != nil && person.sharing != .paused }
+    /// Large text puts one button under the other.
+    var isStacked: Bool { plan.scale > 1.15 }
+    var button: CGFloat { isStacked ? 60 : 50 }
+    /// The row with the switch for sharing your own place.
+    var sharing: CGFloat { (24 + 46 * plan.scale).rounded() }
+    /// What has to show at the usual height, down to the tabs.
+    var needed: CGFloat {
+        if person.isYou { return plan.height + sharing + button + 16 }
+        return plan.height + 16 + (hasDirections && isStacked ? 2 * button + 12 : button) + 16
+    }
+
+    @MainActor
+    init(_ person: Person, members: [Person], activities: Activities, group: SharingGroup.ID, width: CGFloat, textScale: CGFloat, now: Date, status: RecordingStatus? = nil) {
+        self.person = person
+        self.now = now
+        isSparse = textScale > 1.5
+        let scale = min(1.3, max(0.9, textScale)), roads = activities.roads, saved = activities.people.places(in: group)
+        let you = members.last { $0.isYou }?.position?.point
+        let journal = activities.journal(person, in: group, on: now)
+        // Only what needs a word from you replaces where you are.
+        words = status.map { PersonWords(title: $0.title, second: $0.detail) }
+            ?? PersonWords(person, journal: journal, places: saved, roads: roads, you: you, now: now)
+        let isLive = person.isLive(now: now)
+        figure = person.sharing == .paused || person.position == nil ? nil : isLive ? Figure(DayLine.Way(person.movement)) : .standing
+        plan = ScenePlan(words, name: person.name, isYou: person.isYou, figure: figure ?? .standing, width: width, scale: scale)
+        let line = activities.line(person, in: group, on: now)
+        ground = DayGround(line ?? DayLine(legs: []), now: now, ending: person.ending(line, now: now), figure: figure ?? .standing, in: plan.ground, calendar: person.calendar)
+        func name(_ point: DayJournal.Point) -> String? { saved.first { $0.contains(point) }?.name }
+        names = ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }
+        day = switch activities.day(person, in: group, on: now) {
+        case .loading: .loading
+        case .failed: .failed
+        case .notShared: .notShared
+        case .ready: journal.map { .ready($0) } ?? .loading
+        }
+        var places: [Int: String] = [:]
+        for entry in journal?.entries ?? [] {
+            guard case .stop(let stop) = entry.kind else { continue }
+            let address = roads.address(near: stop.point)
+            places[entry.id] = name(stop.point) ?? (address?.second == nil ? nil : address?.title) ?? roads.near(stop.point)
+        }
+        self.places = places
+    }
+}
+
+extension PersonWords {
+    /// What a phone says about itself, in place of where someone is.
+    init(title: String, second: String?) {
+        self.title = title
+        self.second = second
+    }
+}
+
+extension Person {
+    /// What is known about the time between the last piece of a day and now.
+    func ending(_ line: DayLine?, now: Date) -> DayLine.Ending {
+        if sharing == .paused { return .paused(pausedAt ?? line?.legs.last?.end ?? now) }
+        return isLive(now: now) ? .now : position.map { .lastSeen($0.seenAt) } ?? .now
+    }
+}
+
+/// Which of the group is in view, and how far a finger has moved on to the next.
+@Observable @MainActor
+final class PageTurn {
+    /// In pages. Only the offset of a scene reads this, because it changes with every frame.
+    var at: CGFloat = 0
+    /// The order of the list when the panel opened. Nobody changes places while you look at them.
+    private(set) var order: [Person.ID] = []
+
+    func open(_ id: Person.ID, in members: [Person]) {
+        order = members.map(\.id)
+        at = CGFloat(order.firstIndex(of: id) ?? 0)
+    }
+
+    func index(of id: Person.ID) -> Int? { order.firstIndex(of: id) }
+
+    /// A third of the way where there is nobody left.
+    func carry(_ move: CGFloat, from index: Int, width: CGFloat) {
+        let pages = -move / max(1, width), isEnd = pages < 0 ? index == 0 : index == order.count - 1
+        at = CGFloat(index) + (isEnd ? pages / 3 : pages)
+    }
+
+    /// Past 80 points or with a flick it goes on, and back when the finger turned around at the end.
+    nonisolated static func step(_ move: CGFloat, _ speed: CGFloat) -> Int {
+        if abs(speed) > 400 { return speed * move < 0 ? 0 : speed < 0 ? 1 : -1 }
+        return abs(move) > 80 ? (move < 0 ? 1 : -1) : 0
+    }
+}
+
+/// What can be done in someone's panel.
+struct PersonActions {
+    let close: () -> Void
+    let directions: () -> Void
+    let openDay: () -> Void
+    let openSharing: () -> Void
+    let reload: () -> Void
+    /// Turns sharing your own place with this group on or off.
+    let share: () -> Void
+    /// Goes on to the next person or the one before, without a finger.
+    let turn: (Int) -> Void
+}
+
+/// Someone in the one panel over the map. Their scene follows a finger to the next person, and the words under it change.
+struct PersonPanel: View {
+    let panel: Panel
+    let stage: Stage
+    let turn: PageTurn
+    let detail: PersonDetail
+    let other: (Person.ID) -> PersonDetail?
+    let group: SharingGroup
+    let isSharing: Bool
+    let actions: PersonActions
+
+    /// The one whose neighbours are ready. Nobody sees them before a finger moves, so they wait until everything stands still.
+    @State private var settled: Int?
+    @State private var isUp = false
+    @State private var bar: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let barHeight: CGFloat = 64
+    private var spring: Animation? { reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 1) }
+
+    var body: some View {
+        let isOpen = panel.nearest == .full, index = turn.index(of: detail.person.id) ?? 0
+        ZStack(alignment: .topLeading) {
+            ScrollView {
+                ZStack(alignment: .topLeading) {
+                    PersonPage(detail: detail, group: group, isSharing: isSharing, isOpen: isOpen, isReady: settled != nil || isOpen, actions: actions)
+                        .padding(.top, detail.plan.height)
+                        .id(detail.person.id)
+                        .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
+                    ForEach(pages(around: index), id: \.self) { page in scene(page, isCurrent: page == index) }
+                }
+                .frame(width: stage.size.width, alignment: .topLeading)
+                .padding(.bottom, stage.size.height - stage.tabBar + 24)
+            }
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(Demo.startsInList ? UnitPoint(x: 0, y: 0.4) : nil)
+            .modifier(ScrollsWhenOpen(panel: panel))
+            .onScrollGeometryChange(for: CGFloat.self) { [height = detail.plan.height] geometry in
+                min(1, max(0, (geometry.contentOffset.y - height + 24) / 24))
+            } action: { _, new in bar = new }
+
+            PersonBar(detail: detail, height: Self.barHeight).opacity(bar).allowsHitTesting(false).accessibilityHidden(true)
+            CloseButton(action: actions.close).offset(x: stage.size.width - 54, y: 10)
+        }
+        .onAppear { withAnimation(spring) { isUp = true } }
+        .task(id: index) {
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled { settled = index }
+        }
+    }
+
+    private func pages(around index: Int) -> [Int] {
+        turn.order.indices.filter { page in page == index || settled.map { abs(page - $0) <= 1 } == true && abs(page - index) <= 1 }
+    }
+
+    @ViewBuilder private func scene(_ page: Int, isCurrent: Bool) -> some View {
+        if let detail = isCurrent ? detail : other(turn.order[page]) {
+            PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, ground: detail.ground,
+                        figure: detail.figure, names: detail.names, calendar: detail.person.calendar, now: detail.now, isSparse: detail.isSparse, isUp: isUp)
+                .equatable()
+                .modifier(Turning(turn: turn, page: page, width: stage.size.width))
+                .accessibilityHidden(!isCurrent)
+                .accessibilityAction(named: "Next person") { actions.turn(1) }
+                .accessibilityAction(named: "Previous person") { actions.turn(-1) }
+        }
+    }
+
+    /// The only part that is drawn again while a finger moves.
+    private struct Turning: ViewModifier {
+        let turn: PageTurn
+        let page: Int
+        let width: CGFloat
+        func body(content: Content) -> some View { content.offset(x: (CGFloat(page) - turn.at) * width) }
+    }
+}
+
+/// A white circle with a cross, 32 wide and answering to 44.
+struct CloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Path { path in
+                path.move(to: CGPoint(x: 1, y: 1)); path.addLine(to: CGPoint(x: 11, y: 11))
+                path.move(to: CGPoint(x: 11, y: 1)); path.addLine(to: CGPoint(x: 1, y: 11))
+            }
+            .stroke(Color.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .frame(width: 12, height: 12)
+            .frame(width: 32, height: 32)
+            .background(.white, in: .circle)
+            .frame(width: 44, height: 44)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Close")
+        .accessibilityIdentifier("close-person")
+    }
+}
+
+/// What stays of the scene once the day has been pulled over it.
+private struct PersonBar: View {
+    let detail: PersonDetail
+    let height: CGFloat
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(detail.person.name).inter(22, 700, line: 28)
+            Text(short).inter(15, 400, detail.words.isOld ? .warning : .second, line: 20)
+        }
+        .padding(.leading, ScenePlan.margin)
+        .padding(.trailing, 64)
+        .padding(.top, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(height: height)
+        .background(detail.person.color.sky)
+        .overlay(alignment: .bottom) { Color.hairline.frame(height: 1) }
+    }
+
+    private var short: String { detail.words.state.components(separatedBy: ", ").first ?? "" }
+}
+
+/// Everything under the scene.
+private struct PersonPage: View {
+    let detail: PersonDetail
+    let group: SharingGroup
+    let isSharing: Bool
+    /// At full height the day itself is there, and the button that leads to it is gone.
+    let isOpen: Bool
+    let isReady: Bool
+    let actions: PersonActions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if detail.person.isYou { yours } else { buttons }
+            PersonToday(detail: detail, isReady: isReady, reload: actions.reload)
+                .padding(.top, 24)
+                .opacity(isOpen ? 1 : 0)
+                .accessibilityHidden(!isOpen)
+        }
+        .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 1), value: isOpen)
+    }
+
+    private var viewDay: some View {
+        PersonButton(title: "View day", isMain: false, height: detail.button, action: actions.openDay)
+            .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
+    }
+
+    @ViewBuilder private var buttons: some View {
+        let layout = detail.isStacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        if detail.hasDirections || !isOpen {
+            layout {
+                if detail.hasDirections { PersonButton(title: "Directions", isMain: true, height: detail.button, action: actions.directions) }
+                if !isOpen { viewDay }
+            }
+            .padding(.top, 16)
+            .padding(.horizontal, ScenePlan.margin)
+        }
+    }
+
+    private var yours: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(isSharing ? "Sharing with \(group.name)" : "Not sharing").inter(17, 600, line: 22)
+                    Text(audience).inter(15, 400, .second, line: 20)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Switch(isOn: isSharing, label: "Share your location with \(group.name)", action: actions.share)
+            }
+            .frame(height: detail.sharing)
+            .padding(.horizontal, ScenePlan.margin)
+            ZStack(alignment: .top) {
+                if isOpen {
+                    Button(action: actions.openSharing) {
+                        HStack {
+                            Text("Location sharing").inter(17, 600, line: 22)
+                            Spacer()
+                            Path { path in
+                                path.move(to: CGPoint(x: 1, y: 1)); path.addLine(to: CGPoint(x: 7, y: 7)); path.addLine(to: CGPoint(x: 1, y: 13))
+                            }
+                            .stroke(Color(hex: 0x8A8D9C), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                            .frame(width: 8, height: 14)
+                        }
+                        .padding(.horizontal, ScenePlan.margin)
+                        .frame(height: 60)
+                        .overlay(alignment: .top) { Color.hairline.frame(height: 1).padding(.horizontal, ScenePlan.margin) }
+                    }
+                    .buttonStyle(PressStyle())
+                    .transition(.opacity)
+                } else {
+                    viewDay.padding(.horizontal, ScenePlan.margin)
+                }
+            }
+            .frame(height: 60, alignment: .top)
+        }
+    }
+
+    /// Who sees you, which is worth a number and not only a name.
+    private var audience: String {
+        let count = group.memberCount - 1
+        guard isSharing else { return "This group can’t see where you are" }
+        return count == 1 ? "1 person can see where you are" : count > 1 ? "\(count) people can see where you are" : "Nobody else is here yet"
+    }
+}
+
+struct PersonButton: View {
+    let title: String
+    let isMain: Bool
+    let height: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).inter(17, 600, isMain ? .white : .ink, line: 22)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .background(isMain ? Color.ink : .soft, in: .rect(cornerRadius: 16, style: .circular))
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// On or off, 51 by 31 whatever the size of the text.
+struct Switch: View {
+    let isOn: Bool
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Capsule().fill(isOn ? Color(hex: 0x31AD69) : Color(hex: 0xC4C9D1)).frame(width: 51, height: 31)
+                .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(.white).frame(width: 27, height: 27).padding(2) }
+                .padding(.vertical, 7)
+        }
+        .buttonStyle(PressStyle())
+        .animation(.smooth(duration: 0.2), value: isOn)
+        .accessibilityRepresentation { Toggle(label, isOn: Binding(get: { isOn }, set: { _ in action() })) }
+    }
+}

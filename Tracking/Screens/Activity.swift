@@ -63,25 +63,40 @@ extension DayJournal {
 /// Street names for places nobody saved. Known names come first, then Apple's address lookup, one at a time.
 @Observable @MainActor
 final class RoadNames {
-    private var names: [String: String] = [:]
+    private var found: [String: (road: String, address: Address)] = [:]
     @ObservationIgnored private var asked: Set<String> = []
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private let known: @MainActor (DayJournal.Point) -> String?
+    @ObservationIgnored private let knownAddress: @MainActor (DayJournal.Point) -> Address?
 
-    init(known: @escaping @MainActor (DayJournal.Point) -> String?) { self.known = known }
+    init(known: @escaping @MainActor (DayJournal.Point) -> String?, address: @escaping @MainActor (DayJournal.Point) -> Address? = { _ in nil }) {
+        self.known = known
+        knownAddress = address
+    }
 
-    func name(near point: DayJournal.Point) -> String? {
-        if let name = known(point) { return name }
+    func name(near point: DayJournal.Point) -> String? { known(point) ?? look(near: point)?.road }
+
+    /// Everything that is known about a place. A known street stands in for it where nothing more is known.
+    func address(near point: DayJournal.Point) -> Address? {
+        knownAddress(point) ?? known(point).map { Address(title: $0) } ?? look(near: point)?.address
+    }
+
+    /// Whether Apple answered for this place, and not the person's own source.
+    func isLookedUp(_ point: DayJournal.Point) -> Bool { knownAddress(point) == nil && known(point) == nil }
+
+    private func look(near point: DayJournal.Point) -> (road: String, address: Address)? {
         // About ten metres. Kept in memory only, since the list itself says where someone has been.
         let key = String(format: "%.4f,%.4f", point.latitude, point.longitude)
-        if let name = names[key] { return name }
+        if let known = found[key] { return known }
         if asked.insert(key).inserted {
             queue = Task { [previous = queue] in
                 await previous?.value
                 let place = try? await CLGeocoder().reverseGeocodeLocation(
                     CLLocation(latitude: point.latitude, longitude: point.longitude)
                 ).first
-                if let name = place?.thoroughfare ?? place?.subLocality ?? place?.locality { names[key] = name }
+                if let place, let address = Address(place), let road = place.thoroughfare ?? place.subLocality ?? place.locality {
+                    found[key] = (road, address)
+                }
             }
         }
         return nil

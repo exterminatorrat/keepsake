@@ -1,51 +1,34 @@
 import SwiftUI
 
-extension DayLine.Drawing {
-    /// Level at both ends of every piece, so that each one runs on into the next.
-    fileprivate static func join(_ points: [CGPoint], in path: inout Path) {
-        for (a, b) in zip(points, points.dropFirst()) {
-            if a.y == b.y { path.addLine(to: b); continue }
-            let middle = (a.x + b.x) / 2
-            path.addCurve(to: b, control1: CGPoint(x: middle, y: a.y), control2: CGPoint(x: middle, y: b.y))
-        }
-    }
-}
-
-/// The ground under the line, down to the lower edge. It ends where nothing more is known.
-struct DayGroundShape: Shape {
-    let drawing: DayLine.Drawing
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let strokes = drawing.isOpen ? drawing.strokes.dropLast() : drawing.strokes[...]
-        guard let first = strokes.first?.points.first, let last = strokes.last?.points.last else { return path }
-        path.move(to: CGPoint(x: first.x, y: rect.height))
-        path.addLine(to: first)
-        for stroke in strokes {
-            if let start = stroke.points.first { path.addLine(to: start) }
-            DayLine.Drawing.join(stroke.points, in: &path)
-        }
-        path.addLine(to: CGPoint(x: last.x, y: rect.height))
-        path.closeSubpath()
-        return path.offsetBy(dx: rect.minX, dy: rect.minY)
-    }
-}
-
 /// How each way of getting somewhere is drawn.
-private struct DayPen {
+struct DayPen {
     let width: CGFloat
     /// The length of a dash between its two round ends, and of the gap after it. Nil for a full line.
     var dash: (on: CGFloat, off: CGFloat)?
 
+    private init(_ width: CGFloat, _ dash: (on: CGFloat, off: CGFloat)? = nil) { (self.width, self.dash) = (width, dash) }
+
     /// Dots walk, short dashes run, long dashes cycle, a full line drives, a thin one stays.
-    init(_ way: DayLine.Way, isLarge: Bool) {
+    static func thin(_ way: DayLine.Way) -> DayPen {
         switch way {
-        case .still: width = isLarge ? 2.5 : 2
-        case .walking: (width, dash) = isLarge ? (5, (0, 8)) : (3, (0, 5))
-        case .running: (width, dash) = isLarge ? (5, (5, 8)) : (3, (3.5, 5))
-        case .cycling: (width, dash) = isLarge ? (5, (11, 8)) : (3, (7, 5))
-        case .driving: width = isLarge ? 5.5 : 3.5
-        case .unknown: (width, dash) = isLarge ? (3, (0, 7)) : (2, (0, 5))
+        case .still: DayPen(2)
+        case .walking: DayPen(3, (0, 5))
+        case .running: DayPen(3, (3.5, 5))
+        case .cycling: DayPen(3, (7, 5))
+        case .driving: DayPen(3.5)
+        case .unknown: DayPen(2, (0, 5))
+        }
+    }
+
+    /// On the ground, on the map and beside the day, where there is room for the whole size.
+    static func full(_ way: DayLine.Way, over length: CGFloat = .infinity) -> DayPen {
+        switch way {
+        case .still: DayPen(2.5)
+        case .walking: DayPen(5, (0, 8))
+        case .running: DayPen(5, (6, 8))
+        case .cycling: DayPen(5, (length < 30 ? 5 : 11, 8))
+        case .driving: DayPen(5.5)
+        case .unknown: DayPen(3, (0, 7))
         }
     }
 
@@ -58,20 +41,31 @@ private struct DayPen {
         style.dash = [on, max(0.5, (length - count * on) / (count - 1) - 0.001)]
         return style
     }
+
+    /// Dots that leave the place at the end free, where something else begins. Everything that isn't a dot fills the length.
+    func open(over length: CGFloat) -> StrokeStyle {
+        guard let dash, dash.on == 0 else { return style(over: length) }
+        var style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+        let count = max(1, (length / dash.off).rounded())
+        // A hair wider, or rounding would put one more dot at the very end.
+        style.dash = [0.01, length / count - 0.01 + 0.02]
+        return style
+    }
 }
 
 /// A curve as short straight pieces, which can be measured and cut.
-private struct DayThread {
+struct DayThread {
     private(set) var points: [CGPoint]
 
-    init(_ stroke: DayLine.Drawing.Stroke) {
-        points = Array(stroke.points.prefix(1))
-        for (a, b) in zip(stroke.points, stroke.points.dropFirst()) {
-            if a.y == b.y { points.append(b); continue }
+    /// Level at every one of the points, so that each piece runs on into the next.
+    init(_ points: [CGPoint]) {
+        self.points = Array(points.prefix(1))
+        for (a, b) in zip(points, points.dropFirst()) {
+            if a.y == b.y { self.points.append(b); continue }
             for step in 1...24 {
                 let t = CGFloat(step) / 24, rest = 1 - t
                 let sway = 3 * rest * t * (a.x + b.x) / 2
-                points.append(CGPoint(x: rest * rest * rest * a.x + sway + t * t * t * b.x, y: a.y + (b.y - a.y) * t * t * (3 - 2 * t)))
+                self.points.append(CGPoint(x: rest * rest * rest * a.x + sway + t * t * t * b.x, y: a.y + (b.y - a.y) * t * t * (3 - 2 * t)))
             }
         }
     }
@@ -97,7 +91,6 @@ private struct DayThread {
 struct DayLineView: View {
     let drawing: DayLine.Drawing
     let color: Color
-    var isLarge = false
 
     var body: some View {
         // Plain shapes, because a Canvas holds up the sheet on its way when it is drawn for the first time.
@@ -124,19 +117,19 @@ struct DayLineView: View {
     }
 
     private func marks(in size: CGSize) -> [Mark] {
-        let dot: CGFloat = isLarge ? 12 : 7
+        let dot: CGFloat = 7
         let end = drawing.end.map { CGPoint(x: min($0.x, size.width - dot / 2), y: $0.y) }
         let hasDot = end != nil && !drawing.isPaused
-        func isBroken(_ index: Int) -> Bool { drawing.strokes.indices.contains(index) && DayPen(drawing.strokes[index].way, isLarge: isLarge).dash != nil }
+        func isBroken(_ index: Int) -> Bool { drawing.strokes.indices.contains(index) && DayPen.thin(drawing.strokes[index].way).dash != nil }
 
         func mark(_ index: Int) -> Mark? {
-            let stroke = drawing.strokes[index], pen = DayPen(stroke.way, isLarge: isLarge)
+            let stroke = drawing.strokes[index], pen = DayPen.thin(stroke.way)
             guard var start = stroke.points.first?.x, var stop = stroke.points.last?.x else { return nil }
             // Dots and dashes stand a little apart from what comes before and after.
             if isBroken(index) != isBroken(index - 1), index > 0 { start += 2.5 }
             if isBroken(index) != isBroken(index + 1), index < drawing.strokes.count - 1 { stop -= 2.5 }
             if hasDot, let end, stop > end.x - dot, start < end.x { stop = pen.dash == nil ? end.x : end.x - dot / 2 - 3 - pen.width / 2 }
-            var thread = DayThread(stroke)
+            var thread = DayThread(stroke.points)
             thread.cut(from: start, to: stop)
             let length = thread.length
             guard length > 0 else { return nil }
@@ -158,7 +151,7 @@ struct DayLineView: View {
         }
         marks.append(Mark(path: circle(around: end, dot), color: drawing.isOpen ? .white : color))
         if drawing.isOpen {
-            let line: CGFloat = isLarge ? 2.5 : 1.5
+            let line: CGFloat = 1.5
             marks.append(Mark(path: circle(around: end, dot - line), color: color, style: StrokeStyle(lineWidth: line)))
         }
         return marks

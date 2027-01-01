@@ -17,14 +17,34 @@ enum Demo {
 
     static var isOn: Bool { screen != nil }
     static var startsAtBottom: Bool { screen == "activity-scrolled" }
+    static var startsInList: Bool { screen == "person-busy-scrolled" }
 
     #if DEBUG
     /// Tuesday, September 29, 2026, at 9:41 AM in London. The design's own day.
     private static let morning = Date(timeIntervalSince1970: 1_790_671_260)
     private static let night = morning.addingTimeInterval(12 * 3600)
 
+    /// The moment behind `person-car`, and whether it is pulled up.
+    static func scene(_ name: String) -> (name: String, stop: Panel.Stop)? {
+        guard name.hasPrefix("person-") else { return nil }
+        let isFull = name.hasSuffix("-full") || name.hasPrefix("person-busy")
+        let scene = name.dropFirst(7).replacing("-full", with: "").replacing("-scrolled", with: "")
+        return SampleScene.names.contains(scene) ? (scene, isFull ? .full : .middle) : nil
+    }
+
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
+        if let scene = scene(name) {
+            let people = SampleScene(scene.name, morning: morning)
+            DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: people.yours))
+                .dynamicTypeSize(scene.name == "large" ? .xxxLarge : scene.name == "huge" ? .accessibility3 : .large)
+        } else {
+            family(name, tracker: tracker)
+        }
+    }
+
+    @ViewBuilder
+    private static func family(_ name: String, tracker: TrackingService) -> some View {
         let isLate = ["day", "group-day"].contains(name)
         // The pages about one day were drawn from a quieter one.
         let isBusy = !isLate && !["activity", "activity-scrolled", "no-activity-today", "journey", "visit"].contains(name)
@@ -78,14 +98,14 @@ private struct DemoRoot: View {
         let people = activities.people
         let group = people.groups[0]
         let nora = people.people(in: group.id)[0]
+        let scene = Demo.scene(name), subject = (people as? SampleScene)?.subject
         let member = { (id: UUID, stop: Panel.Stop) in MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop) }
         Group {
-            switch name {
+            if let scene, let subject { member(subject, scene.stop) } else { switch name {
             case "expanded": MapHome(tracker: tracker, activities: activities, stop: .full)
             case "low": MapHome(tracker: tracker, activities: activities, stop: .low)
             case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
             case "member-card": member(nora.id, .middle)
-            case "member-low": member(nora.id, .low)
             case "detail": member(nora.id, .full)
             case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
             case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
@@ -104,7 +124,7 @@ private struct DemoRoot: View {
             default:
                 if let page = DemoPage(name: name, people: people) { NavigationStack { page } }
                 else { MapHome(tracker: tracker, activities: activities) }
-            }
+            } }
         }
         .statusBarHidden(Demo.isBoard)
         .task {

@@ -1,1 +1,1 @@
-map expanded low member-low member-card detail paused last-known selector manage offline
+map person-nora person-nora-full person-car person-still person-you person-you-full person-last person-paused person-busy person-busy-scrolled person-large person-huge person-cycling person-no-day person-loading member-card selector
