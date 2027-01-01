@@ -99,6 +99,8 @@ struct Person: Identifiable, Hashable, Sendable {
     var isOwner = false
     /// Whether they let this group see their past days.
     var showsDays = true
+    /// How many of their days this group can open. 0 is none, nil is everything they shared.
+    var historyDays: Int? = 7
 
     var calendar: Calendar {
         var calendar = Calendar.current

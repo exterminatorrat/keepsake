@@ -310,7 +310,8 @@ final class Sharing: PeopleSource {
                 },
                 batteryPercent: member.device?.batteryLevel.map { Int(($0 * 100).rounded()) },
                 lastConnected: member.device?.lastContactAt.addingTimeInterval(shift),
-                look: index % PersonColor.others.count, isOwner: member.role == "owner", showsDays: member.historyDays != 0
+                look: index % PersonColor.others.count, isOwner: member.role == "owner", showsDays: member.historyDays != 0,
+                historyDays: member.historyDays
             )
         }
         if members[snapshot.group.id] != next { members[snapshot.group.id] = next }
