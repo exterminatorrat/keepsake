@@ -265,6 +265,7 @@ struct MapHome: View {
                 if person?.position != nil { go(to: aim(stage, detail, members)) }
             } else if isSameScreen || !hand.hasMoved { go(to: aim(stage, detail, members), glides: isSameScreen) }
         }
+        .onChange(of: everyone.compactMap { $0.position?.point }) { _, points in makeRoom(for: points, stage, members) }
     }
 
     private func top(_ stage: Stage) -> some View {
@@ -320,6 +321,13 @@ struct MapHome: View {
         // Small steps stay small steps of the picture, and a map that shows you instead stays with you.
         guard MKMapPoint(old.coordinate).distance(to: target.place) < 25, MKMapPoint(point.coordinate).distance(to: target.place) >= 25 else { return }
         go(to: aim(stage, detail, members))
+    }
+
+    /// Steps aside when someone walks behind a button or off the edge, and only if that shows more people than before.
+    private func makeRoom(for points: [DayJournal.Point], _ stage: Stage, _ members: [Person]) {
+        guard memberID == nil, !hand.hasMoved, let target, !target.keepsZoom, let point = chosenPoint(members),
+              MKMapPoint(point.coordinate).distance(to: target.place) < 25, let next = aim(stage, nil, members) else { return }
+        if next.clear(points, stage: stage) > target.clear(points, stage: stage) { go(to: next) }
     }
 
     private func locate(_ stage: Stage) {

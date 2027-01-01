@@ -45,4 +45,16 @@ import Testing
         let room = room(top: 122, sheet: 240)
         #expect(holds(room, nora, MapFit.around(nora, others: others, spot: CGPoint(x: 201, y: 150), room: room)))
     }
+
+    /// A small iPhone, with someone coming to stand where the map buttons are.
+    @Test func stepsAsideForWhoeverWalksBehindAButton() {
+        let person = MapFit.Pin(radius: 24, below: 32)
+        let buttons = CGRect(x: 326, y: 286, width: 52, height: 112)
+        let room = MapFit.Room(free: CGRect(x: 8, y: 95, width: 374, height: 303), taken: [buttons])
+        let others = [CGSize(width: 104, height: 34), CGSize(width: 127, height: 68)].map { MapFit.Pin(offset: $0, radius: 24) }
+        let before = MapFit(spot: CGPoint(x: 195, y: 247)), after = MapFit.around(person, others: others, spot: before.spot, room: room)
+        #expect(before.clear([person] + others, in: room) == 2)
+        #expect(after.clear([person] + others, in: room) == 3)
+        #expect(after.spread < 1.3)
+    }
 }
