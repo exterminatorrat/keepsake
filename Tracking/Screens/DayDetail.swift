@@ -146,7 +146,7 @@ struct DayDetail: Equatable {
         let yours = members.last { $0.isYou }?.timeZone ?? .current, day = list.span.start
         guard person.timeZone.secondsFromGMT(for: day) != yours.secondsFromGMT(for: day) else { return nil }
         let town = list.rows.lazy.compactMap(\.point).first.flatMap { roads.address(near: $0)?.town }
-        return Words.clock(of: town ?? person.timeZone.identifier.split(separator: "/").last.map { $0.replacing("_", with: " ") } ?? "")
+        return Words.clock(of: town ?? person.timeZone.identifier.split(separator: "/").last.map { String($0).replacing("_", with: " ") } ?? "")
     }
 
     // MARK: Heights
