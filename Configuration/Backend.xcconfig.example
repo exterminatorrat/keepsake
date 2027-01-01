@@ -1,0 +1,10 @@
+// Copy this file to Backend.xcconfig in the same folder and fill in your own values. Git ignores the copy.
+// The address and the publishable key are in the Supabase dashboard under Project Settings. Never put a secret key here.
+// The $() keeps Xcode from reading the two slashes as a comment.
+KEEPSAKE_SUPABASE_URL = https:/$()/YOUR-PROJECT.supabase.co
+KEEPSAKE_SUPABASE_PUBLISHABLE_KEY = sb_publishable_YOUR_KEY
+
+// For an iPhone: your team's ten characters from the Apple developer site, and a name nobody else uses.
+// Leave these two out for the simulator.
+DEVELOPMENT_TEAM = YOURTEAMID
+KEEPSAKE_BUNDLE_IDENTIFIER = com.example.keepsake

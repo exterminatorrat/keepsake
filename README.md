@@ -1,6 +1,8 @@
 # Keepsake
 
-Keepsake is a native iOS prototype for recording and revisiting daily routes.
+Keepsake is a native iOS prototype for recording and revisiting daily routes, and for seeing where family and friends are.
+
+The joined app is `Tracking/KeepsakeTracking.xcodeproj`: [what it does and how to run it](Tracking/README.md), [how places reach other people](Sync/README.md), [one day with it on an iPhone](Tracking/PHONE-TEST.md). The sections below describe the older app in `Keepsake.xcodeproj`.
 
 ## Local recorder foundation
 

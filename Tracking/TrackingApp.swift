@@ -3,31 +3,41 @@ import UIKit
 
 @MainActor
 final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
+    #if DEBUG && targetEnvironment(simulator)
+    let tracker = SimulatorRouteTest.tracker()
+    #else
     let tracker = TrackingService()
-    private var launchTask = UIBackgroundTaskIdentifier.invalid
+    #endif
+    #if DEBUG
+    let phoneTest = PhoneTestLog()
+    #endif
+    private(set) lazy var sharing = Sharing.make(tracker: tracker)
+    private(set) lazy var activities = Activities(people: sharing, yours: tracker)
+
+    /// The tracker first: recording never waits for an account or a server.
+    func open() async {
+        await tracker.restore()
+        if !Demo.isOn { await sharing.open() }
+    }
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        launchTask = application.beginBackgroundTask(withName: "Verify local recording") { [weak self] in
-            self?.endLaunchTask()
-        }
+        #if DEBUG
+        phoneTest.attach(tracker)
+        #endif
+        let time = BackgroundTime("Verify local recording")
         Task {
-            await tracker.restore()
-            endLaunchTask()
+            await open()
+            await tracker.settle(within: 25)
+            time.end()
         }
         return true
     }
 
-    private func endLaunchTask() {
-        guard launchTask != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(launchTask)
-        launchTask = .invalid
-    }
-
     func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
-        Task { await tracker.restore() }
+        Task { await open() }
     }
 }
 
@@ -36,11 +46,39 @@ struct TrackingApp: App {
     @UIApplicationDelegateAdaptor(TrackingAppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
 
+    @ViewBuilder private var root: some View {
+        #if DEBUG
+        if let name = Demo.screen {
+            Demo.view(name, tracker: delegate.tracker)
+        } else {
+            JoinRoot(tracker: delegate.tracker, activities: delegate.activities, sharing: delegate.sharing)
+        }
+        #else
+        JoinRoot(tracker: delegate.tracker, activities: delegate.activities, sharing: delegate.sharing)
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            RecordingControls(tracker: delegate.tracker)
+            root
+                // The design is a light one. A dark one is not drawn yet.
+                .preferredColorScheme(.light)
+                #if DEBUG
+                .environment(delegate.phoneTest)
+                #endif
+                .onOpenURL { link in
+                    if !Demo.isOn { Task { await delegate.sharing.you.open(link: link) } }
+                }
                 .onChange(of: phase) { _, phase in
-                    if phase == .active { Task { await delegate.tracker.restore() } }
+                    #if DEBUG
+                    if phase == .active { delegate.phoneTest.screen(PhoneTestSummary.opened) }
+                    if phase == .background { delegate.phoneTest.screen("Left") }
+                    #endif
+                    if phase == .active { Task { await delegate.open() } }
+                    #if DEBUG && targetEnvironment(simulator)
+                    if phase == .active { Task { await SimulatorRouteTest.opened(delegate.tracker, delegate.phoneTest) } }
+                    if phase == .active { Task { await SimulatorFamilyTest.run(delegate.sharing, delegate.tracker) } }
+                    #endif
                 }
         }
     }
@@ -108,8 +146,9 @@ private struct HistoryReport: View {
     }
 }
 
-private struct RecordingControls: View {
+struct RecordingControls: View {
     let tracker: TrackingService
+    @Environment(\.dismiss) private var dismiss
     @State private var showReport = false
     @State private var confirmClear = false
     @State private var clearError = false
@@ -145,7 +184,7 @@ private struct RecordingControls: View {
                         Button("Start persistent recording") { Task { await tracker.start() } }
                     }
                 } footer: {
-                    Text("Recording continues while locked and can resume after iOS interruptions. Nothing uploads. iOS may pause updates, and force-quitting can leave a gap.")
+                    Text("Recording continues while locked and can resume after iOS interruptions. Only the groups you share with get your places. If iOS closes the app, it can start again once you move about 500 metres. Swiping the app away can leave a gap until you open it.")
                 }
                 Section {
                     Button { showReport = true } label: {
@@ -192,18 +231,22 @@ private struct RecordingControls: View {
                         LabeledContent("Accuracy", value: "±\(fix.horizontalAccuracy.formatted(.number.precision(.fractionLength(0)))) m")
                     }
                 }
+                #if DEBUG
+                PhoneTestControls()
+                #endif
                 if tracker.canClear {
                     Section {
                         Button("Clear recording history", role: .destructive) { confirmClear = true }
                     } footer: {
-                        Text("History is kept locally for 90 days. Expired records are removed in batches.")
+                        Text("History stays on this iPhone for 90 days. Clearing it also takes what your groups can see of it away, as soon as this iPhone is online.")
                     }
                 }
                 if tracker.maintenanceFailed { Text("Storage cleanup is pending.") }
             }
-            .navigationTitle("Keepsake Tracking")
+            .navigationTitle("Recording")
+            .toolbar { Button("Done") { dismiss() } }
             .sheet(isPresented: $showReport) { HistoryReport(tracker: tracker) }
-            .confirmationDialog("Clear all local recordings?", isPresented: $confirmClear) {
+            .confirmationDialog("Clear all your recordings?", isPresented: $confirmClear) {
                 Button("Clear history", role: .destructive) {
                     Task {
                         do { try await tracker.clearHistory() }
@@ -215,3 +258,38 @@ private struct RecordingControls: View {
         }
     }
 }
+
+#if DEBUG
+/// Carry the phone for a day, note what happens, read the answer. Not in the version people get.
+private struct PhoneTestControls: View {
+    @Environment(PhoneTestLog.self) private var log
+    @State private var summary: String?
+    @State private var confirmErase = false
+
+    var body: some View {
+        Section {
+            if log.isOn {
+                Menu("Note what is happening") {
+                    ForEach(PhoneTestLog.marks, id: \.self) { mark in Button(mark) { log.mark(mark) } }
+                }
+                Button("Show result") { summary = PhoneTestSummary(log.entries()).text }
+                if let summary {
+                    Text(summary).font(.footnote).textSelection(.enabled)
+                    ShareLink("Share result, no places", item: summary)
+                }
+                ShareLink("Share full log, with your real places", item: log.file)
+                Button("Erase test", role: .destructive) { confirmErase = true }
+            } else {
+                Button("Begin phone test") { log.begin() }
+            }
+        } header: {
+            Text("Phone test")
+        } footer: {
+            Text("Writes down wake-ups, gaps, battery and places in a file on this iPhone. It stays here until you share it. Tap \u{201C}\(PhoneTestSummary.closing)\u{201D} right before you swipe the app away.")
+        }
+        .confirmationDialog("Erase the phone test?", isPresented: $confirmErase) {
+            Button("Erase test", role: .destructive) { summary = nil; log.erase() }
+        }
+    }
+}
+#endif

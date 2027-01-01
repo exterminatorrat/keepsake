@@ -106,6 +106,13 @@ struct CaptureSampleEnvelope: Equatable, Sendable {
     let sequence: Int64
 }
 
+/// Saved rows in the order they were committed. `sequence` never repeats and never goes down.
+struct CaptureSavedPage: Equatable, Sendable {
+    let items: [CaptureSampleEnvelope]
+    let lastSequence: Int64
+    let clearedThroughSequence: Int64
+}
+
 struct CapturePage: Equatable, Sendable {
     let items: [CaptureSampleEnvelope]
     let encodedPayloadBytes: Int

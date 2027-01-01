@@ -1,0 +1,1 @@
+../../../Keepsake/Location/LocalCaptureWriteAdmission.swift
