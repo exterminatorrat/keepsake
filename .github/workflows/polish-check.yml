@@ -2,13 +2,13 @@ name: Polish check
 
 on:
   push:
-    branches: ["check/polish"]
+    branches: ["check/polish-rooms"]
 
 permissions:
   contents: write
 
 concurrency:
-  group: polish-check
+  group: polish-check-rooms
   cancel-in-progress: true
 
 jobs:
@@ -125,4 +125,4 @@ jobs:
       - run: |
           cd all && git init -q -b pictures && git add -A
           git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Check of ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/polish-pictures
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/polish-rooms-pictures
