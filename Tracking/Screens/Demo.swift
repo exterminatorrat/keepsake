@@ -70,7 +70,7 @@ enum Demo {
         } else if let day = DemoDay(name) {
             let people = SampleDays(day.kind)
             DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: people.yours))
-                .dynamicTypeSize(name == "day-large" ? .xxxLarge : .large)
+                .dynamicTypeSize(name == "day-large" ? .xxxLarge ... .xxxLarge : .xSmall ... .accessibility5)
         } else if DemoEntry.names.contains(name) {
             let people = SampleFamily(now: newYear, isBusy: true, more: DemoEntry.groups(name))
             DemoEntry(name: name, tracker: tracker, activities: Activities(people: people, yours: SampleDay(person: SampleFamily.hannah, now: newYear, isBusy: true)))

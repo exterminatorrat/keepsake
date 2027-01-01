@@ -193,7 +193,7 @@ struct MapHome: View {
         switch route {
         case .activity: GroupActivity(activities: activities, group: group, members: members) { go($0) }
         case .item(let item): ItemScreen(item: item, roads: activities.roads)
-        case .settings, .entry: EmptyView()
+        case .settings, .groupDay, .entry: EmptyView()
         }
     }
 
