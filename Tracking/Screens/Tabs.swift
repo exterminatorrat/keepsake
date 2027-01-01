@@ -9,7 +9,7 @@ enum HomeTab: String, CaseIterable {
     var promise: String? {
         switch self {
         case .groups: nil
-        case .explore: "Photos your friends choose to post will be here."
+        case .explore: "Photos your friends choose to post will\u{A0}be\u{A0}here."
         case .camera: "Photos you take on a trip will go to the trip’s group, with the place you took them."
         case .friends: "Friends who aren’t in your groups will be here."
         case .memories: "When a trip ends, its days will stay here, with your photos."

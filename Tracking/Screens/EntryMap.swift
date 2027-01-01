@@ -11,7 +11,9 @@ struct EntryMap: View {
     let people: [Person]
     let edge: CGFloat
     @State private var shown = 0
-    @State private var look = MapScene(MapLook(style: .standard, traffic: false))
+    /// Nothing but streets and the people on them.
+    private static let calm = MapLook(style: .standard, traffic: false, places: false)
+    @State private var look = MapScene(Self.calm)
     @State private var hand = MapHand()
 
     var body: some View {
@@ -93,8 +95,8 @@ struct EntryMap: View {
         let marks = people.compactMap { person in
             person.position.map { MapMark(person: person, point: $0.point, isLive: person.isLive(now: Demo.isOn ? $0.seenAt : .now), size: .usual) }
         }
-        return PeopleMap(marks: Array(marks.prefix(shown)), route: nil, target: .above(edge, marks.map(\.point), stage: stage), look: MapLook(style: .standard, traffic: false),
-                         scene: look, bottom: stage.size.height - edge, hand: hand, select: { _ in }, tapped: {})
+        return PeopleMap(marks: Array(marks.prefix(shown)), route: nil, target: .above(edge, marks.map(\.point), stage: stage), look: Self.calm,
+                         scene: look, bottom: stage.size.height - edge, left: 108, hand: hand, select: { _ in }, tapped: {})
             .frame(width: stage.width, height: stage.size.height)
             .task(id: marks.count) {
                 for count in shown..<max(shown, marks.count) {
@@ -112,7 +114,7 @@ extension MapTarget {
         let place = MKMapPoint(first.coordinate), size = MapPin.Size.usual, top = stage.top + 4
         let others = points.dropFirst().map { pin($0, from: place) }
         var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: others, spot: CGPoint(x: stage.width / 2, y: (top + edge) / 2),
-                                room: .init(free: CGRect(x: 8, y: top, width: stage.width - 16, height: edge - 8 - top),
+                                room: .init(free: CGRect(x: 16, y: top, width: stage.width - 32, height: edge - 8 - top),
                                             taken: [CGRect(x: 8, y: edge - 92, width: 100, height: 92)]))
         fit.spot.y += size.rise
         return MapTarget(place: place, fit: fit)

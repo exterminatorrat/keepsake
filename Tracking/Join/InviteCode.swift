@@ -120,7 +120,8 @@ extension GroupInvite {
     /// "Works until Sun 3 Jan, 9:41", from the time the server gave with the code.
     /// Only the server knows whether a code works. By this iPhone's clock it can only say that its time is over.
     func until(now: Date, zone: TimeZone = .current) -> String {
-        let end = "\(Words.shortDay(expiresAt, zone)), \(Words.time(expiresAt, zone))"
+        // The only comma stands before the time.
+        let end = "\(Words.shortDay(expiresAt, zone).replacing(",", with: "")), \(Words.time(expiresAt, zone))"
         return expiresAt > now ? "Works until \(end)" : "Worked until \(end)"
     }
 

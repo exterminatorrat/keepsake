@@ -66,6 +66,8 @@ jobs:
         if: matrix.what == 'touch'
         run: |
           xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          # No lesson about sliding over the keys in front of them.
+          xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           [ -z "${{ matrix.reduce }}" ] || xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
           app=build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
@@ -101,6 +103,8 @@ jobs:
         if: matrix.what == 'look'
         run: |
           xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          # No lesson about sliding over the keys in front of them.
+          xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           [ -z "${{ matrix.text }}" ] || xcrun simctl ui "$DEVICE" content_size "${{ matrix.text }}"
           xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app

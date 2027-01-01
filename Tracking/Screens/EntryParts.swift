@@ -91,7 +91,8 @@ struct EntryWords: View {
     }
 
     var body: some View {
-        var words = AttributedString(text)
+        // The end of a sentence is never one short word alone.
+        var words = AttributedString(text.replacing("any time.", with: "any\u{A0}time."))
         for part in bold {
             guard let range = words.range(of: part) else { continue }
             words[range].font = Font(Inter.font(17 * min(largest, max(0.9, scale)), 600))
@@ -295,29 +296,52 @@ struct PasteKey: View {
 
 /// The keyboard behind the eight places of a code. What it types goes where the caret is.
 struct CodeKeys: UIViewRepresentable {
+    /// Lights up the keyboard's own Join.
+    let canSend: Bool
     let type: (String) -> Void
     let delete: () -> Void
     let send: () -> Void
 
     func makeUIView(context: Context) -> Keys { Keys() }
 
-    func updateUIView(_ view: Keys, context: Context) { (view.type, view.delete, view.send) = (type, delete, send) }
+    func updateUIView(_ view: Keys, context: Context) {
+        (view.type, view.delete, view.send) = (type, delete, send)
+        // The keyboard only looks at whether there is any text.
+        let text = canSend ? " " : ""
+        if view.text != text { view.text = text }
+    }
 
-    final class Keys: UIView, UIKeyInput {
+    /// Never shows or keeps what is typed. Only a real field gets a keyboard with capitals.
+    final class Keys: UITextField, UITextFieldDelegate {
         var type: (String) -> Void = { _ in }, delete: () -> Void = {}, send: () -> Void = {}
-        var keyboardType = UIKeyboardType.asciiCapable
-        var autocapitalizationType = UITextAutocapitalizationType.allCharacters
-        var autocorrectionType = UITextAutocorrectionType.no
-        var spellCheckingType = UITextSpellCheckingType.no
-        var smartDashesType = UITextSmartDashesType.no
-        var returnKeyType = UIReturnKeyType.join
 
-        override var canBecomeFirstResponder: Bool { true }
-        /// Always, because an empty field would dim the delete key that has nothing to do anyway.
-        var hasText: Bool { true }
+        init() {
+            super.init(frame: .zero)
+            alpha = 0.02
+            tintColor = .clear
+            delegate = self
+            keyboardType = .asciiCapable
+            autocapitalizationType = .allCharacters
+            autocorrectionType = .no
+            spellCheckingType = .no
+            smartDashesType = .no
+            returnKeyType = .join
+            enablesReturnKeyAutomatically = true
+        }
 
-        func insertText(_ text: String) { if text == "\n" { send() } else { type(text) } }
-        func deleteBackward() { delete() }
+        @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
+        override func deleteBackward() { delete() }
+
+        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString text: String) -> Bool {
+            if !text.isEmpty { type(text) }
+            return false
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            send()
+            return false
+        }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()

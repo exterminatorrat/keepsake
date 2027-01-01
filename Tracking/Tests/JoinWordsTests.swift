@@ -63,7 +63,7 @@ import Testing
 
     @Test @MainActor func itSaysHowLongItWorks() {
         let zone = SampleFamily.zone, invite = GroupInvite(code: "KEEP2468", expiresAt: Date(timeIntervalSince1970: 1_798_969_260))
-        let end = "\(Words.shortDay(invite.expiresAt, zone)), \(Words.time(invite.expiresAt, zone))"
+        let end = "\(Words.shortDay(invite.expiresAt, zone).replacing(",", with: "")), \(Words.time(invite.expiresAt, zone))"
         #expect(invite.until(now: invite.expiresAt - 60, zone: zone) == "Works until \(end)")
         #expect(!end.contains("2027") && !invite.isOver(now: invite.expiresAt - 60))
         #expect(invite.until(now: invite.expiresAt, zone: zone).hasPrefix("Worked until") && invite.isOver(now: invite.expiresAt))

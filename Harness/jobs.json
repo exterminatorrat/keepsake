@@ -1,3 +1,6 @@
 [
- {"name":"look-pro","ref":"","phone":"iPhone 17 Pro","what":"look"}
+ {"name":"test-pro","ref":"","phone":"iPhone 17 Pro","what":"test"},
+ {"name":"look-pro","ref":"","phone":"iPhone 17 Pro","what":"look"},
+ {"name":"look-16e","ref":"","phone":"iPhone 16e","what":"look"},
+ {"name":"touch-pro","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testEnter testJoin"}
 ]

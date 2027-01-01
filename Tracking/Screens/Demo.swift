@@ -243,6 +243,7 @@ private struct DemoEntry: View {
             entry.problem = EmailSlip(entry.email)?.sentence
         case "sign-in-large": entry.email = "hannah.maria.vonhohenstein@example.com"
         case "name": entry.name = "Hannah"
+        case "create": entry.groupName = "Sample Family"
         case "create-trip": (entry.groupName, entry.isTrip) = (Self.trip, true)
         case "join": (entry.code, entry.caret) = (InviteCode(field: "KEEP2"), 5)
         case "join-refused": (entry.code, entry.caret, entry.answer) = (InviteCode(field: "KEEP2463"), 8, .wrongCode)

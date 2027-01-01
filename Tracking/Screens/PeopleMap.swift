@@ -97,6 +97,8 @@ struct PeopleMap: UIViewRepresentable {
     let scene: MapScene
     /// What the sheet or the card for its style covers at its lowest, which Apple's own label stays above.
     let bottom: CGFloat
+    /// Room beside something that stands in the corner.
+    var left: CGFloat = 6
     let hand: MapHand
     let select: (Person) -> Void
     /// A tap on nobody.
@@ -109,7 +111,7 @@ struct PeopleMap: UIViewRepresentable {
         map.insetsLayoutMarginsFromSafeArea = false
         // Whatever color the status bar needs, the streets stay light.
         map.overrideUserInterfaceStyle = .light
-        map.layoutMargins = UIEdgeInsets(top: 0, left: 6, bottom: bottom + 4, right: 6)
+        map.layoutMargins = UIEdgeInsets(top: 0, left: left, bottom: bottom + 4, right: 6)
         map.showsCompass = false
         map.isPitchEnabled = false
         map.delegate = context.coordinator

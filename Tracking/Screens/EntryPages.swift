@@ -105,12 +105,15 @@ struct MailPage: View {
     let stage: EntryStage
     let entry: Entry
     let account: Account
+    @ScaledMetric(relativeTo: .body) private var scale = 1.0
     @FocusState private var isFocused: Bool
 
     private var problem: String? { entry.problem ?? SignInWords.sentence(account.form.errorMessage) }
 
     var body: some View {
-        let email = SettingsHome.breaking(account.form.email)
+        // One that fits goes to the next line whole. A longer one breaks before its "@".
+        let isLong = (account.form.email as NSString).size(withAttributes: [.font: Inter.font(17 * min(2.2, scale), 600)]).width > stage.width - 32
+        let email = isLong ? SettingsHome.breaking(account.form.email) : account.form.email
         EntryPage(stage: stage, gap: problem == nil ? 12 : 8) {
             VStack(alignment: .leading, spacing: 0) {
                 EntryTitle(text: "Check your email")
@@ -599,7 +602,7 @@ struct JoinPage: View {
                 Color.sky.frame(height: 68)
                 PersonColor.all[PersonColor.yours].avatar.frame(height: 32)
             }
-            CodeKeys(type: type, delete: delete, send: send).frame(width: 1, height: 1).accessibilityHidden(true)
+            CodeKeys(canSend: canSend, type: type, delete: delete, send: send).frame(width: 1, height: 1).accessibilityHidden(true)
             ForEach(0..<InviteCode.length, id: \.self) { index in
                 place(index, piece: piece).offset(x: 13 + CGFloat(index) * (piece + 6) + (index > 3 ? 24 : 0))
             }

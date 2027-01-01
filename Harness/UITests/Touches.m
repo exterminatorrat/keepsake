@@ -215,10 +215,7 @@
         [self slow:@"back from a page" in:app from:CGPointMake(2, 400) to:CGPointMake(w - 30, 400) speed:600];
     }
     [self shot:@"after a page"];
-    if (app.staticTexts[@"Invite with a code"].exists) [self drag:@"flick back from a page" points:@[P(2, 400), P(w - 120, 400)] times:@[@0.3] hold:0 rest:2.5];
-    // The system's own swipe can miss touches that arrive in one burst.
-    if (app.staticTexts[@"Invite with a code"].exists) [self tap:@"back button" at:CGPointMake(42, 84) rest:2.5];
-    [self shot:@"after a second try"];
+    if (app.buttons[@"Close"].exists) [self tap:@"close button" at:CGPointMake(38, 84) rest:2.5];
     [self tap:@"heading to middle" at:CGPointMake(120, [self edge:app old:260] + 32) rest:2.5];
     XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
     CGPoint second = CGPointMake(125, h - 400 + 72);
@@ -352,6 +349,83 @@
     [self tap:@"open" at:button rest:2];
     [self drag:@"pull and let back" points:@[P(w / 2, h - 270), P(w / 2, h - 210), P(w / 2, h - 268)] times:@[@0.5, @0.5] hold:0.1 rest:2];
     [self tap:@"close" at:CGPointMake(w - 40, h - 264) rest:2];
+}
+
+// Something to press, by its words, in the middle of it.
+- (void)press:(NSString *)label in:(XCUIApplication *)app rest:(double)rest {
+    XCUIElement *one = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"label == %@", label]].firstMatch;
+    XCTAssertTrue([one waitForExistenceWithTimeout:8], @"%@ is not there", label);
+    CGRect f = one.frame;
+    [self tap:label at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:rest];
+}
+
+- (void)expect:(NSString *)words in:(XCUIApplication *)app {
+    XCUIElement *one = [app.staticTexts matchingPredicate:[NSPredicate predicateWithFormat:@"label CONTAINS %@", words]].firstMatch;
+    XCTAssertTrue([one waitForExistenceWithTimeout:8], @"%@ is not there", words);
+}
+
+- (void)write:(NSString *)text in:(XCUIApplication *)app {
+    [self mark:[@"type " stringByAppendingString:text]];
+    for (NSUInteger i = 0; i < text.length; i++) [app typeText:[text substringWithRange:NSMakeRange(i, 1)]];
+    [self mark:@"typed"];
+    [NSThread sleepForTimeInterval:0.8];
+}
+
+// From nothing to a group of one's own that sees where you are.
+- (void)testEnter {
+    XCUIApplication *app = [self open:@"sign-in"];
+    [app.textFields[@"Your email"].firstMatch waitForExistenceWithTimeout:8];
+    CGRect field = app.textFields[@"Your email"].firstMatch.frame;
+    [self tap:@"email field" at:CGPointMake(CGRectGetMidX(field), CGRectGetMidY(field)) rest:2];
+    [self write:@"hannah@example" in:app];
+    [self press:@"Email me a link" in:app rest:1.5];
+    [self shot:@"enter-wrong"];
+    [self write:@".com" in:app];
+    [self press:@"Email me a link" in:app rest:3];
+    [self expect:@"hannah@example.com" in:app];
+    [self shot:@"enter-mail"];
+    field = app.textFields[@"Or paste the link or code"].firstMatch.frame;
+    [self tap:@"code field" at:CGPointMake(CGRectGetMinX(field) + 40, CGRectGetMidY(field)) rest:2];
+    [self write:@"123456" in:app];
+    [self write:@"\n" in:app];
+    [self expect:@"What do people call you?" in:app];
+    [NSThread sleepForTimeInterval:2];
+    [self write:@"Hannah" in:app];
+    [self shot:@"enter-name"];
+    [self press:@"Continue" in:app rest:2.5];
+    [self press:@"Create a group" in:app rest:2.5];
+    field = app.textFields[@"Family"].firstMatch.frame;
+    [self tap:@"group field" at:CGPointMake(CGRectGetMidX(field), CGRectGetMidY(field)) rest:2];
+    [self write:@"Sample Family" in:app];
+    [self press:@"Create group" in:app rest:3];
+    [self expect:@"Invite to Sample Family" in:app];
+    [self press:@"Copy" in:app rest:2.5];
+    [self shot:@"enter-invite"];
+    [self press:@"Close" in:app rest:2.5];
+    [self expect:@"Sample Family is ready" in:app];
+    [self shot:@"enter-ready"];
+    [self press:@"Share my location" in:app rest:4];
+    XCTAssertTrue([app.buttons[@"Explore"].firstMatch waitForExistenceWithTimeout:8]);
+    [self shot:@"enter-map"];
+}
+
+// A code that isn't one, and then the right one.
+- (void)testJoin {
+    XCUIApplication *app = [self open:@"alone"];
+    [self press:@"Join with a code" in:app rest:2.5];
+    [self write:@"KEEP2463" in:app];
+    [self press:@"Join" in:app rest:2.5];
+    [self expect:@"This code doesn" in:app];
+    [self shot:@"join-refused"];
+    [self write:[NSString stringWithFormat:@"%C", (unichar)8] in:app];
+    [self write:@"8" in:app];
+    [self press:@"Join" in:app rest:4];
+    [self expect:@"Nobody can see where you are yet." in:app];
+    [self shot:@"join-joined"];
+    [self press:@"Not now" in:app rest:4];
+    XCTAssertTrue([app.buttons[@"Explore"].firstMatch waitForExistenceWithTimeout:8]);
+    [self shot:@"join-map"];
+    for (NSString *tab in @[@"Explore", @"Camera", @"Friends", @"Memories", @"Groups"]) [self press:tab in:app rest:1.2];
 }
 
 @end
