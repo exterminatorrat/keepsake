@@ -1,0 +1,108 @@
+name: Polish check
+
+on:
+  push:
+    branches: ["check/polish"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: polish-check
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "jobs=$(jq -c . Harness/jobs.json)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the version to check
+        if: matrix.ref != ''
+        run: git fetch -q --depth=1 origin "${{ matrix.ref }}" && git checkout -q FETCH_HEAD -- Tracking Keepsake Sync RecorderPilot Configuration
+      - name: Build
+        run: |
+          mkdir -p out
+          python3 Harness/prepare.py
+          brew install -q xcodegen && (cd Tracking && xcodegen -q)
+          device=$(xcrun simctl list devices available -j | jq -r --arg n "${{ matrix.phone }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == $n)] | last | .udid // empty')
+          if [ -z "$device" ]; then
+            kind=$(xcrun simctl list devicetypes -j | jq -r --arg n "${{ matrix.phone }}" '[.devicetypes[] | select(.name == $n)] | last.identifier')
+            device=$(xcrun simctl create phone "$kind")
+          fi
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild build-for-testing -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$device" \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- KEEPSAKE_DEBUG_OPTIMIZATION=-O > build.log 2>&1 || failed=1
+          grep -E "error:|Screens.*warning:|BUILD" build.log | sort -u | tee out/build.txt
+          [ -z "$failed" ] || { tail -40 build.log > out/build-end.txt; exit 1; }
+      - name: Touch it
+        if: matrix.what == 'touch'
+        run: |
+          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          [ -z "${{ matrix.reduce }}" ] || xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          app=build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
+          xcrun simctl install "$DEVICE" "$app"
+          # The first look at a place loads its map. The machine also settles down meanwhile.
+          for _ in 1 2 3; do xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map && break; sleep 10; done
+          for _ in $(seq 30); do [ "$(sysctl -n vm.loadavg | cut -d' ' -f2 | cut -d. -f1)" -ge 6 ] || break; sleep 10; done; uptime | tee out/load.txt
+          for test in ${{ matrix.tests }}; do
+            xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force "out/$test.mp4" > /dev/null 2>&1 & video=$!
+            sleep 2
+            python3 -c "import time;print('%.4f' % time.clock_gettime(time.CLOCK_UPTIME_RAW))" > "out/$test.start"
+            xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$DEVICE" \
+              -derivedDataPath build -only-testing:Touches/Touches/$test CODE_SIGN_IDENTITY=- > test.log 2>&1 || tail -30 test.log > "out/$test.failed.txt"
+            kill -INT $video; wait $video || true
+            grep -o "MARK .*" test.log | sed 's/^MARK //' > "out/$test.marks.csv"
+            data=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)
+            cp "$data/Documents/probe.csv" "out/$test.probe.csv" || true
+          done
+          cp ~/Library/Logs/DiagnosticReports/*Keepsake* out/ 2>/dev/null || true
+      - name: Look at every screen
+        if: matrix.what == 'look'
+        run: |
+          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          [ -z "${{ matrix.text }}" ] || xcrun simctl ui "$DEVICE" content_size "${{ matrix.text }}"
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
+          xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map; sleep 30
+          for screen in $(cat Harness/screens.txt); do
+            xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
+            xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" > /dev/null
+            sleep 8
+            xcrun simctl io "$DEVICE" screenshot --type=png shot.png 2>/dev/null
+            sips -s format jpeg -s formatOptions 88 shot.png --out "out/$screen.jpg" > /dev/null
+          done
+          cp ~/Library/Logs/DiagnosticReports/*Keepsake* out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: out
+  hand-over:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - run: |
+          cd all && git init -q -b pictures && git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Check of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/polish-pictures

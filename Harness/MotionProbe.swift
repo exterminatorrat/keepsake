@@ -1,0 +1,86 @@
+import MapKit
+import UIKit
+
+/// Check branch only. Writes down, on every frame, where the map and the panel really are.
+@MainActor
+final class MotionProbe: NSObject {
+    private static var shared: MotionProbe?
+    private var link: CADisplayLink?
+    private var rows = ""
+    private weak var map: MKMapView?
+    private weak var anchorMap: MKMapView?
+    private var anchor = CLLocationCoordinate2D(latitude: SampleStreets.home.latitude, longitude: SampleStreets.home.longitude)
+    private var busy: CFTimeInterval = 0
+    private var awake: CFTimeInterval = 0
+    private var ticks = 0
+    private var file = URL.documentsDirectory.appending(path: "probe.csv")
+
+    static func start() {
+        guard UserDefaults.standard.bool(forKey: "probe"), shared == nil else { return }
+        let probe = MotionProbe()
+        shared = probe
+        try? "t,busy,mapx,mapy,altitude,lat,lon,margin,sheet,far\n".write(to: probe.file, atomically: true, encoding: .utf8)
+        probe.awake = CACurrentMediaTime()
+        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { _, activity in
+            MainActor.assumeIsolated {
+                let now = CACurrentMediaTime()
+                if activity == .afterWaiting { probe.awake = now } else { probe.busy += now - probe.awake; probe.awake = now }
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        let link = CADisplayLink(target: probe, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        probe.link = link
+    }
+
+    private func find<V: UIView>(_ type: V.Type, in view: UIView, where test: (V) -> Bool) -> V? {
+        if let match = view as? V, test(match) { return match }
+        for child in view.subviews.reversed() where !child.isHidden { if let match = find(type, in: child, where: test) { return match } }
+        return nil
+    }
+
+    /// Where a point of a view is drawn right now, with every running animation counted in.
+    private func onScreen(_ point: CGPoint, in view: UIView) -> CGPoint {
+        var point = point
+        var layer: CALayer? = view.layer
+        while let current = layer, let above = current.superlayer {
+            let drawn = current.presentation() ?? current
+            let bounds = drawn.bounds
+            let moved = CGPoint(x: point.x - bounds.minX - bounds.width * drawn.anchorPoint.x, y: point.y - bounds.minY - bounds.height * drawn.anchorPoint.y)
+                .applying(drawn.affineTransform())
+            point = CGPoint(x: moved.x + drawn.position.x, y: moved.y + drawn.position.y)
+            layer = above
+        }
+        return point
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        if map?.window == nil { map = find(MKMapView.self, in: window) { $0.bounds.height > 400 } }
+        var row = String(format: "%.4f,%.2f", link.timestamp, busy * 1000)
+        busy = 0
+        if let map, map.window != nil {
+            let spot = onScreen(map.convert(anchor, toPointTo: map), in: map)
+            let far = onScreen(map.convert(CLLocationCoordinate2D(latitude: anchor.latitude + 0.001, longitude: anchor.longitude), toPointTo: map), in: map)
+            row += String(format: ",%.2f,%.2f,%.1f,%.7f,%.7f,%.1f", spot.x, spot.y, map.camera.centerCoordinateDistance, map.centerCoordinate.latitude, map.centerCoordinate.longitude, map.layoutMargins.bottom)
+            let sheet = find(UIScrollView.self, in: window) { scroll in
+                scroll.bounds.width > 300 && !(scroll.superview is MKMapView) && !scroll.isDescendant(of: map)
+            }
+            if let sheet { row += String(format: ",%.2f", onScreen(sheet.bounds.origin, in: sheet).y) } else { row += "," }
+            row += String(format: ",%.2f", spot.y - far.y)
+        } else { row += ",,,,,,,," }
+        rows += row + "\n"
+        ticks += 1
+        if ticks % 120 == 0 {
+            let text = rows
+            rows = ""
+            let file = file
+            DispatchQueue.global(qos: .utility).async {
+                guard let handle = try? FileHandle(forWritingTo: file) else { return }
+                handle.seekToEndOfFile()
+                handle.write(Data(text.utf8))
+                try? handle.close()
+            }
+        }
+    }
+}
