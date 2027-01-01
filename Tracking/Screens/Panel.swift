@@ -214,7 +214,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         grabber.step = { [weak self] step in self?.step(step) }
         sheet.addSubview(grabber)
 
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(drag))
+        let pan = PanelFinger(target: self, action: #selector(drag))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
         sheet.addGestureRecognizer(pan)
@@ -356,16 +356,18 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
             }
             return
         }
-        switch pan.state {
-        case .began:
+        // A very quick finger can be gone before the first word of it arrives.
+        if pan.state == .began || pan.state == .ended && held == nil {
             held = (catchIt(), panel.stop)
             // The little the finger needed to be noticed is not part of the move. All beyond it is:
             // a quick flick can be over before this is called a second time.
             pan.setTranslation(CGPoint(x: move.x, y: move.y - min(10, max(-10, move.y))), in: view)
             haptic.prepare()
-            carry(pan.translation(in: view).y)
-        case .changed: carry(move.y)
-        case .ended: release(move.y, speed.y)
+        }
+        let way = pan.translation(in: view).y
+        switch pan.state {
+        case .began, .changed: carry(way)
+        case .ended: release(way, speed.y)
         case .cancelled, .failed: settle()
         default: break
         }
@@ -453,6 +455,11 @@ struct ScrollsWhenOpen: ViewModifier {
     let panel: Panel
 
     func body(content: Content) -> some View { content.scrollDisabled(panel.stop != .full && !panel.isWhole) }
+}
+
+/// Once a finger moves the sheet, no button under it can take that finger back.
+private final class PanelFinger: UIPanGestureRecognizer {
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { other is UIPanGestureRecognizer && super.canBePrevented(by: other) }
 }
 
 /// Everything beside the sheet belongs to the map behind it.

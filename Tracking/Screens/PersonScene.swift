@@ -83,8 +83,11 @@ struct ScenePlan: Equatable {
     var place: CGFloat { 22 * scale }
     var line: CGFloat { 20 * scale }
 
+    static func rise(isYou: Bool) -> CGFloat { isYou ? 24 : 40 }
+
+    /// `stands` is how far the figure is above the place where the day began.
     @MainActor
-    init(_ words: PersonWords, name: String, isYou: Bool, figure: Figure, width: CGFloat, scale: CGFloat) {
+    init(_ words: PersonWords, isYou: Bool, figure: Figure, stands: CGFloat, width: CGFloat, scale: CGFloat) {
         self.scale = scale
         self.width = width
         func size(_ text: String, _ points: CGFloat, _ weight: CGFloat, within: CGFloat = .infinity) -> CGSize {
@@ -106,11 +109,11 @@ struct ScenePlan: Equatable {
         if let second = words.second { y += 20 * scale; lines.append((Self.margin + min(room, size(second, 15, 400).width), y)) }
         if !words.state.isEmpty { y += 2 + 20 * scale; lines.append((Self.margin + 15 * scale + min(room, size(words.state, 15, 400).width), y)) }
 
-        let rise: CGFloat = isYou ? 24 : 40
+        let rise = Self.rise(isYou: isYou)
         // Yours is lower, so that the switch for sharing has room under it.
         var base = isYou ? 168 * scale : 222
-        // The least room there is between the words and the highest ground a figure can stand on.
-        let head = base - rise - figure.size.height - figure.lift - 8, side = width - figure.inset - 12
+        // The words stay above the figure or beside it, and above the highest ground.
+        let head = base - stands - figure.size.height - figure.lift, side = width - figure.inset - 12
         let missing = max(lines.filter { $0.right > side }.map { $0.bottom - head }.max() ?? 0, y + 8 - (base - rise))
         if missing > 0 { base += (missing / 4).rounded(.up) * 4 }
         ground = DayGround.Frame(width: width, base: base.rounded(), rise: rise)

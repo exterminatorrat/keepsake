@@ -33,7 +33,8 @@ final class SampleScene: PeopleSource {
         // Everyone else stands still close by, where the map can show them.
         var days = plan.days
         for (id, east, north) in [(SampleFamily.nora, -0.21, -0.03), (SampleFamily.leon, -0.25, 0.21), (SampleFamily.vera, 0.19, 0.245), (SampleFamily.otto, 0.18, -0.12)] where days[id] == nil {
-            days[id] = [.rest(plan.middle.moved(east: east, north: north), 0, 1440)]
+            let spot = Self.spots[name]?[id] ?? (east, north)
+            days[id] = [.rest(plan.middle.moved(east: spot.0, north: spot.1), 0, 1440)]
         }
         self.days = days
         let all: [(UUID, String, Int)] = [(SampleFamily.nora, "Nora", 68), (SampleFamily.leon, "Leon", name == "still" ? 81 : 41), (SampleFamily.vera, "Vera", 54),
@@ -51,6 +52,14 @@ final class SampleScene: PeopleSource {
                           lastConnected: seen, timeZone: SampleFamily.zone, look: look)
         }
     }
+
+    /// Where the others are on some of the pictures, in kilometers from the one it is about.
+    private static let spots: [String: [Person.ID: (Double, Double)]] = [
+        "still": [SampleFamily.vera: (0.261, 0.22), SampleFamily.nora: (0.211, -0.033), SampleFamily.otto: (0.156, -0.215)],
+        "you": [SampleFamily.leon: (-0.235, 0.141), SampleFamily.nora: (0.167, 0.184), SampleFamily.vera: (0.257, -0.014), SampleFamily.otto: (0.117, -0.188)],
+        "large": [SampleFamily.leon: (-0.235, 0.141), SampleFamily.nora: (0.167, 0.184), SampleFamily.vera: (0.184, -0.014), SampleFamily.otto: (-0.193, -0.1)],
+        "last": [SampleFamily.nora: (-0.135, 0.083)],
+    ]
 
     /// When each of them was last heard from.
     private static func seen(_ id: Person.ID, _ clock: Date) -> Date { clock.addingTimeInterval(id == SampleFamily.otto ? -18 * 60 : -20) }
@@ -86,7 +95,7 @@ final class SampleScene: PeopleSource {
     }
 
     private static func at(_ hour: Double, _ minute: Double) -> Double { hour * 60 + minute }
-    private static func place(_ title: String, _ second: String? = nil, _ area: String, _ town: String) -> Address {
+    private static func place(_ title: String, _ second: String? = nil, _ area: String?, _ town: String) -> Address {
         Address(title: title, second: second, area: area, town: town)
     }
 
@@ -95,13 +104,13 @@ final class SampleScene: PeopleSource {
         switch name {
         case "car":
             let guy = Point(latitude: 45.4953, longitude: -73.5783), peel = Point(latitude: 45.5006, longitude: -73.5725), bleury = Point(latitude: 45.5056, longitude: -73.5671)
-            let mile = Point(latitude: 45.5231, longitude: -73.6012), avenue = Point(latitude: 45.5112, longitude: -73.5752), home = Point(latitude: 45.5262, longitude: -73.5967)
+            let mile = Point(latitude: 45.5231, longitude: -73.6012), avenue = Point(latitude: 45.5112, longitude: -73.5752), home = Point(latitude: 45.5271, longitude: -73.5950)
             return Plan(minute: morning, subject: SampleFamily.vera, days: [
                 SampleFamily.vera: [.rest(home, 0, at(7, 20)), .move([home, mile], at(7, 20), at(7, 34), .walking), .rest(mile, at(7, 34), at(9, 23)),
                                     .move([mile, avenue, bleury, peel, guy], at(9, 23), morning, .automotive)],
-                you: [.rest(guy.moved(east: -3.4, north: -3.1), 0, 1440)],
+                you: [.rest(guy.moved(east: -3.33, north: -3.04), 0, 1440)],
             ], addresses: [(guy, place("Saint-Catherine Street West", "Montréal, Québec", "Shaughnessy Village", "Montréal")), (mile, place("Saint-Viateur Street West", "Montréal, Québec", "Mile End", "Montréal")),
-                           (home, place("Rue Waverly", "Montréal, Québec", "Mile End", "Montréal"))])
+                           (home, place("Rue Waverly", "Montréal, Québec", nil, "Montréal"))])
         case "still":
             let temple = Point(latitude: 31.2235, longitude: 121.4450), avenue = Point(latitude: 31.2319, longitude: 121.5190)
             return Plan(minute: morning, subject: SampleFamily.leon, days: [
@@ -116,9 +125,9 @@ final class SampleScene: PeopleSource {
             ], addresses: [(warte, place("Bockenheimer Landstraße 102", "60325 Frankfurt am Main", "Westend", "Frankfurt am Main")), (middle, place("Bockenheimer Landstraße 24", "60323 Frankfurt am Main", "Westend", "Frankfurt am Main")),
                            (opera, place("Wolfgang-Amadeus-Mozart-Straße\u{00A0}148", "60322 Frankfurt am Main", "Innenstadt", "Frankfurt am Main"))])
         case "large", "huge", "cycling":
-            let start = Point(latitude: 50.1262, longitude: 8.7105), middle = Point(latitude: 50.1230, longitude: 8.6960), end = Point(latitude: 50.1177, longitude: 8.6790)
+            let start = Point(latitude: 50.1262, longitude: 8.7105), middle = start.moved(east: -1.45, north: -0.4), end = start.moved(east: -0.48, north: -0.17)
             return Plan(minute: morning, subject: you, days: [
-                you: [.rest(start, 0, at(7, 10)), .move(way(start, middle, 1.4), at(7, 10), at(7, 31), .walking), .rest(middle, at(7, 31), at(9, 32)),
+                you: [.rest(start, 0, at(7, 10)), .move(way(start, middle, 1.7), at(7, 10), at(7, 31), .walking), .rest(middle, at(7, 31), at(9, 32)),
                       .move(way(middle, end, 2.2), at(9, 32), morning, .cycling)],
             ], addresses: [(start, place("Berger Straße 210", "60385 Frankfurt am Main", "Bornheim", "Frankfurt am Main")), (middle, place("Oeder Weg 58", "60318 Frankfurt am Main", "Westend", "Frankfurt am Main")),
                            (end, place("Wolfgang-Amadeus-Mozart-Straße\u{00A0}148", "60322 Frankfurt am Main", "Innenstadt", "Frankfurt am Main"))])
@@ -141,9 +150,9 @@ final class SampleScene: PeopleSource {
             let home = Point(latitude: 51.4924, longitude: -0.1711), bridge = Point(latitude: 51.4770, longitude: -0.1600)
             let church = Point(latitude: 51.4935, longitude: -0.1815), end = Point(latitude: 51.5005, longitude: -0.1870)
             return Plan(minute: morning, subject: SampleFamily.nora, days: [
-                SampleFamily.nora: [.rest(home, 0, at(6, 40)), .move(way(home, bridge, 2.7), at(6, 40), at(6, 58), .cycling), .rest(bridge, at(6, 58), at(7, 55)),
-                                    .move(way(bridge, church, 3.0), at(7, 55), at(8, 10), .automotive), .rest(church, at(8, 10), at(9, 29)),
-                                    .move(way(church, end, 0.92), at(9, 29), morning, .walking)],
+                SampleFamily.nora: [.rest(home, 0, at(6, 40)), .move(way(home, bridge, 2.74), at(6, 40), at(6, 58), .cycling), .rest(bridge, at(6, 58), at(7, 55)),
+                                    .move(way(bridge, church, 3.04), at(7, 55), at(8, 10), .automotive), .rest(church, at(8, 10), at(9, 29)),
+                                    .move(way(church, end, 0.93), at(9, 29), morning, .walking)],
                 you: [.rest(end.moved(east: 0.9, north: 0.8), 0, 1440)],
             ], addresses: [(home, place("Sloane Avenue", nil, "Chelsea", "London")), (bridge, place("Battersea Park Road", nil, "Battersea", "London")),
                            (church, place("Old Church Street", nil, "Chelsea", "London")), (end, place("Kensington High Street", nil, "Kensington", "London"))])
@@ -166,10 +175,10 @@ final class SampleScene: PeopleSource {
                 .move(way(change, square, 10.8), at(8, 5), at(8, 35), .automotive), .rest(square, at(8, 35), at(10, 10)),
                 .move(way(square, zhang, 0.8), at(10, 10), at(10, 22), .walking), .rest(zhang, at(10, 22), at(12, 50)),
                 .move(way(zhang, library, 5.4), at(12, 50), at(13, 15), .cycling), .rest(library, at(13, 15), at(14, 40)),
-                .move(way(library, avenue, 8.2), at(14, 40), at(15, 5), .automotive), .rest(avenue, at(15, 5), at(16, 30)),
+                .move(way(library, avenue, 8.3), at(14, 40), at(15, 5), .automotive), .rest(avenue, at(15, 5), at(16, 30)),
                 .move(way(avenue, garden, 1.02), at(16, 30), at(16, 44), .walking), .rest(garden, at(16, 44), at(17, 20)),
-                .move(way(garden, longyang, 9.83), at(17, 20), at(17, 52), .automotive), .rest(longyang, at(17, 52), at(18, 24)),
-                .move(way(longyang, park, 3.14), at(18, 24), evening, .running),
+                .move(way(garden, longyang, 9.94), at(17, 20), at(17, 52), .automotive), .rest(longyang, at(17, 52), at(18, 24)),
+                .move(way(longyang, park, 3.2), at(18, 24), evening, .running),
             ],
             SampleFamily.you: [.rest(park.moved(east: 3.9, north: 3.44), 0, 1440)],
         ], addresses: [

@@ -81,6 +81,7 @@ jobs:
             xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$DEVICE" \
               -derivedDataPath build -only-testing:Touches/Touches/$test CODE_SIGN_IDENTITY=- > test.log 2>&1 || tail -30 test.log > "out/$test.failed.txt"
             kill -INT $video; wait $video || true
+            [ -z "${{ matrix.sample }}" ] || wait $watcher || true
             kill $watcher 2>/dev/null || true
             grep -o "MARK .*" test.log | sed 's/^MARK //' > "out/$test.marks.csv"
             data=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)

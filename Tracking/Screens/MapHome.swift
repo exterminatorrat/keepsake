@@ -199,7 +199,12 @@ struct MapHome: View {
         }
         .onChange(of: chosen(members).map { Chosen(id: $0.id, point: $0.position?.point) }) { old, new in
             // Someone else is not the same person in a new place.
-            if old?.id == new?.id { follow(stage, detail, members, from: old?.point) }
+            if old?.id == new?.id {
+                follow(stage, detail, members, from: old?.point)
+            } else if let memberID, new?.id == memberID, !hand.hasMoved {
+                // The place of the one in view may come a moment after their panel.
+                go(to: aim(stage, detail, members))
+            }
         }
         .onChange(of: Aim(person: memberID, group: group.id, stage: stage, hasPlace: members.contains { $0.position != nil })) { old, new in
             // A screen that gets its real size or margins only now was never seen with the others.

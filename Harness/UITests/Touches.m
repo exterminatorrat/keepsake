@@ -17,6 +17,10 @@
 @interface Touches : XCTestCase
 @end
 
+@interface Touches ()
+- (void)slow:(NSString *)name in:(XCUIApplication *)app from:(CGPoint)a to:(CGPoint)b speed:(CGFloat)speed;
+@end
+
 @implementation Touches {
     NSMutableString *_marks;
     CGFloat _height;
@@ -166,6 +170,10 @@
     [self drag:@"swipe to the next" points:@[P(300, card + 100), P(60, card + 100)] times:@[@0.35] hold:0 rest:2.5];
     [self shot:@"next"];
     [self drag:@"flick to the one before" points:@[P(150, card + 100), P(230, card + 100)] times:@[@0.08] hold:0 rest:2.5];
+    for (int i = 0; i < 3; i++) {
+        [self slow:@"up by the handle" in:app from:CGPointMake(w / 2, card) to:CGPointMake(w / 2, card - 300) speed:500];
+        [self slow:@"down by the handle" in:app from:CGPointMake(w / 2, [self edge:app old:118] + 21) to:CGPointMake(w / 2, card + 20) speed:500];
+    }
     [self drag:@"card to open" points:@[P(w / 2, card), P(w / 2, card - 300)] times:@[@0.9] hold:0.15 rest:2.5];
     [self shot:@"person open"];
     CGFloat open = [self edge:app old:118] + 21;
@@ -208,6 +216,8 @@
     }
     [self shot:@"after a page"];
     if (app.staticTexts[@"Invite with a code"].exists) [self drag:@"flick back from a page" points:@[P(2, 400), P(w - 120, 400)] times:@[@0.3] hold:0 rest:2.5];
+    // The system's own swipe can miss touches that arrive in one burst.
+    if (app.staticTexts[@"Invite with a code"].exists) [self tap:@"back button" at:CGPointMake(42, 84) rest:2.5];
     [self shot:@"after a second try"];
     [self tap:@"heading to middle" at:CGPointMake(120, [self edge:app old:260] + 32) rest:2.5];
     XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];

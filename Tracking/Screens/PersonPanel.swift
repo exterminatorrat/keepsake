@@ -43,9 +43,15 @@ struct PersonDetail: Equatable {
             ?? PersonWords(person, journal: journal, places: saved, roads: roads, you: you, now: now)
         let isLive = person.isLive(now: now)
         figure = person.sharing == .paused || person.position == nil ? nil : isLive ? Figure(DayLine.Way(person.movement)) : .standing
-        plan = ScenePlan(words, name: person.name, isYou: person.isYou, figure: figure ?? .standing, width: width, scale: scale)
-        let line = activities.line(person, in: group, on: now)
-        ground = DayGround(line ?? DayLine(legs: []), now: now, ending: person.ending(line, now: now), figure: figure ?? .standing, in: plan.ground, calendar: person.calendar)
+        let line = activities.line(person, in: group, on: now) ?? DayLine(legs: []), stander = figure ?? .standing
+        func lay(_ frame: DayGround.Frame) -> DayGround {
+            DayGround(line, now: now, ending: person.ending(line, now: now), figure: stander, in: frame, calendar: person.calendar)
+        }
+        // The same ground twice: first to see how high they stand, and then where the words leave room for it.
+        let rise = ScenePlan.rise(isYou: person.isYou)
+        plan = ScenePlan(words, isYou: person.isYou, figure: stander, stands: -lay(.init(width: width, base: 0, rise: rise)).level, width: width, scale: scale)
+        let ground = lay(plan.ground)
+        self.ground = ground
         func name(_ point: DayJournal.Point) -> String? { saved.first { $0.contains(point) }?.name }
         names = Self.once(ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }, widths: ground.stops.map(\.width))
         day = switch activities.day(person, in: group, on: now) {
@@ -212,9 +218,11 @@ struct PersonPanel: View {
         }
         .onAppear { withAnimation(spring) { isUp = true } }
         .task(id: index) {
+            // The one in view stays drawn while it leaves.
+            built.insert(index)
             // One piece at a time, each between two movements, so that none of it is ever felt.
             guard await rests(500) else { return }
-            built = built.filter { abs($0 - index) <= 1 }.union([index + 1])
+            built = built.filter { abs($0 - index) <= 1 }.union([index, index + 1])
             guard await rests(80) else { return }
             built.insert(index - 1)
             guard await rests(80) else { return }
@@ -357,7 +365,7 @@ private struct PersonPage: View {
                             Path { path in
                                 path.move(to: CGPoint(x: 1, y: 1)); path.addLine(to: CGPoint(x: 7, y: 7)); path.addLine(to: CGPoint(x: 1, y: 13))
                             }
-                            .stroke(Color(hex: 0x8A8D9C), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                            .stroke(Color(hex: 0x777A8E), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                             .frame(width: 8, height: 14)
                         }
                         .padding(.horizontal, ScenePlan.margin)
