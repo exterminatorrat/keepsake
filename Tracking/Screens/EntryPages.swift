@@ -778,6 +778,8 @@ struct AsksPage: View {
     @State private var isAsking = false
     @State private var isDone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Large words take the place of the pictures, so that the last line, on allowing nothing, needs no scrolling.
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         EntryPage(stage: stage, gap: 16) {
@@ -804,8 +806,8 @@ struct AsksPage: View {
         .padding(.top, 12)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         // The picture stays at the lower edge when the words need more room.
-        .padding(.bottom, height - 54)
-        .background(alignment: .bottom) { picture().frame(height: height).frame(maxWidth: .infinity) }
+        .padding(.bottom, type > .xxLarge ? 12 : height - 54)
+        .background(alignment: .bottom) { if type <= .xxLarge { picture().frame(height: height).frame(maxWidth: .infinity) } }
         .background(Color.sky)
         .clipped()
         .accessibilityElement(children: .ignore)
