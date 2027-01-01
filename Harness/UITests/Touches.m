@@ -413,6 +413,7 @@
 - (void)testJoin {
     XCUIApplication *app = [self open:@"alone"];
     [self press:@"Join with a code" in:app rest:2.5];
+    [self expect:@"Someone in the group" in:app];
     [self write:@"KEEP2463" in:app];
     [self press:@"Join" in:app rest:2.5];
     [self expect:@"This code doesn" in:app];

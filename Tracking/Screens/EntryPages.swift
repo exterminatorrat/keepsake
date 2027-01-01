@@ -305,6 +305,9 @@ struct CreatePage: View {
                 EntryTitle(text: "Name your group")
                 VStack(spacing: 8) {
                     EntryField(hint: "Family", text: Binding { entry.groupName } set: { typed($0) }, isWrong: entry.problem != nil, isFocused: $isFocused)
+                        .textInputAutocapitalization(.words)
+                        // A name is not a mistake. Without suggestions the keyboard also leaves room for your face.
+                        .autocorrectionDisabled()
                         .submitLabel(.done)
                     if let problem = entry.problem { EntryError(text: problem).transition(.opacity) }
                 }
@@ -733,6 +736,8 @@ struct QuestionPage: View {
                 world.finish(group, false)
             }
         }
+        // Another iPhone of yours can have answered in the meantime.
+        .onAppear { if question == nil { world.finish(group, false) } }
     }
 
     private func share() {

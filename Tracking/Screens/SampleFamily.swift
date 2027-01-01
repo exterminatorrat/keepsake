@@ -118,7 +118,8 @@ final class SampleFamily: PeopleSource {
 
     func rename(_ name: String) async throws {
         try await work()
-        more?.account = YourAccount(email: more!.account.email, name: name)
+        guard let email = more?.account.email else { return }
+        more?.account = YourAccount(email: email, name: name)
     }
 
     /// As long as a server takes.

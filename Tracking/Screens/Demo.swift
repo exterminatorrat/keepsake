@@ -194,7 +194,8 @@ private struct DemoEntry: View {
 
     let name: String
     let tracker: TrackingService
-    let activities: Activities
+    /// Kept, because what is typed and made here changes them.
+    @State private var activities: Activities
     @State private var account: Account
     @State private var entry: Entry
     @State private var isReady = false
@@ -213,7 +214,7 @@ private struct DemoEntry: View {
     init(name: String, tracker: TrackingService, activities: Activities) {
         self.name = name
         self.tracker = tracker
-        self.activities = activities
+        _activities = State(initialValue: activities)
         let defaults = UserDefaults(suiteName: "demo") ?? .standard
         defaults.removePersistentDomain(forName: "demo")
         if name.hasPrefix("mail") {
