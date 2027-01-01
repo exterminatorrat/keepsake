@@ -47,7 +47,6 @@ enum Demo {
     #if DEBUG
     /// Tuesday, September 29, 2026, at 9:41 AM in London. The design's own day.
     private static let morning = Date(timeIntervalSince1970: 1_790_671_260)
-    private static let night = morning.addingTimeInterval(12 * 3600)
     /// Settings were drawn for Thursday, December 31.
     private static let lastDay = Date(timeIntervalSince1970: 1_798_710_060)
 
@@ -68,6 +67,10 @@ enum Demo {
             let people = SampleScene(scene.name, morning: morning)
             DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: people.yours))
                 .dynamicTypeSize(scene.name == "large" ? .xxxLarge : scene.name == "huge" ? .accessibility3 : .large)
+        } else if let day = DemoDay(name) {
+            let people = SampleDays(day.kind)
+            DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: people.yours))
+                .dynamicTypeSize(name == "day-large" ? .xxxLarge : .large)
         } else if DemoEntry.names.contains(name) {
             let people = SampleFamily(now: newYear, isBusy: true, more: DemoEntry.groups(name))
             DemoEntry(name: name, tracker: tracker, activities: Activities(people: people, yours: SampleDay(person: SampleFamily.hannah, now: newYear, isBusy: true)))
@@ -78,11 +81,10 @@ enum Demo {
 
     @ViewBuilder
     private static func family(_ name: String, tracker: TrackingService) -> some View {
-        let isLate = ["day", "group-day"].contains(name)
         // The pages about one day were drawn from a quieter one.
-        let isBusy = !isLate && !["activity", "activity-scrolled", "no-activity-today", "journey", "visit"].contains(name)
+        let isBusy = !["activity", "activity-scrolled", "no-activity-today", "journey", "visit"].contains(name)
         let pages = DemoSettings.pages(name) != nil || name == "set-home"
-        let now = isLate ? night : pages ? lastDay : morning
+        let now = pages ? lastDay : morning
         let people = SampleFamily(now: now, sync: ["offline", "picker-offline"].contains(name) ? .offline(waiting: 12) : .localOnly, isBusy: isBusy, more: groups(name))
         let yours = SampleDay(person: pages ? SampleFamily.hannah : isBusy ? SampleFamily.you : SampleFamily.otto, now: now, isBusy: isBusy)
         DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
@@ -154,7 +156,7 @@ private struct DemoRoot: View {
         let scene = Demo.scene(name), subject = (people as? SampleScene)?.subject
         let member = { (id: UUID, stop: Panel.Stop) in MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop) }
         Group {
-            if let scene, let subject { member(subject, scene.stop) } else { switch name {
+            if let scene, let subject { member(subject, scene.stop) } else if let day = DemoDay(name), day.person != nil { day.home(tracker, activities) } else { switch name {
             case "expanded": MapHome(tracker: tracker, activities: activities, stop: .full)
             case "low": MapHome(tracker: tracker, activities: activities, stop: .low)
             case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
@@ -163,11 +165,7 @@ private struct DemoRoot: View {
             case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
             case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
             case "activity", "activity-scrolled": MapHome(tracker: tracker, activities: activities, path: [.activity])
-            case "day": MapHome(tracker: tracker, activities: activities, path: [.day(nora, now)])
-            case "group-day": MapHome(tracker: tracker, activities: activities, path: [.groupDay(now)])
-            case "not-shared":
-                let ines = people.people(in: people.groups[1].id)[0]
-                MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
+            case "everyone-day": MapHome(tracker: tracker, activities: activities, everyone: now)
             case "no-activity-today": member(SampleFamily.vera, .full)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
             case "picker", "picker-one", "picker-many", "picker-loading", "picker-offline":
@@ -184,6 +182,51 @@ private struct DemoRoot: View {
             if name == "routes" { await Demo.printRoutes() }
             if Demo.isBoard { await Demo.savePicture() }
         }
+    }
+}
+
+/// The moment behind `day-busy`: whose day, how long ago, and which leg of it.
+@MainActor
+private struct DemoDay {
+    let kind: SampleDays.Kind
+    /// Nil for everyone's.
+    var person: UUID?
+    var ago = 0
+    var stop = Panel.Stop.middle
+    var leg: Int?
+    var isOlder = false
+
+    init?(_ name: String) {
+        guard name == "day" || name.hasPrefix("day-") || name == "everyone-day" else { return nil }
+        kind = switch name {
+        case "day-offline", "day-failed": .offline
+        case "day-loading": .slow
+        case "day-long": .away
+        default: .usual
+        }
+        person = switch name {
+        case "everyone-day": nil
+        case "day-long": SampleFamily.leon
+        case "day-private": SampleFamily.ines
+        default: SampleFamily.nora
+        }
+        ago = switch name {
+        case "day-busy", "day-loading": 1
+        case "day-missing", "day-missing-full", "day-long": 2
+        case "day-quiet": 3
+        case "day-nothing": 4
+        case "day-failed": 5
+        default: 0
+        }
+        stop = name.hasSuffix("-full") ? .full : name == "day-low" ? .low : .middle
+        leg = ["day-journey", "day-large"].contains(name) ? 5 : name == "day-visit" ? 6 : nil
+        isOlder = name == "day-older"
+    }
+
+    func home(_ tracker: TrackingService, _ activities: Activities) -> some View {
+        let id = person ?? SampleFamily.nora
+        return MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop,
+                       open: OpenDay(id, on: activities.now.addingTimeInterval(-86_400 * Double(ago)), leg: leg, isOlder: isOlder))
     }
 }
 

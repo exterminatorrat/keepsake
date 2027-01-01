@@ -162,12 +162,16 @@ final class SampleDay: PagedHistory {
     private let now: Date?
     private let isBusy: Bool
     private let recording = UUID()
-    /// One day written out, with nothing before it.
-    private var only: [Leg]?
+    /// Days written out by how long ago they were, with nothing on the others.
+    private var written: [Int: [Leg]]?
+    private let zone: TimeZone
 
-    init(_ only: [Leg], now: Date?) {
-        self.only = only
+    convenience init(_ only: [Leg], now: Date?) { self.init([0: only], now: now) }
+
+    init(_ written: [Int: [Leg]], now: Date?, zone: TimeZone = SampleFamily.zone) {
+        self.written = written
         self.now = now
+        self.zone = zone
         person = SampleFamily.you
         isBusy = false
     }
@@ -176,6 +180,7 @@ final class SampleDay: PagedHistory {
         self.person = person
         self.now = now
         self.isBusy = isBusy
+        zone = SampleFamily.zone
     }
 
     func history(from: Date, to: Date, cursor: CapturePageCursor?) async throws -> CapturePage {
@@ -190,7 +195,7 @@ final class SampleDay: PagedHistory {
     private func legs(daysAgo: Int) -> [Leg] {
         typealias Streets = SampleStreets
         func minute(_ hour: Double, _ minute: Double) -> Double { hour * 60 + minute }
-        if let only { return daysAgo == 0 ? only : [] }
+        if let written { return written[daysAgo] ?? [] }
         if isBusy, daysAgo == 0, let legs = SampleMorning.legs(person) { return legs }
         switch person {
         case SampleFamily.nora where daysAgo != 1:
@@ -235,7 +240,7 @@ final class SampleDay: PagedHistory {
 
     func samples(on date: Date) -> [CaptureSampleEnvelope] {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = SampleFamily.zone
+        calendar.timeZone = zone
         let clock = now ?? .now
         let midnight = calendar.startOfDay(for: date)
         let daysAgo = calendar.dateComponents([.day], from: midnight, to: calendar.startOfDay(for: clock)).day ?? 0
@@ -265,7 +270,7 @@ final class SampleDay: PagedHistory {
             case .move(let line, let start, let end, let movement):
                 let steps = Int((end - start) * 4)
                 for step in 0..<steps {
-                    add(start + (end - start) * Double(step) / Double(steps), line.at(Double(step) / Double(steps)), movement)
+                    add(start + (end - start) * Double(step) / Double(steps), line.at(Double(step) / Double(max(1, steps - 1))), movement)
                 }
             }
         }

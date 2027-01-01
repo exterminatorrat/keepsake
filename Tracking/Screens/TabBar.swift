@@ -2,8 +2,6 @@ import SwiftUI
 
 /// The five tabs.
 struct TabBar: View {
-    /// With the home indicator's part.
-    let height: CGFloat
     let chosen: HomeTab
     /// Also for the one that is open already.
     let choose: (HomeTab) -> Void
@@ -34,8 +32,20 @@ struct TabBar: View {
             }
         }
         .padding(.horizontal, 6)
-        .frame(height: height)
-        .background(.white)
-        .overlay(alignment: .top) { Color.hairline.frame(height: 1) }
+    }
+}
+
+/// The white bar at the foot of the screen, which holds the tabs, or the days of a week.
+struct BottomBar<Content: View>: View {
+    /// With the home indicator's part.
+    let height: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ZStack(alignment: .top) { content }
+            .frame(maxWidth: .infinity)
+            .frame(height: height, alignment: .top)
+            .background(.white)
+            .overlay(alignment: .top) { Color.hairline.frame(height: 1) }
     }
 }

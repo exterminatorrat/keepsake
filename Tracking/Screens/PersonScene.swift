@@ -47,7 +47,8 @@ struct PersonWords: Equatable {
         }
         isLive = true
         let address = roads.address(of: person, at: position.point, you: you)
-        title = saved ?? address?.title ?? roads.near(position.point)
+        // A single line is a street at best, as in a list of a day.
+        title = saved ?? address.map { $0.second == nil ? "Near \($0.title)" : $0.title } ?? roads.near(position.point)
         second = saved == nil ? address?.second : address?.title
         let last = journal?.entries.last
         if let word = person.movement.now {
@@ -129,15 +130,9 @@ struct PersonScene: View, Equatable {
     let look: Int
     let words: PersonWords
     let plan: ScenePlan
-    let ground: DayGround
+    let picture: GroundPicture
     /// Nil where nobody stands, as with someone who paused.
     let figure: Figure?
-    /// The names of the stops, as many as there are stops.
-    let names: [String?]
-    let calendar: Calendar
-    let now: Date
-    /// Very large text leaves room for the first hour and the last.
-    var isSparse = false
     /// False for a moment while the scene opens, when the figure is still small.
     var isUp = true
 
@@ -148,10 +143,10 @@ struct PersonScene: View, Equatable {
         let color = PersonColor.all[look % PersonColor.all.count]
         ZStack(alignment: .topLeading) {
             color.sky
-            GroundView(ground: ground, color: color, bottom: plan.height)
+            GroundView(picture: picture, color: color)
                 .scaleEffect(x: 1, y: isUp ? 1 : Self.low, anchor: .bottom)
-            groundWords.opacity(isUp ? 1 : 0)
-            stander(color).offset(y: isUp ? 0 : (1 - Self.low) * (plan.height - ground.level))
+            GroundWords(picture: picture).opacity(isUp ? 1 : 0)
+            stander(color).offset(y: isUp ? 0 : (1 - Self.low) * (plan.height - picture.ground.level))
             SceneWords(name: name, words: words, plan: plan)
         }
         .frame(width: plan.width, height: plan.height, alignment: .topLeading)
@@ -162,43 +157,32 @@ struct PersonScene: View, Equatable {
     }
 
     @ViewBuilder private func stander(_ color: PersonColor) -> some View {
-        if case .paused = ground.end {
-            HStack(spacing: 7) {
-                ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 3.5).fill(color.ink).frame(width: 7, height: 24) }
-            }
-            .position(x: ground.frame.now, y: ground.level - 21)
-        } else if let figure {
+        if case .paused = picture.ground.end {
+            PauseSign(color: color).position(x: picture.ground.frame.now, y: picture.ground.level - 21)
+        } else if let figure, let stand = picture.stand(figure, on: nil) {
             // Where someone was last is a pale shape, because they may be anywhere by now.
-            let (left, isPale): (CGFloat, Bool) = if case .lastSeen(let point) = ground.end { (point.x - 35, true) } else { (plan.width - figure.inset, false) }
-            FigureView(figure: figure, person: isPale ? color.mid : color.ink, ink: isPale ? color.mid : .ink)
+            let isPale = words.isOld
+            FigureView(figure: stand.figure, person: isPale ? color.mid : color.ink, ink: isPale ? color.mid : .ink)
                 .scaleEffect(isUp ? 1 : 0.6, anchor: .bottom)
-                .offset(x: left, y: ground.level - figure.size.height - figure.lift)
+                .offset(x: stand.left, y: stand.feet - stand.figure.size.height - stand.figure.lift)
         }
     }
-
-    private var groundWords: some View {
-        let size = 13 * plan.scale, line = 18 * plan.scale, middle = plan.height - 9 - line / 2
-        func width(_ text: String, _ weight: CGFloat) -> CGFloat { (text as NSString).size(withAttributes: [.font: Inter.font(size, weight)]).width }
-        let hours = ground.hours(now: width("Now", 700), width: { width(hour($0), 500) }, onlyEnds: isSparse)
-        return ZStack(alignment: .topLeading) {
-            ForEach(hours, id: \.x) { mark in Text(hour(mark)).inter(13, 500, line: 18).fixedSize().position(x: mark.x, y: middle) }
-            Text("Now").inter(13, 700, line: 18).fixedSize().position(x: ground.frame.now, y: middle)
-            if !isSparse {
-                ForEach(Array(zip(ground.stops, names).enumerated()), id: \.offset) { _, item in
-                    if let name = item.1, DayGround.holds(item.0, name: width(name, 400)) {
-                        Text(name).inter(13, 400, line: 18).fixedSize().position(x: item.0.middle, y: item.0.from.y + 8 + line / 2)
-                    }
-                }
-            }
-        }
-    }
-
-    private func hour(_ mark: DayGround.Mark) -> String { Words.recent(mark.date, now: now, calendar.timeZone) }
 
     private var spoken: String {
         let place = words.isLive || words.isOld ? [words.spoken, words.title, words.second] : [words.title, words.second]
         return ([name] + place + [words.battery.map { "battery \($0) percent\(words.isOld ? " then" : "")" }])
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// Stands at Now in place of someone who doesn't share where they are.
+struct PauseSign: View {
+    let color: PersonColor
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 3.5).fill(color.ink).frame(width: 7, height: 24) }
+        }
     }
 }
 
@@ -252,74 +236,4 @@ struct BatterySymbol: View {
         .scaleEffect(scale, anchor: .topLeading)
         .frame(width: 25 * scale, height: 12 * scale, alignment: .topLeading)
     }
-}
-
-/// The ground and the line along its edge, which is drawn by how someone got over it.
-private struct GroundView: View {
-    let ground: DayGround
-    let color: PersonColor
-    let bottom: CGFloat
-
-    private struct Mark {
-        let path: Path
-        let style: StrokeStyle
-    }
-
-    var body: some View {
-        let marks = marks
-        ZStack(alignment: .topLeading) {
-            switch ground.end {
-            case .here: earth(from: -4, to: ground.frame.width + 4).fill(color.mid)
-            case .lastSeen(let point), .paused(let point):
-                earth(from: -4, to: point.x).fill(color.mid)
-                // Nothing is known about this part, so it is only a shade of the ground.
-                Path(CGRect(x: point.x, y: point.y, width: ground.frame.width + 4 - point.x, height: bottom - point.y)).fill(color.mid.opacity(0.38))
-            }
-            ForEach(marks.indices, id: \.self) { marks[$0].path.stroke(color.ink, style: marks[$0].style) }
-            if case .lastSeen(let point) = ground.end {
-                let ring = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
-                ring.fill(.white)
-                ring.stroke(color.ink, lineWidth: 2.5)
-            }
-        }
-    }
-
-    private func earth(from left: CGFloat, to right: CGFloat) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: left, y: bottom))
-            path.addLine(to: CGPoint(x: left, y: ground.pieces.first?.from.y ?? ground.level))
-            for piece in ground.pieces { path.addLines(after: DayThread(piece.points).points) }
-            path.addLine(to: CGPoint(x: right, y: ground.level))
-            path.addLine(to: CGPoint(x: right, y: bottom))
-            path.closeSubpath()
-        }
-    }
-
-    private var marks: [Mark] {
-        var marks: [Mark] = []
-        for (index, piece) in ground.pieces.enumerated() {
-            var points = piece.points
-            if piece.way == .still {
-                if index == 0 { points[0].x = -4 }
-                if piece.isCurrent { points[points.count - 1].x = ground.frame.end }
-            }
-            let thread = DayThread(points), length = thread.length
-            guard length > 0.5 else { continue }
-            var style = DayPen.full(piece.way, over: length).open(over: length)
-            // A pause is a cut and not an end.
-            if piece.way == .still, index == ground.pieces.count - 1, case .paused = ground.end { style.lineCap = .butt }
-            // What moves lies over what stays.
-            marks.insert(Mark(path: thread.path, style: style), at: piece.way == .still ? 0 : marks.count)
-        }
-        if case .lastSeen(let point) = ground.end, ground.frame.now > point.x + 20 {
-            let line = [CGPoint(x: point.x + 12, y: point.y), CGPoint(x: ground.frame.now, y: point.y)]
-            marks.append(Mark(path: Path { $0.addLines(line) }, style: DayPen.full(.unknown).style(over: line[1].x - line[0].x)))
-        }
-        return marks
-    }
-}
-
-extension Path {
-    /// Goes on along more points, where `addLines` would begin anew.
-    mutating func addLines(after points: [CGPoint]) { for point in points { addLine(to: point) } }
 }

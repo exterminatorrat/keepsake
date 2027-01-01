@@ -218,14 +218,15 @@ struct ActivityItemTests {
     @Test func savedPlacesBecomeArrivalsAndDepartures() async throws {
         let (family, items) = try await day(at: 12)
         let roads = RoadNames { family.road(near: $0) }
-        #expect(items.rows.map { $0.sentence(roads) } == [
-            "Nora took a drive", "Nora stopped near Fulham Road", "Nora took a walk", "Nora arrived at Home", "Nora left Home",
-            "Nora stopped near Old Church Street", "Nora took a walk", "Nora arrived at School", "Nora left School",
+        #expect(items.map { $0.sentence(roads) } == [
+            "Nora took a drive", "Nora stopped near Fulham Road", "Nora took a walk", "Nora arrived at Home", "Nora left Home", "Nora took a walk",
+            "Nora stopped near Old Church Street", "Nora took a walk", "Nora arrived at School", "Nora left School", "Nora took a walk",
             "Nora stopped near Albert Bridge Road", "Nora took a walk", "Nora arrived at Home",
         ])
         #expect(items.last?.isOngoing == true)
         let departure = try #require(items.first { if case .left = $0.kind { true } else { false } })
-        #expect(departure.journeyAfterLeaving(in: items)?.isJourney == true)
+        // The way from there begins the same minute.
+        #expect(items.contains { if case .journey = $0.kind { $0.start == departure.start } else { false } })
     }
 
     @Test func theFeedLeavesOutDeparturesAndTheStartOfTheDay() async throws {

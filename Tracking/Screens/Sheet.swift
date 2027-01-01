@@ -32,6 +32,40 @@ struct Stage: Equatable {
     }
 }
 
+/// The swipe from the left edge, for something that lies in the same screen as what it came from.
+struct EdgeSwipe: UIViewRepresentable {
+    let action: () -> Void
+
+    func makeUIView(context: Context) -> Strip { Strip() }
+    func updateUIView(_ view: Strip, context: Context) { view.action = action }
+
+    final class Strip: UIView, UIGestureRecognizerDelegate {
+        var action: () -> Void = {}
+        private lazy var edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swiped))
+
+        /// On the window, because the finger lands on the map or on the panel and never on this.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            edge.view?.removeGestureRecognizer(edge)
+            edge.edges = .left
+            edge.delegate = self
+            window?.addGestureRecognizer(edge)
+        }
+
+        override func willMove(toWindow new: UIWindow?) {
+            super.willMove(toWindow: new)
+            if new == nil { edge.view?.removeGestureRecognizer(edge) }
+        }
+
+        @objc private func swiped() {
+            guard edge.state == .ended, let window else { return }
+            if edge.translation(in: window).x > 60 || edge.velocity(in: window).x > 300 { action() }
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { other is UIPanGestureRecognizer }
+    }
+}
+
 /// Keeps the swipe from the left edge working without a navigation bar.
 struct SwipeBack: UIViewControllerRepresentable {
     final class Controller: UIViewController, UIGestureRecognizerDelegate {

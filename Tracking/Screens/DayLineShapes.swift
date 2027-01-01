@@ -32,6 +32,9 @@ struct DayPen {
         }
     }
 
+    /// Finer, where many days are under each other.
+    func times(_ size: CGFloat) -> DayPen { DayPen(width * size, dash.map { ($0.on * size, $0.off * size) }) }
+
     /// The gaps give a little, so that a dot or a dash stands at both ends.
     func style(over length: CGFloat) -> StrokeStyle {
         var style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
@@ -49,6 +52,16 @@ struct DayPen {
         let count = max(1, (length / dash.off).rounded())
         // A hair wider, or rounding would put one more dot at the very end.
         style.dash = [0.01, length / count - 0.01 + 0.02]
+        return style
+    }
+}
+
+extension DayPen {
+    /// Beside a list, where a short piece of it has to be told apart at a glance, the dots stand a little farther apart.
+    func upright(over length: CGFloat) -> StrokeStyle {
+        guard let dash, dash.on == 0 else { return style(over: length) }
+        var style = style(over: length)
+        style.dash = [0.01, length / max(1, (length / 10).rounded()) - 0.011]
         return style
     }
 }

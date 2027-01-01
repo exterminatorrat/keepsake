@@ -68,6 +68,16 @@
 		A1C0DE0000000000000054A2 /* PersonScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000054B2 /* PersonScene.swift */; };
 		A1C0DE0000000000000053A2 /* Address.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000053B2 /* Address.swift */; };
 		A1C0DE0000000000000052A2 /* DayGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000052B2 /* DayGround.swift */; };
+		A1C0DE000000000000D001A2 /* GroundPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D001B2 /* GroundPicture.swift */; };
+		A1C0DE000000000000D002A2 /* DayRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D002B2 /* DayRows.swift */; };
+		A1C0DE000000000000D003A2 /* DayDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D003B2 /* DayDetail.swift */; };
+		A1C0DE000000000000D004A2 /* DayMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D004B2 /* DayMap.swift */; };
+		A1C0DE000000000000D005A2 /* OpenDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D005B2 /* OpenDay.swift */; };
+		A1C0DE000000000000D006A2 /* DayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D006B2 /* DayPanel.swift */; };
+		A1C0DE000000000000D007A2 /* WeekBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D007B2 /* WeekBar.swift */; };
+		A1C0DE000000000000D008A2 /* DayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D008B2 /* DayCalendar.swift */; };
+		A1C0DE000000000000D009A2 /* EveryoneScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D009B2 /* EveryoneScreen.swift */; };
+		A1C0DE000000000000D00AA2 /* SampleDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D00AB2 /* SampleDays.swift */; };
 		A1C0DE0000000000000082A2 /* DayTouch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000082B2 /* DayTouch.swift */; };
 		A1C0DE0000000000000087A2 /* DayWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000087B2 /* DayWords.swift */; };
 		A1C0DE0000000000000086A2 /* DaysOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000086B2 /* DaysOpen.swift */; };
@@ -227,6 +237,16 @@
 		A1C0DE0000000000000054B2 /* PersonScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonScene.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000053B2 /* Address.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Address.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000052B2 /* DayGround.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayGround.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D001B2 /* GroundPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroundPicture.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D002B2 /* DayRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayRows.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D003B2 /* DayDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDetail.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D004B2 /* DayMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayMap.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D005B2 /* OpenDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDay.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D006B2 /* DayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPanel.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D007B2 /* WeekBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekBar.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D008B2 /* DayCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCalendar.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D009B2 /* EveryoneScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveryoneScreen.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D00AB2 /* SampleDays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleDays.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000082B2 /* DayTouch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTouch.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000087B2 /* DayWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayWords.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000086B2 /* DaysOpen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysOpen.swift; sourceTree = "<group>"; };
@@ -519,6 +539,16 @@
 				A1C0DE0000000000000054B2 /* PersonScene.swift */,
 				A1C0DE0000000000000053B2 /* Address.swift */,
 				A1C0DE0000000000000052B2 /* DayGround.swift */,
+				A1C0DE000000000000D001B2 /* GroundPicture.swift */,
+				A1C0DE000000000000D002B2 /* DayRows.swift */,
+				A1C0DE000000000000D003B2 /* DayDetail.swift */,
+				A1C0DE000000000000D004B2 /* DayMap.swift */,
+				A1C0DE000000000000D005B2 /* OpenDay.swift */,
+				A1C0DE000000000000D006B2 /* DayPanel.swift */,
+				A1C0DE000000000000D007B2 /* WeekBar.swift */,
+				A1C0DE000000000000D008B2 /* DayCalendar.swift */,
+				A1C0DE000000000000D009B2 /* EveryoneScreen.swift */,
+				A1C0DE000000000000D00AB2 /* SampleDays.swift */,
 				A1C0DE0000000000000082B2 /* DayTouch.swift */,
 				A1C0DE0000000000000087B2 /* DayWords.swift */,
 				A1C0DE0000000000000086B2 /* DaysOpen.swift */,
@@ -789,6 +819,16 @@
 				A1C0DE0000000000000054A2 /* PersonScene.swift in Sources */,
 				A1C0DE0000000000000053A2 /* Address.swift in Sources */,
 				A1C0DE0000000000000052A2 /* DayGround.swift in Sources */,
+				A1C0DE000000000000D001A2 /* GroundPicture.swift in Sources */,
+				A1C0DE000000000000D002A2 /* DayRows.swift in Sources */,
+				A1C0DE000000000000D003A2 /* DayDetail.swift in Sources */,
+				A1C0DE000000000000D004A2 /* DayMap.swift in Sources */,
+				A1C0DE000000000000D005A2 /* OpenDay.swift in Sources */,
+				A1C0DE000000000000D006A2 /* DayPanel.swift in Sources */,
+				A1C0DE000000000000D007A2 /* WeekBar.swift in Sources */,
+				A1C0DE000000000000D008A2 /* DayCalendar.swift in Sources */,
+				A1C0DE000000000000D009A2 /* EveryoneScreen.swift in Sources */,
+				A1C0DE000000000000D00AA2 /* SampleDays.swift in Sources */,
 				A1C0DE0000000000000082A2 /* DayTouch.swift in Sources */,
 				A1C0DE0000000000000087A2 /* DayWords.swift in Sources */,
 				A1C0DE0000000000000086A2 /* DaysOpen.swift in Sources */,

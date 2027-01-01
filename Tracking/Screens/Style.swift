@@ -140,11 +140,6 @@ struct PressStyle: ButtonStyle {
 }
 
 enum Words {
-    /// The empty day's title. Only today is called today.
-    static func noActivity(_ date: Date, now: Date, _ calendar: Calendar) -> String {
-        calendar.isDate(date, inSameDayAs: now) ? "No activity today" : "No activity this day"
-    }
-
     static func time(_ date: Date, _ zone: TimeZone) -> String {
         var style = Date.FormatStyle(date: .omitted, time: .shortened)
         style.timeZone = zone

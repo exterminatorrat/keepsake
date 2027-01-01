@@ -9,7 +9,7 @@ struct GroupPanel: View {
     }
 
     /// There is no connection, and this is the last time there was news.
-    struct Offline: Equatable {
+    struct Offline: Hashable {
         let since: Date?
     }
 
@@ -54,6 +54,7 @@ struct GroupPanel: View {
                    headlines: offline.map { $0.headlines(now: now, calendar.timeZone) } ?? (isAlone ? ["See your people here"] : members.count > 1 ? members.headlines(now: now)
                        : missing > 0 ? [group.name] : ["Nobody else is here yet"]),
                    isOffline: offline != nil, now: now, calendar: calendar, notice: isAlone ? nil : notice,
+                   everyone: isAlone ? nil : { open(.groupDay(now)) },
                    add: isAlone ? { open(.entry(.alone)) } : group.isOwner ? { open(.entry(.invite(group.id, isNew: false))) } : nil,
                    addTitle: isAlone ? "Add a group" : "Invite someone", select: select)
     }
@@ -93,6 +94,7 @@ private struct GroupBoard: View {
     let now: Date
     let calendar: Calendar
     let notice: GroupPanel.Notice?
+    let everyone: (() -> Void)?
     let add: (() -> Void)?
     let addTitle: String
     let select: (Person) -> Void
@@ -127,7 +129,7 @@ private struct GroupBoard: View {
         let end = plan.row(plan.count, .full)
         return ScrollView {
             ZStack(alignment: .topLeading) {
-                Color.clear.frame(height: end + (add == nil ? 16 : 60) + stage.size.height - stage.tabBar)
+                Color.clear.frame(height: end + (add == nil ? 0 : 60) + (everyone == nil ? 0 : 60) + 16 + stage.size.height - stage.tabBar)
                 ZStack(alignment: .topLeading) {
                     if let notice {
                         NoticeRow(notice: notice).padding(.horizontal, GroupPlan.margin)
@@ -145,9 +147,15 @@ private struct GroupBoard: View {
                 DayLines(rows: rows, plan: plan, hours: hours(plan), now: now, ride: ride).modifier(Fading(ride: ride, fade: .day))
                 if missing > 0 { WaitingRows(indices: rows.count..<plan.count, plan: plan, ride: ride, hand: hand) }
                 FaceLayer(plan: plan, rows: rows, names: sizes.names, ride: ride, hand: hand)
+                if let everyone {
+                    AddRow(title: "Everyone’s day", icon: "calendar", action: everyone)
+                        .accessibilityIdentifier("everyones-day")
+                        .modifier(rise(ride, plan.row(plan.count, .middle) + 10, plan.row(plan.count, .full) + 6))
+                        .modifier(Fading(ride: ride, fade: .day))
+                }
                 if let add {
                     AddRow(title: addTitle, action: add)
-                        .modifier(rise(ride, plan.row(plan.count, .middle) + 10, plan.row(plan.count, .full) + 6))
+                        .modifier(rise(ride, plan.row(plan.count, .middle) + 10, plan.row(plan.count, .full) + (everyone == nil ? 6 : 66)))
                         // With hardly anyone here there is room for this in the middle, too.
                         .modifier(Fading(ride: ride, fade: rows.count < 3 && missing == 0 ? .list : .day))
                 }
@@ -258,15 +266,16 @@ private struct NoticeRow: View {
     }
 }
 
-/// The last row: someone who isn't here yet.
+/// The last rows: everyone's day, and someone who isn't here yet.
 private struct AddRow: View {
     let title: String
+    var icon = "plus"
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
-                Icon("plus", 24, .teal).frame(width: GroupPlan.face, height: GroupPlan.face).background(Color.soft, in: .circle)
+                Icon(icon, 24, .teal).frame(width: GroupPlan.face, height: GroupPlan.face).background(Color.soft, in: .circle)
                 Text(title).inter(17, 600, .teal, line: 22, tracking: -0.2)
             }
             .padding(.leading, GroupPlan.margin)

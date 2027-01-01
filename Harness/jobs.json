@@ -1,5 +1,6 @@
 [
  {"name":"after-tests","ref":"","phone":"iPhone 17 Pro","what":"test"},
+ {"name":"look-pro","ref":"","phone":"iPhone 17 Pro","what":"look","screens":"map expanded low person-nora person-you picker style-standard set-home set sharing sign-in join joined ready before-asks invite explore camera friends memories day day-full day-private day-quiet day-nothing day-older everyone-day"},
  {"name":"look-huge","ref":"","phone":"iPhone 17 Pro","what":"look","text":"accessibility-large","screens":"joined before-asks ready join-refused mail-old alone"},
- {"name":"look-se","ref":"","phone":"iPhone SE (3rd generation)","what":"look","screens":"joined before-asks ready join-refused"}
+ {"name":"look-se","ref":"","phone":"iPhone SE (3rd generation)","what":"look","screens":"joined before-asks ready join-refused map person-nora day day-journey day-quiet day-older day-nothing everyone-day"}
 ]
