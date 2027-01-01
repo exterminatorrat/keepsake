@@ -80,9 +80,17 @@ final class SheetSlide {
 
         func body(content: Content) -> some View {
             let _ = slide.live = progress
-            content.offset(y: fades ? 0 : (1 - progress) * height).opacity(fades ? progress : 1)
+            content.modifier(Lower(by: fades ? 0 : (1 - progress) * height).ignoredByLayout()).opacity(fades ? progress : 1)
                 .background { Color(hex: 0x46485C).opacity(0.62 * progress).ignoresSafeArea().contentShape(.rect).onTapGesture { slide.close() }.accessibilityHidden(true) }
         }
+    }
+
+    /// Moves only the picture. To the layout the pages never leave their place: near the top of the screen
+    /// a navigation stack would stretch to the very edge, and its words would get there before the sheet does.
+    private struct Lower: GeometryEffect {
+        let by: CGFloat
+
+        nonisolated func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 0, y: by)) }
     }
 
     fileprivate var fades: Bool { isCalm }

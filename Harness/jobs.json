@@ -1,33 +1,7 @@
 [
- {
-  "name": "again",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testAgain"
- },
- {
-  "name": "again-calm",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "reduce": "yes",
-  "tests": "testAgain"
- },
- {
-  "name": "look-huge",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "look",
-  "text": "accessibility-large",
-  "screens": "before-asks sign-in map person-nora picker set style-standard"
- },
- {
-  "name": "sample-view",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "sample": "12 30",
-  "tests": "testDay"
- }
+ {"name": "touch-enter", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testEnter testJoin"},
+ {"name": "touch-set", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testSettings testPicker testStyles"},
+ {"name": "again", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testAgain"},
+ {"name": "sample-view", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "sample": "12 30", "tests": "testDay"},
+ {"name": "look-huge", "ref": "", "phone": "iPhone 17 Pro", "what": "look", "text": "accessibility-large", "screens": "before-asks sign-in map person-nora picker set style-standard"}
 ]
