@@ -28,7 +28,7 @@ enum Demo {
     static func scene(_ name: String) -> (name: String, stop: Panel.Stop)? {
         guard name.hasPrefix("person-") else { return nil }
         let isFull = name.hasSuffix("-full") || name.hasPrefix("person-busy")
-        let scene = name.dropFirst(7).replacing("-full", with: "").replacing("-scrolled", with: "")
+        let scene = String(name.dropFirst(7)).replacing("-full", with: "").replacing("-scrolled", with: "")
         return SampleScene.names.contains(scene) ? (scene, isFull ? .full : .middle) : nil
     }
 
