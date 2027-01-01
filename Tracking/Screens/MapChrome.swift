@@ -17,7 +17,7 @@ struct HomeTop: View {
     var body: some View {
         ZStack(alignment: .top) {
             HStack(spacing: 8) {
-                MapButton(icon: "gear.fill", label: "Settings", action: settings)
+                MapButton(icon: "gear", label: "Settings", action: settings)
                 Button { withAnimation(motion) { choosing.toggle() } } label: {
                     HStack(spacing: 6) {
                         Text(group.name).inter(17, 620, line: 22, tracking: -0.25)
@@ -77,7 +77,7 @@ struct PersonTop: View {
 
 /// The two buttons that ride above the panel's edge: where you are, and what the map looks like.
 struct MapButtons: View {
-    static let gap: CGFloat = 12
+    nonisolated static let gap: CGFloat = 12
     let satellite: Bool
     let locate: () -> Void
     let change: () -> Void
