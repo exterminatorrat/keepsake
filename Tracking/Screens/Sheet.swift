@@ -1,62 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Redraws its content on every frame of a change, so a sheet's parts travel with it.
-struct Moving<Content: View>: View, Animatable {
-    var value: CGFloat
-    @ViewBuilder let content: (CGFloat) -> Content
-
-    nonisolated var animatableData: CGFloat {
-        get { value }
-        set { value = newValue }
-    }
-
-    var body: some View { content(value) }
-}
-
-/// Drags a sheet, and leaves its list alone unless the list is at its start and the finger moves down.
-struct SheetPan: UIGestureRecognizerRepresentable {
-    let shouldBegin: (CGPoint) -> Bool
-    let changed: (CGPoint) -> Void
-    let ended: (CGPoint, CGPoint) -> Void
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var shouldBegin: (CGPoint) -> Bool = { _ in false }
-
-        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
-            return shouldBegin(pan.velocity(in: nil))
-        }
-
-        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            other is UIPanGestureRecognizer && other.view is UIScrollView
-        }
-    }
-
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
-
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let pan = UIPanGestureRecognizer()
-        pan.maximumNumberOfTouches = 1
-        pan.delegate = context.coordinator
-        context.coordinator.shouldBegin = shouldBegin
-        return pan
-    }
-
-    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
-        context.coordinator.shouldBegin = shouldBegin
-    }
-
-    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        switch pan.state {
-        case .changed: changed(pan.translation(in: nil))
-        case .ended: ended(pan.translation(in: nil), pan.velocity(in: nil))
-        case .cancelled, .failed: ended(.zero, .zero)
-        default: break
-        }
-    }
-}
-
 /// Where the design's 874 point tall boards put things on this screen.
 struct Stage: Equatable {
     let size: CGSize
@@ -75,11 +19,22 @@ struct Stage: Equatable {
     private var drop: CGFloat { size.height - 874 + 34 - bottom }
 
     var tabBar: CGFloat { size.height - 62 - bottom }
-    var homeRest: CGFloat { 449 + drop }
-    var homeExpanded: CGFloat { min(229 + top, homeRest - 100) }
-    var memberDetail: CGFloat { 132 + top }
-    var memberMiddle: CGFloat { max(323 + drop, memberDetail + 80) }
-    var memberCard: CGFloat { max(563 + drop, memberMiddle + 80) }
+    /// The panel over the group's map. Lowest, only the group's name stands over the tabs.
+    var home: Panel.Heights {
+        let middle = 449 + drop
+        return Panel.Heights(low: tabBar - 82, middle: middle, full: min(229 + top, middle - 100))
+    }
+    /// The same panel while it is about one person.
+    var person: Panel.Heights {
+        let full = 132 + top, middle = max(323 + drop, full + 80)
+        return Panel.Heights(low: max(563 + drop, middle + 80), middle: middle, full: full)
+    }
+    /// Without a connection there is nothing above the message to pull up.
+    var offline: Panel.Heights {
+        let middle = tabBar - 318
+        return Panel.Heights(low: tabBar - 82, middle: middle, full: middle)
+    }
+    /// Where the two buttons of a person start.
     var memberBar: CGFloat { 802 + drop }
     /// The boards are 402 wide.
     var wide: CGFloat { size.width / 402 }

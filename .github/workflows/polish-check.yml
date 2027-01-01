@@ -34,7 +34,17 @@ jobs:
       - name: Use the version to check
         if: matrix.ref != ''
         run: git fetch -q --depth=1 origin "${{ matrix.ref }}" && git checkout -q FETCH_HEAD -- Tracking Keepsake Sync RecorderPilot Configuration
+      - name: Run the app's own tests
+        if: matrix.what == 'test'
+        run: |
+          mkdir -p out
+          device=$(xcrun simctl list devices available -j | jq -r --arg n "${{ matrix.phone }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == $n)] | last | .udid // empty')
+          xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking -destination "id=$device" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || failed=1
+          grep -E "error:|warning: .*Screens|✘|Test run|TEST|BUILD" test.log | sort -u | tee out/tests.txt
+          [ -z "$failed" ] || { tail -60 test.log > out/tests-end.txt; exit 1; }
       - name: Build
+        if: matrix.what != 'test'
         run: |
           mkdir -p out
           python3 Harness/prepare.py

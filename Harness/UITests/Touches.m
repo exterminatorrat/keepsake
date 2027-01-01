@@ -90,19 +90,37 @@
     [self addAttachment:marks];
 }
 
-// The panel at rest starts 425 above the bottom, its title 400 above it.
+// Where the panel's edge is now, or what it was in the old version, which had no name for it.
+- (CGFloat)edge:(XCUIApplication *)app old:(CGFloat)old {
+    XCUIElement *grabber = [app descendantsMatchingType:XCUIElementTypeAny][@"panel-grabber"];
+    CGFloat y = grabber.exists ? CGRectGetMinY(grabber.frame) : old;
+    [_marks appendFormat:@"# edge %.1f\n", y];
+    NSLog(@"EDGE %.1f", y);
+    return y;
+}
+
+- (void)shot:(NSString *)name {
+    XCTAttachment *picture = [XCTAttachment attachmentWithScreenshot:XCUIScreen.mainScreen.screenshot];
+    picture.name = name;
+    picture.lifetime = XCTAttachmentLifetimeKeepAlways;
+    [self addAttachment:picture];
+}
+
+// The old panel at rest started 425 above the bottom, and 260 below the top when open.
 - (void)testPanel {
     XCUIApplication *app = [self open:@"map"];
-    CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = h - 400, open = 285;
-    [self tap:@"tap open" at:CGPointMake(120, rest + 22) rest:2.5];
-    [self tap:@"tap close" at:CGPointMake(120, open + 20) rest:2.5];
+    CGFloat w = app.frame.size.width, h = app.frame.size.height, rest, open;
+    rest = [self edge:app old:h - 425] + 47;
+    [self tap:@"tap open" at:CGPointMake(120, rest) rest:2.5];
+    open = [self edge:app old:260] + 45;
+    [self tap:@"tap close" at:CGPointMake(120, open) rest:2.5];
     [self drag:@"slow drag open" points:@[P(w / 2, rest), P(w / 2, rest - 220)] times:@[@1.2] hold:0.15 rest:2.5];
     [self drag:@"slow drag close" points:@[P(w / 2, open), P(w / 2, open + 220)] times:@[@1.2] hold:0.15 rest:2.5];
     [self drag:@"drag and turn back" points:@[P(w / 2, rest), P(w / 2, rest - 170), P(w / 2, rest - 10)] times:@[@0.6, @0.6] hold:0.1 rest:2.5];
     [self drag:@"flick open" points:@[P(w / 2, rest), P(w / 2, rest - 90)] times:@[@0.09] hold:0 rest:2.5];
     [self drag:@"flick close" points:@[P(w / 2, open), P(w / 2, open + 90)] times:@[@0.09] hold:0 rest:2.5];
     // Opens, is caught on the way, and is put back.
-    XCPointerEventPath *tap = [self from:CGPointMake(120, rest + 22) at:0];
+    XCPointerEventPath *tap = [self from:CGPointMake(120, rest) at:0];
     [tap liftUpAtOffset:0.06];
     XCPointerEventPath *grab = [self from:CGPointMake(w / 2, rest - 60) at:0.2];
     [self move:grab from:CGPointMake(w / 2, rest - 60) to:CGPointMake(w / 2, rest + 90) start:0.25 length:0.6];
@@ -112,12 +130,43 @@
 
 - (void)testPerson {
     XCUIApplication *app = [self open:@"map"];
-    CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = h - 400, card = h - 290;
-    [self tap:@"open a person" at:CGPointMake(125, rest + 72) rest:2.5];
+    CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = h - 400;
+    XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
+    CGPoint second = CGPointMake(125, rest + 72);
+    if (people.count > 1) { CGRect f = [people elementBoundByIndex:1].frame; second = CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)); }
+    [self tap:@"open a person" at:second rest:2.5];
+    CGFloat card = [self edge:app old:h - 311] + 21;
     [self drag:@"swipe to the next" points:@[P(300, card + 100), P(60, card + 100)] times:@[@0.35] hold:0 rest:2.5];
     [self drag:@"card to halfway" points:@[P(w / 2, card), P(w / 2, card - 235)] times:@[@0.9] hold:0.15 rest:2.5];
-    [self drag:@"halfway to open" points:@[P(w / 2, h - 530), P(w / 2, h - 720)] times:@[@0.9] hold:0.15 rest:2.5];
-    [self drag:@"open to card" points:@[P(w / 2, 300), P(w / 2, 730)] times:@[@0.9] hold:0.15 rest:2.5];
+    CGFloat half = [self edge:app old:h - 551] + 21;
+    [self drag:@"halfway to open" points:@[P(w / 2, half), P(w / 2, half - 190)] times:@[@0.9] hold:0.15 rest:2.5];
+    CGFloat open = [self edge:app old:279] + 21;
+    [self drag:@"open to card" points:@[P(w / 2, open), P(w / 2, open + 430)] times:@[@0.9] hold:0.15 rest:2.5];
     [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
+}
+
+// Only the new panel has a low height, a handle that answers and a list that gives way.
+- (void)testHeights {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width, middle = [self edge:app old:450], low, full;
+    [self drag:@"middle to low" points:@[P(w / 2, middle + 47), P(w / 2, middle + 200)] times:@[@0.8] hold:0.15 rest:2.5];
+    low = [self edge:app old:700];
+    [self shot:@"low"];
+    [self drag:@"low to middle" points:@[P(w / 2, low + 47), P(w / 2, low - 60)] times:@[@0.12] hold:0 rest:2.5];
+    [self tap:@"handle to full" at:CGPointMake(w / 2, [self edge:app old:450] + 12) rest:2.5];
+    full = [self edge:app old:267];
+    [self drag:@"scroll the list" points:@[P(w / 2, full + 400), P(w / 2, full + 150)] times:@[@0.5] hold:0.2 rest:2.5];
+    [self shot:@"list"];
+    [self drag:@"scroll back" points:@[P(w / 2, full + 150), P(w / 2, full + 420)] times:@[@0.5] hold:0.2 rest:2.5];
+    [self drag:@"pull the list down" points:@[P(w / 2, full + 150), P(w / 2, full + 340)] times:@[@0.5] hold:0.2 rest:2.5];
+    [self tap:@"handle to full again" at:CGPointMake(w / 2, [self edge:app old:450] + 12) rest:2.5];
+    [self tap:@"handle to low" at:CGPointMake(w / 2, [self edge:app old:267] + 12) rest:2.5];
+    [self drag:@"past the low end" points:@[P(w / 2, low + 47), P(w / 2, low + 130)] times:@[@0.5] hold:0.2 rest:2.5];
+    // The map behind still takes a finger, and the panel stays where it is.
+    [self drag:@"move the map" points:@[P(w / 2, 500), P(w / 2 - 80, 420)] times:@[@0.4] hold:0.3 rest:2];
+    [self tap:@"locate" at:CGPointMake(w - 42, low - 97) rest:2.5];
+    [self tap:@"satellite" at:CGPointMake(w - 42, low - 36) rest:4];
+    [self shot:@"satellite"];
+    [self tap:@"street again" at:CGPointMake(w - 42, low - 36) rest:3];
 }
 @end

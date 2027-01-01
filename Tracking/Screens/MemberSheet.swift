@@ -1,96 +1,26 @@
 import SwiftUI
 
-/// One person over the map, at three heights: 0 is a card, 1 is halfway, 2 fills the screen.
+/// One person in the panel: who and where they are first, then their day.
 struct MemberSheet: View {
-    let progress: CGFloat
-    /// How far the cards have moved sideways.
-    let slide: CGFloat
     let stage: Stage
     let person: Person
     let presence: Presence
-    let before: (Person, Presence)?
-    let after: (Person, Presence)?
-    let isLive: Bool
     let activities: Activities
     let group: SharingGroup.ID
     let now: Date
-    @Binding var atStart: Bool
-    let toggle: () -> Void
     let openDay: () -> Void
     let open: (ActivityItem) -> Void
-    let directions: () -> Void
-    let back: () -> Void
     @Environment(\.comesLater) private var comesLater
 
-    /// A value at each of the three heights.
-    private func at(_ card: CGFloat, _ middle: CGFloat, _ detail: CGFloat) -> CGFloat {
-        progress < 1 ? mix(card, middle, progress) : mix(middle, detail, progress - 1)
-    }
-
-    private var top: CGFloat { at(stage.memberCard, stage.memberMiddle, stage.memberDetail) }
-    private var left: CGFloat { at(25, 10, 0) * stage.wide }
-    private var width: CGFloat { stage.size.width - left * 2 + at(-1, 0, 0) }
-
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            if let before { neighbour(before, step: -1) }
-            if let after { neighbour(after, step: 1) }
-            sheet.offset(x: left + slide, y: top)
-            bar.offset(y: stage.memberBar)
-        }
-        .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
-    }
-
-    private func neighbour(_ other: (Person, Presence), step: CGFloat) -> some View {
-        let shift = step * (step < 0 ? 358 : 359) * stage.wide + slide
-        // It rises to the middle card's place as it takes over.
-        let near = max(0, 1 - abs(shift) / (359 * stage.wide))
-        return MemberHead(person: other.0, presence: other.1, at: { card, _, _ in card }, edge: 0, lines: near, message: {}, openDay: {})
-            .frame(width: width, height: 346, alignment: .top)
-            .background(Color(hex: 0xFBFBFD), in: .rect(cornerRadius: 28, style: .circular))
-            .offset(x: left + shift, y: stage.memberCard + 16 * (1 - near) + progress * 340)
-            .opacity(1 - progress)
-            .accessibilityHidden(true)
-    }
-
-    private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: at(28, 30, 30), topTrailingRadius: at(28, 30, 30), style: .circular)
-    }
-
-    private var sheet: some View {
-        let open = max(0, progress - 1)
-        return ScrollView {
+        ScrollView {
             VStack(spacing: 0) {
-                MemberHead(person: person, presence: presence, at: at, edge: left, message: { comesLater("Messages") }, openDay: openDay)
-                    .frame(height: at(222, 256, 275), alignment: .top)
-                days
-                    .padding(.horizontal, at(0, 6, 16))
-                    .opacity(at(0, 0.84, 1))
+                MemberHead(person: person, presence: presence, message: { comesLater("Messages") }, openDay: openDay)
+                days.padding(.horizontal, 16).padding(.top, 24)
                 Color.clear.frame(height: stage.size.height - stage.memberBar + 24)
             }
         }
-        .scrollDisabled(progress < 2)
         .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top <= 1 } action: { atStart = $1 }
-        .frame(width: width, height: stage.size.height - top)
-        .clipShape(shape)
-        .background {
-            shape.fill(Color(hex: 0xFCFCFE)).overlay(shape.fill(Color(hex: 0xF6F6F8)).opacity(min(1, progress)))
-                .background(alignment: .top) { Hump().fill(Color(hex: 0xF6F6F8)).frame(width: 116, height: 44).offset(y: -37).opacity(open) }
-                .shade(0x1E2133, 0.1, y: -2, blur: 21)
-        }
-        .overlay(alignment: .top) {
-            Button(action: toggle) {
-                Capsule().fill(Color.grabber).frame(width: at(31, 36, 36), height: 4).padding(.top, at(8, 10, 10))
-                    .frame(width: 90, height: 24, alignment: .top)
-            }
-            .buttonStyle(PressStyle())
-            .opacity(1 - open)
-            .accessibilityLabel(progress < 2 ? "Show the day" : "Show the map")
-        }
-        .overlay(alignment: .top) {
-            Pin(person: person, style: .memberSelected, isLive: isLive, glows: false).offset(y: -33).opacity(open > 0.98 ? 1 : 0).allowsHitTesting(false)
-        }
     }
 
     @ViewBuilder private var days: some View {
@@ -113,37 +43,76 @@ struct MemberSheet: View {
             }
         }
     }
+}
 
-    private var bar: some View {
-        let live = presence.tag == nil && person.position != nil
-        return VStack(spacing: 0) {
+/// The people on either side wait beside the one in view, and follow a finger that moves sideways.
+struct PersonPager: View {
+    let turn: PageTurn
+    let width: CGFloat
+    let current: MemberSheet
+    let before: (Person, Presence)?
+    let after: (Person, Presence)?
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            current
+            beside(before, -width)
+            beside(after, width)
+        }
+        .frame(width: width)
+        .modifier(Turning(turn: turn))
+    }
+
+    @ViewBuilder private func beside(_ other: (Person, Presence)?, _ x: CGFloat) -> some View {
+        if let other {
+            MemberHead(person: other.0, presence: other.1, message: {}, openDay: {}).frame(width: width).offset(x: x).accessibilityHidden(true)
+        }
+    }
+
+    /// The only part that is drawn again while a finger moves.
+    private struct Turning: ViewModifier {
+        let turn: PageTurn
+        func body(content: Content) -> some View { content.offset(x: turn.x) }
+    }
+}
+
+/// How far the people in the panel have moved sideways.
+@Observable @MainActor
+final class PageTurn { var x: CGFloat = 0 }
+
+/// What you can do about someone, in the tabs' place under the panel.
+struct MemberBar: View {
+    let stage: Stage
+    let isLive: Bool
+    let directions: () -> Void
+    let back: () -> Void
+    @Environment(\.comesLater) private var comesLater
+
+    var body: some View {
+        VStack(spacing: 0) {
             // The list fades out before the buttons.
-            LinearGradient(colors: [Color(hex: 0xF6F6F8, 0), Color(hex: 0xF6F6F8)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 24).opacity(min(1, progress))
+            LinearGradient(colors: [Color(hex: 0xF7F7F9, 0), Color(hex: 0xF7F7F9)], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false)
             Group {
-                if live {
+                if isLive {
                     HStack(spacing: 14) {
                         barButton("directions", "Directions", action: directions)
                         barButton("phone", "Call") { comesLater("Calls") }
                     }
-                    .padding(.top, 9)
                 } else {
                     Button(action: back) {
                         Text("Back to map").inter(14, 700, Color(hex: 0x172132)).frame(maxWidth: .infinity).frame(height: 46)
                             .card(23, border: Color(hex: 0xE1E6E9))
                     }
                     .buttonStyle(PressStyle())
-                    .padding(.top, 8)
                 }
             }
-            .padding(.horizontal, 26 * stage.wide)
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
             .frame(maxWidth: .infinity)
             .frame(height: stage.size.height - stage.memberBar, alignment: .top)
-            .background(LinearGradient(stops: [.init(color: Color(hex: 0xF6F6F8, live ? mix(0.91, 1, min(1, progress)) : 0), location: 0),
-                                               .init(color: Color(hex: 0xF6F6F8, live ? 1 : progress), location: 0.4)],
-                                       startPoint: .top, endPoint: .bottom))
+            .background(Color(hex: 0xF7F7F9))
         }
-        .offset(y: -24)
+        .offset(y: stage.memberBar - 24)
     }
 
     private func barButton(_ icon: String, _ name: String, action: @escaping () -> Void) -> some View {
@@ -160,15 +129,10 @@ struct MemberSheet: View {
     }
 }
 
-/// Name, battery, where they are and the two actions. Every part has a place at each height of the sheet.
+/// Name, battery, where they are and the two actions.
 private struct MemberHead: View {
     let person: Person
     let presence: Presence
-    let at: (CGFloat, CGFloat, CGFloat) -> CGFloat
-    /// The sheet's own left edge, since the actions stay put while the sheet widens.
-    let edge: CGFloat
-    /// A neighbour's lines appear as it takes over.
-    var lines: CGFloat = 1
     let message: () -> Void
     let openDay: () -> Void
 
@@ -176,33 +140,32 @@ private struct MemberHead: View {
         ZStack(alignment: .topLeading) {
             Color.clear
             HStack(spacing: 10) {
-                Text(person.name).inter(at(25, 32, 32), 760)
+                Text(person.name).inter(28, 760)
                 if presence.tag == nil, person.position != nil {
                     Circle().fill(Color(hex: 0x429F69)).frame(width: 10, height: 10).accessibilityHidden(true)
                 }
             }
             .frame(height: 40)
-            .offset(x: at(26, 14, 23), y: at(20, 24, 42))
+            .offset(y: 26)
             if let battery = person.batteryPercent, presence.tag == nil {
                 Battery(percent: battery)
-                    .frame(width: at(82, 86, 86), height: 34)
+                    .frame(width: 84, height: 34)
                     .card(15, fill: Color(hex: 0xFBFBFD), border: Color(hex: 0xEDEDF1))
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, at(24, 24, 20))
-                    .offset(y: at(25, 29, 48))
+                    .offset(y: 29)
             }
             VStack(alignment: .leading, spacing: 7) {
                 Text(presence.title).inter(17.8, 730)
                 Text(presence.second).inter(15.1, 520, .quiet)
                 Text(presence.third).inter(15.1, 520, .quiet)
             }
-            .offset(x: at(27, 14, 22), y: at(74, 87, 106))
+            .padding(.trailing, presence.isHome ? 112 : presence.tag == nil ? 0 : 100)
+            .offset(y: 80)
             if presence.isHome {
                 Image("HomeHouse").resizable().scaledToFit()
-                    .frame(width: at(102, 155, 155), height: at(68, 103, 103))
+                    .frame(width: 102, height: 68)
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, at(25, 13, 25))
-                    .offset(y: at(78, 74, 93))
+                    .offset(y: 82)
                     .accessibilityHidden(true)
             }
             if let tag = presence.tag {
@@ -211,45 +174,31 @@ private struct MemberHead: View {
                     .frame(width: 91, height: 29)
                     .background(Color(hex: isPaused ? 0xE9EDF0 : 0xF7EDDC), in: .rect(cornerRadius: 15, style: .circular))
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, at(26, 24, 20))
-                    .offset(y: at(82, 95, 114))
+                    .offset(y: 84)
             }
             HStack(spacing: 0) {
-                action("chat", 20, "Message", 13, 9, message)
-                Color(hex: 0xE9E9F0, lines).frame(width: 1)
-                action("calendar", 22, "View day", 12.5, 9, openDay)
+                action("chat", 20, "Message", message)
+                Color(hex: 0xE9E9F0).frame(width: 1)
+                action("calendar", 22, "View day", openDay)
             }
             .frame(height: 52)
-            .overlay(alignment: .top) { Color(hex: 0xE9E9F0, lines).frame(height: 1) }
-            .overlay(alignment: .bottom) { Color(hex: 0xE9E9F0, lines).frame(height: 1) }
-            .padding(.horizontal, at(0, 15, 25))
-            .offset(y: at(170, 189, 208))
+            .overlay(alignment: .top) { Color(hex: 0xE9E9F0).frame(height: 1) }
+            .overlay(alignment: .bottom) { Color(hex: 0xE9E9F0).frame(height: 1) }
+            .offset(y: 166)
         }
+        .padding(.horizontal, 24)
+        .frame(height: 218)
         .accessibilityElement(children: .contain)
     }
 
-    private func action(_ icon: String, _ iconSize: CGFloat, _ name: String, _ size: CGFloat, _ gap: CGFloat, _ perform: @escaping () -> Void) -> some View {
+    private func action(_ icon: String, _ iconSize: CGFloat, _ name: String, _ perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
-            HStack(spacing: gap) {
+            HStack(spacing: 10) {
                 Icon(icon, iconSize)
-                Text(name).inter(size, 670)
+                Text(name).inter(13, 670)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(PressStyle())
-    }
-}
-
-/// The rise in the sheet's edge that holds the picture.
-private struct Hump: Shape {
-    nonisolated func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: 0, y: 44))
-            path.addCurve(to: CGPoint(x: 23, y: 29), control1: CGPoint(x: 14, y: 44), control2: CGPoint(x: 21, y: 38))
-            path.addCurve(to: CGPoint(x: 58, y: 0), control1: CGPoint(x: 26, y: 12), control2: CGPoint(x: 39, y: 0))
-            path.addCurve(to: CGPoint(x: 93, y: 29), control1: CGPoint(x: 77, y: 0), control2: CGPoint(x: 90, y: 12))
-            path.addCurve(to: CGPoint(x: 116, y: 44), control1: CGPoint(x: 95, y: 38), control2: CGPoint(x: 102, y: 44))
-            path.closeSubpath()
-        }
     }
 }

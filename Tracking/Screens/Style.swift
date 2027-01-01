@@ -107,15 +107,45 @@ struct Icon: View {
     }
 }
 
-/// Presses dim a little instead of flashing the whole card.
+/// What is pressed gives way under the finger and dims a little.
 struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.contentShape(.rect).opacity(configuration.isPressed ? 0.6 : 1)
+    func makeBody(configuration: Configuration) -> some View { Press(label: configuration.label, isPressed: configuration.isPressed) }
+
+    private struct Press<Label: View>: View {
+        let label: Label
+        let isPressed: Bool
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            label.contentShape(.rect)
+                .scaleEffect(isPressed && !reduceMotion ? 0.97 : 1)
+                .opacity(isPressed ? 0.82 : 1)
+                .animation(.easeOut(duration: isPressed ? 0.1 : 0.16), value: isPressed)
+        }
     }
 }
 
-/// `t` from 0 to 1 between two values of the design.
-func mix(_ a: CGFloat, _ b: CGFloat, _ t: CGFloat) -> CGFloat { a + (b - a) * t }
+/// A dialog's card grows the last bit into place while the whole dialog fades in.
+private struct DialogCard: ViewModifier {
+    @State private var isThere = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(isThere || reduceMotion ? 1 : 0.95)
+            .onAppear { withAnimation(.spring(duration: 0.28, bounce: 0.1)) { isThere = true } }
+    }
+}
+
+extension View {
+    func dialogCard() -> some View { modifier(DialogCard()) }
+
+    /// A dialog over everything, for as long as there is something to ask or say.
+    func dialog<Item, Dialog: View>(_ item: Item?, @ViewBuilder dialog: @escaping (Item) -> Dialog) -> some View {
+        overlay {
+            ZStack { if let item { dialog(item).transition(.opacity) } }.animation(.easeOut(duration: 0.18), value: item != nil)
+        }
+    }
+}
 
 enum Words {
     /// The empty day's title. Only today is called today.

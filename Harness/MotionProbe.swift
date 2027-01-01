@@ -8,7 +8,7 @@ final class MotionProbe: NSObject {
     private var link: CADisplayLink?
     private var rows = ""
     private weak var map: MKMapView?
-    private weak var anchorMap: MKMapView?
+    private weak var sheet: UIView?
     private var anchor = CLLocationCoordinate2D(latitude: SampleStreets.home.latitude, longitude: SampleStreets.home.longitude)
     private var busy: CFTimeInterval = 0
     private var awake: CFTimeInterval = 0
@@ -63,19 +63,22 @@ final class MotionProbe: NSObject {
             let spot = onScreen(map.convert(anchor, toPointTo: map), in: map)
             let far = onScreen(map.convert(CLLocationCoordinate2D(latitude: anchor.latitude + 0.001, longitude: anchor.longitude), toPointTo: map), in: map)
             row += String(format: ",%.2f,%.2f,%.1f,%.7f,%.7f,%.1f", spot.x, spot.y, map.camera.centerCoordinateDistance, map.centerCoordinate.latitude, map.centerCoordinate.longitude, map.layoutMargins.bottom)
-            let sheet = find(UIScrollView.self, in: window) { scroll in
-                scroll.bounds.width > 300 && !(scroll.superview is MKMapView) && !scroll.isDescendant(of: map)
+            if sheet?.window == nil {
+                sheet = find(UIView.self, in: window) { $0.accessibilityIdentifier == "panel" }
+                    ?? find(UIScrollView.self, in: window) { scroll in
+                        scroll.bounds.width > 300 && !(scroll.superview is MKMapView) && !scroll.isDescendant(of: map)
+                    }
             }
             if let sheet { row += String(format: ",%.2f", onScreen(sheet.bounds.origin, in: sheet).y) } else { row += "," }
             row += String(format: ",%.2f", spot.y - far.y)
         } else { row += ",,,,,,,," }
         rows += row + "\n"
         ticks += 1
-        if ticks % 120 == 0 {
+        if ticks % 30 == 0 {
             let text = rows
             rows = ""
             let file = file
-            DispatchQueue.global(qos: .utility).async {
+            DispatchQueue.global(qos: .userInitiated).async {
                 guard let handle = try? FileHandle(forWritingTo: file) else { return }
                 handle.seekToEndOfFile()
                 handle.write(Data(text.utf8))
