@@ -153,6 +153,8 @@ protocol PeopleSource: AnyObject {
     var refreshedAt: Date? { get }
     func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID
     func join(_ code: String) async throws -> SharingGroup.ID
+    /// Joins, and says everything that is known about how it went.
+    func answer(to code: String) async -> JoinAnswer
     /// The code that still works, or a new one that ends it.
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite
     func leave(_ group: SharingGroup.ID) async throws
@@ -179,6 +181,7 @@ extension PeopleSource {
     var refreshedAt: Date? { nil }
     func create(_ name: String, isTrip: Bool) async throws -> SharingGroup.ID { throw GroupProblem.notSetUp }
     func join(_ code: String) async throws -> SharingGroup.ID { throw GroupProblem.notSetUp }
+    func answer(to code: String) async -> JoinAnswer { await answer(byJoining: code) }
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite { throw GroupProblem.notSetUp }
     func leave(_ group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }
     func remove(_ person: Person.ID, from group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }

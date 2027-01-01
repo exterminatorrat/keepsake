@@ -107,6 +107,7 @@
 		A1C0DE0000000000000081A2 /* DayListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000081B2 /* DayListTests.swift */; };
 		A1C0DE0000000000000083A2 /* DayWholeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000083B2 /* DayWholeTests.swift */; };
 		A1C0DE0000000000000088A2 /* DayWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000088B2 /* DayWordsTests.swift */; };
+		A1C0DE000000000000008DA2 /* JoinWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000008DB2 /* JoinWordsTests.swift */; };
 		A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000041B2 /* GroupPanelTests.swift */; };
 		A1C0DE0000000000000070A2 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000070B2 /* SettingsTests.swift */; };
 		48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F0AF6986479A2803DE861F /* MapFitTests.swift */; };
@@ -132,6 +133,10 @@
 		E0CD0C2CA06DCCAA05FEAFC6 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5739E302179E7151A046E45B /* Account.swift */; };
 		7FC84D9E0B99BF9D50B9729D /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */; };
 		28FD500B3F533BFD7838B530 /* RemoteDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 562A231C48BD65461A0BFE34 /* RemoteDays.swift */; };
+		A1C0DE000000000000008CA2 /* InviteCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000008CB2 /* InviteCode.swift */; };
+		A1C0DE000000000000008BA2 /* JoinAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000008BB2 /* JoinAnswer.swift */; };
+		A1C0DE000000000000008AA2 /* ShareQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000008AB2 /* ShareQuestion.swift */; };
+		A1C0DE0000000000000089A2 /* SignInWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000089B2 /* SignInWords.swift */; };
 		99D361F0731C2B5076F75E59 /* SimulatorFamilyTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10020D6595D89A09FA3F0AE1 /* SimulatorFamilyTest.swift */; };
 		1495D6F216180EF29CA631FB /* AccountGroupCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80D756F3D61BA43CFACD6F39 /* AccountGroupCache.swift */; };
 		8D76DAE6DF56F0EA0855B807 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000A31B44B1EC94900272289 /* AppServices.swift */; };
@@ -257,6 +262,7 @@
 		A1C0DE0000000000000081B2 /* DayListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayListTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000083B2 /* DayWholeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayWholeTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000088B2 /* DayWordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayWordsTests.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000008DB2 /* JoinWordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinWordsTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000041B2 /* GroupPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPanelTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000070B2 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		53F0AF6986479A2803DE861F /* MapFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFitTests.swift; sourceTree = "<group>"; };
@@ -282,6 +288,10 @@
 		5739E302179E7151A046E45B /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sharing.swift; sourceTree = "<group>"; };
 		562A231C48BD65461A0BFE34 /* RemoteDays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteDays.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000008CB2 /* InviteCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteCode.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000008BB2 /* JoinAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinAnswer.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000008AB2 /* ShareQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareQuestion.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000089B2 /* SignInWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInWords.swift; sourceTree = "<group>"; };
 		10020D6595D89A09FA3F0AE1 /* SimulatorFamilyTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorFamilyTest.swift; sourceTree = "<group>"; };
 		80D756F3D61BA43CFACD6F39 /* AccountGroupCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountGroupCache.swift; sourceTree = "<group>"; };
 		000A31B44B1EC94900272289 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
@@ -364,6 +374,7 @@
 				A1C0DE0000000000000081B2 /* DayListTests.swift */,
 				A1C0DE0000000000000083B2 /* DayWholeTests.swift */,
 				A1C0DE0000000000000088B2 /* DayWordsTests.swift */,
+				A1C0DE000000000000008DB2 /* JoinWordsTests.swift */,
 				A1C0DE0000000000000041B2 /* GroupPanelTests.swift */,
 				A1C0DE0000000000000070B2 /* SettingsTests.swift */,
 				53F0AF6986479A2803DE861F /* MapFitTests.swift */,
@@ -546,6 +557,10 @@
 				5739E302179E7151A046E45B /* Account.swift */,
 				02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */,
 				562A231C48BD65461A0BFE34 /* RemoteDays.swift */,
+				A1C0DE000000000000008CB2 /* InviteCode.swift */,
+				A1C0DE000000000000008BB2 /* JoinAnswer.swift */,
+				A1C0DE000000000000008AB2 /* ShareQuestion.swift */,
+				A1C0DE0000000000000089B2 /* SignInWords.swift */,
 				10020D6595D89A09FA3F0AE1 /* SimulatorFamilyTest.swift */,
 			);
 			path = Join;
@@ -698,6 +713,7 @@
 				A1C0DE0000000000000081A2 /* DayListTests.swift in Sources */,
 				A1C0DE0000000000000083A2 /* DayWholeTests.swift in Sources */,
 				A1C0DE0000000000000088A2 /* DayWordsTests.swift in Sources */,
+				A1C0DE000000000000008DA2 /* JoinWordsTests.swift in Sources */,
 				A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */,
 				A1C0DE0000000000000070A2 /* SettingsTests.swift in Sources */,
 				48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */,
@@ -721,6 +737,10 @@
 				1495D6F216180EF29CA631FB /* AccountGroupCache.swift in Sources */,
 				99D361F0731C2B5076F75E59 /* SimulatorFamilyTest.swift in Sources */,
 				28FD500B3F533BFD7838B530 /* RemoteDays.swift in Sources */,
+				A1C0DE000000000000008CA2 /* InviteCode.swift in Sources */,
+				A1C0DE000000000000008BA2 /* JoinAnswer.swift in Sources */,
+				A1C0DE000000000000008AA2 /* ShareQuestion.swift in Sources */,
+				A1C0DE0000000000000089A2 /* SignInWords.swift in Sources */,
 				7FC84D9E0B99BF9D50B9729D /* Sharing.swift in Sources */,
 				E0CD0C2CA06DCCAA05FEAFC6 /* Account.swift in Sources */,
 				4757026A274506E243A59EDC /* JoinRoot.swift in Sources */,

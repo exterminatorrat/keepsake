@@ -353,6 +353,27 @@ final class Sharing: PeopleSource {
         }
     }
 
+    /// The same as `join`, with everything the server said. Only it knows whether you were in the group before.
+    func answer(to code: String) async -> JoinAnswer {
+        let yourName = you.name ?? ""
+        do {
+            // Read here, because `ask` has fewer words for it. Only a sign-in that ended has to go through there.
+            let answer = try await ask { api -> JoinAnswer in
+                do {
+                    return JoinAnswer(try await api.join(code: code, displayName: yourName))
+                } catch {
+                    if case SyncFailure.signInNeeded = error { throw error }
+                    return JoinAnswer(error)
+                }
+            }
+            if let group = answer.group {
+                await refresh()
+                await look(at: group)
+            }
+            return answer
+        } catch { return JoinAnswer(error) }
+    }
+
     /// The server keeps only a fingerprint of a code, so a code someone already has can be shown again only from here.
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite {
         if !renew, let known = invites[group], known.expiresAt > .now.addingTimeInterval(3600) { return known }
