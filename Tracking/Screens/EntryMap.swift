@@ -99,7 +99,7 @@ struct EntryMap: View {
         // Nobody is cut by the sheet or the edge of the screen.
         let room = zip(marks.prefix(shown), isClear).compactMap { $1 ? $0 : nil }
         return PeopleMap(marks: room, route: nil, target: target, look: Self.calm,
-                         scene: look, bottom: stage.size.height - edge, left: 108, hand: hand, select: { _ in }, tapped: {})
+                         scene: look, bottom: stage.size.height - edge, left: 108, hand: hand, select: { _ in }, tapped: { _ in })
             .frame(width: stage.width, height: stage.size.height)
             .task(id: marks.count) {
                 for count in shown..<max(shown, marks.count) {
