@@ -95,7 +95,7 @@ struct MapHome: View {
             .navigationDestination(for: Route.self) { destination($0) }
         }
         .saysLater($later)
-        .asks($question)
+        .overlay { QuestionCard.Place(question: $question) }
         .accessibilityHidden(slide.isShown)
         .overlay {
             if slide.isShown {
@@ -438,8 +438,8 @@ struct MapHome: View {
     private func share(_ isOn: Bool) {
         let people = people, group = group
         if isOn { people.setSharing(true, with: group.id); return }
-        question = Question(icon: "locate", title: "Pause your sharing?", text: "\(group.name) stops seeing where you are until you turn it back on.",
-                            yes: "Pause my sharing") { people.setSharing(false, with: group.id) }
+        question = Question(title: "Pause your sharing?", text: "\(group.name) stops seeing where you are until you turn it back on.",
+                            no: "Keep sharing", yes: "Pause") { people.setSharing(false, with: group.id) }
     }
 
     private func directions(to person: Person) {
