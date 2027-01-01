@@ -145,6 +145,17 @@
     [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
 }
 
+// Only what ended the app: the list at full height.
+- (void)testScroll {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width, full;
+    [self tap:@"handle to full" at:CGPointMake(w / 2, [self edge:app old:450] + 12) rest:2.5];
+    full = [self edge:app old:267];
+    [self drag:@"scroll the list" points:@[P(w / 2, full + 400), P(w / 2, full + 150)] times:@[@0.5] hold:0.2 rest:20];
+    [self mark:app.state == XCUIApplicationStateRunningForeground ? @"still here" : @"gone"];
+    [self shot:@"list"];
+}
+
 // Only the new panel has a low height, a handle that answers and a list that gives way.
 - (void)testHeights {
     XCUIApplication *app = [self open:@"map"];
