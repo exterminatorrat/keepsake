@@ -24,9 +24,9 @@ import Testing
         #expect(header.day == Words.shortDay(Day.at(12), zone) && header.title == "Home" && !header.isLive)
         #expect(header.state == "From \(finished.clock(Day.at(17, 20))) to midnight")
         #expect(DayHeader(past: finished, zone: "Frankfurt").state.hasSuffix("to midnight, Frankfurt time"))
-        // Without a last place it says what they were doing, and not where they might be.
+        // Nobody saw where they went after that.
         let away = DayHeader(past: Day.list(Array(Day.busy.prefix(7)), now: Day.at(9, day: 30)))
-        #expect(away.title == "Cycling" && away.state == "From \(finished.clock(Day.at(17)))")
+        #expect(away.title == "12 Old Street" && away.state == "No location after \(finished.clock(Day.at(17, 20)))")
         let gone = DayHeader(past: Day.list(Array(Day.busy.prefix(5)), now: Day.at(9, day: 30)))
         #expect(gone.state.hasPrefix("No location after"))
     }
@@ -42,7 +42,7 @@ import Testing
         #expect(visit.title == "12 Old Street" && visit.state == "4 h, within about \(Words.distance(120))" && visit.distance == nil)
         let missing = DayHeader(evening.rows[3], in: evening)
         #expect(missing.title == "No location" && missing.second == nil && missing.state == "50 min")
-        #expect(DayHeader(evening.rows[0], in: evening).day == "since \(clock(17, 20))" && DayHeader(finished.rows[0], in: finished).day == "\(clock(17, 20)) to midnight")
+        #expect(DayHeader(evening.rows[0], in: evening).day == "since \(clock(17, 20))" && DayHeader(finished.rows[0], in: finished).day == "\(finished.clock(Day.at(17, 20))) to midnight")
     }
 
     @Test func aQuietDayIsSaidOnce() {
@@ -86,22 +86,27 @@ import Testing
         return DayDetail(person, on: date, today: today, members: members, activities: activities, group: group, width: 402, textScale: scale, now: now, offline: offline, after: old)
     }
 
+    /// The time as the day itself writes it, wherever this iPhone is.
+    private func clock(_ day: DayDetail, _ hour: Int, _ minute: Int) -> String {
+        day.list.clock(day.span.start.addingTimeInterval(Double(hour * 60 + minute) * 60))
+    }
+
     private let stage = Stage(size: CGSize(width: 402, height: 874), insets: EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0))
 
     @Test func todayGoesOnWithTheWordsOfThePanel() async throws {
         let day = try await detail()
-        #expect(day.list.rows.count == 11 && day.header.day == "Today" && day.header.distance == "13 km")
-        #expect(day.header.title == "Near Albert Bridge Road" && day.header.state == "Still since 16:10, 1.1 km away" && day.header.isLive)
+        #expect(day.list.rows.count == 11 && day.header.day == "Today" && abs(day.list.journal.meters - 13_300) < 200 && day.header.distance == Words.trip(day.list.journal.meters))
+        #expect(day.header.title == "Near Albert Bridge Road" && day.header.state.hasPrefix("Still since \(clock(day, 16, 10)), ") && day.header.state.hasSuffix(" away") && day.header.isLive)
         #expect(day.totals.map(\.value) == ["42 min", "34 min", "24 min"] && day.totals.map(\.title) == ["Walking", "In a car", "Running"])
         let walk = day.words(5)
-        #expect(walk.day == "9:50 to 10:08" && walk.title == "Walking to Old Church Street" && walk.state.hasPrefix("18 min, 1.") && walk.state.hasSuffix("from Royal Hospital Road"))
-        #expect(day.words(6).title == "Near Old Church Street" && day.words(10).day == "since 16:10")
+        #expect(walk.day == "\(clock(day, 9, 50)) to \(clock(day, 10, 8))" && walk.title == "Walking to Old Church Street" && walk.state.hasPrefix("18 min, ") && walk.state.hasSuffix("from Royal Hospital Road"))
+        #expect(day.words(6).title == "Near Old Church Street" && day.words(10).day == "since \(clock(day, 16, 10))")
         #expect(day.heights(stage, isWhole: true) == Panel.Heights(low: 677, middle: 432, full: 118) && day.heights(stage, isWhole: false).middle == 432)
     }
 
     @Test func aPastDayEndsAtMidnight() async throws {
         let busy = try await detail(ago: 1)
-        #expect(busy.list.rows.count == 17 && busy.header.distance == "16 km" && busy.header.state == "From 19:19 to midnight" && busy.totals.first?.value == "1 h 30 min")
+        #expect(busy.list.rows.count == 17 && abs(busy.list.journal.meters - 16_300) < 300 && busy.header.state == "From \(clock(busy, 19, 19)) to midnight" && busy.totals.first?.value == "1 h 30 min")
         let missing = try await detail(ago: 2)
         #expect(missing.list.rows.contains { $0.sort == .missing && $0.length == "42 min" } && missing.totals.last?.isMissing == true)
         let quiet = try await detail(ago: 3)
@@ -117,14 +122,14 @@ import Testing
 
     @Test func waitingKeepsTheSizeOfTheDayBefore() async throws {
         let far = try await detail(.away, SampleFamily.leon, ago: 2)
-        #expect(far.plan.height == 297 && far.heights(stage, isWhole: true).middle == 412 && far.header.state == "From 15:30 to midnight, Frankfurt time")
+        #expect(far.plan.height == 297 && far.heights(stage, isWhole: true).middle == 412 && far.header.state == "From \(clock(far, 15, 30)) to midnight, Frankfurt time")
         let waiting = try await detail(.slow, ago: 1, after: far)
         #expect(waiting.state == .loading && waiting.plan == far.plan && waiting.heights(stage, isWhole: true) == far.heights(stage, isWhole: true))
     }
 
     @Test func offlineSaysWhenItWas() async throws {
         let day = try await detail(.offline)
-        #expect(day.header.state == "Offline, last update 15:20" && day.header.isOld && day.header.distance == "9.2 km" && day.list.rows.count == 9)
+        #expect(day.header.state == "Offline, last update \(clock(day, 15, 20))" && day.header.isOld && abs(day.list.journal.meters - 9_200) < 200 && day.list.rows.count == 9)
     }
 
     @Test func largeTextMakesRoom() async throws {

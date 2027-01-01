@@ -135,7 +135,7 @@ final class SampleDays: PeopleSource {
                 .rest(high, at(8, 22), at(12, 10)), .move(toExhibition, at(12, 10), at(12, 28), .walking), .rest(exhibition, at(12, 28), at(13, 5)), .move(toExhibition.reversed(), at(13, 5), at(13, 23), .walking),
                 .rest(high, at(13, 23), at(16, 5)), .move(toHigh.reversed(), at(16, 5), at(16, 17), .automotive), .rest(church, at(16, 17), at(16, 50)), .move(toChurch.reversed(), at(16, 50), at(17, 8), .walking),
                 .rest(hospital, at(17, 8), at(18, 20)), .move(run, at(18, 20), at(18, 44), .running), .rest(prince, at(18, 44), at(18, 55)), .move(home, at(18, 55), at(19, 19), .walking), .rest(hospital, at(19, 19), 1440)],
-            2: [.rest(hospital, 0, at(8, 20)), .move(toChurch, at(8, 20), at(8, 38), .walking), .rest(church, at(8, 38), at(9, 10)), .move(toHigh, at(9, 10), at(9, 20), .automotive), .rest(high, at(9, 20), at(13, 10)),
+            2: [.rest(hospital, 0, at(8, 20)), .move(toChurch, at(8, 20), at(8, 38), .walking), .rest(church, at(8, 38), at(9, 10)), .move(toHigh, at(9, 10), at(9, 20), .automotive), .rest(high, at(9, 20), at(13, 10.5)),
                 .rest(prince, at(13, 52), at(15, 30)), .move(longWayHome, at(15, 30), at(16, 0), .walking), .rest(hospital, at(16, 0), 1440)],
             3: [.rest(hospital, 0, 1440)],
         ]

@@ -1,1 +1,1 @@
-person-nora-full person-busy person-busy-scrolled person-last-full person-large-full person-huge-full
+day day-journey day-visit day-full day-low day-busy day-quiet day-missing day-missing-full day-loading day-nothing day-private day-older day-offline day-failed day-long day-large everyone-day person-nora
