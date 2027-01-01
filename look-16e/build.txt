@@ -1,0 +1,6 @@
+** TEST BUILD SUCCEEDED **
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/DayDetail.swift:32:61: warning: call to main actor-isolated static method 'isStacked' in a synchronous nonisolated context
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/GroupDay.swift:34:65: warning: immutable value 'you' was never used; consider replacing with '_' or removing it
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/MapStyle.swift:117:35: warning: 'init(traitsFrom:)' was deprecated in iOS 17.0: Use UITraitCollection.init(mutations:) and UITraitCollection.modifyingTraits(_:) to create and modify trait collections
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/PersonToday.swift:182:58: warning: main actor-isolated property 'userInterfaceStyle' can not be mutated from a nonisolated context
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/PersonToday.swift:182:90: warning: main actor-isolated property 'displayScale' can not be mutated from a nonisolated context

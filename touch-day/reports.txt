@@ -1,0 +1,33 @@
+/Library/Logs/DiagnosticReports:
+total 15320
+drwxrwx---  25 root  _analyticsusers      800 Jan  1 20:23 .
+drwxr-xr-x   8 root  wheel                256 Dec 14 04:17 ..
+-rw-rw----   1 root  _analyticsusers        0 Dec 14 04:04 .com.apple.StreamingUnzipService.privileged_2026-12-13-200432_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers    20608 Dec 15 05:57 bsdtar_2026-12-15-055657_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers    25278 Dec 15 04:49 com.apple.MobileSoftwareUpdate.UpdateBrainService_2026-12-13-201047_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers     3913 Dec 15 04:54 cp_2026-12-15-045407_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers    13964 Dec 15 04:55 curl_2026-12-15-045504_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers     8268 Dec 15 05:59 curl_2026-12-15-055907_Ankas-Virtual-Machine.diag
+drwxrwx---   2 root  _analyticsusers       64 Dec 14 04:02 DiagnosticLogs
+-rw-rw----@  1 root  _analyticsusers    25021 Dec 15 06:03 ditto_2026-12-15-060310_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers   292510 Dec 14 04:03 JetsamEvent-2026-12-13-200348.ips
+-rw-rw----@  1 root  _analyticsusers     6615 Jan  1 20:23 logd_helper_2027-01-01-202215_iad20-fj925-dd18d047-0304-49ba-8a00-20c3a5f74774-56E0ACEFBDF3.diag
+-rw-rw----@  1 root  _analyticsusers    97045 Dec 15 06:08 mds_stores_2026-12-15-060755_Ankas-Virtual-Machine.diag
+drwxrwx---   2 root  _analyticsusers       64 Dec 15 04:49 Retired
+-rw-rw----@  1 root  _analyticsusers  1048913 Dec 15 04:49 shutdown_stall_2026-12-13-200456_Ankas-Virtual-Machine.shutdownStall
+-rw-rw----@  1 root  _analyticsusers  1045558 Dec 15 04:49 shutdown_stall_2026-12-13-200705_Ankas-Virtual-Machine.shutdownStall
+-rw-rw----@  1 root  _analyticsusers  1058554 Dec 15 04:49 shutdown_stall_2026-12-13-201552_Ankas-Virtual-Machine.shutdownStall
+-rw-rw----@  1 root  _analyticsusers  1043742 Dec 15 04:49 shutdown_stall_2026-12-13-201956_Ankas-Virtual-Machine.shutdownStall
+-rw-rw----@  1 root  _analyticsusers  1678253 Dec 15 04:49 shutdown_stall_2026-12-15-044953_Ankas-Virtual-Machine.shutdownStall
+-rw-rw----@  1 root  _analyticsusers  1328393 Dec 15 05:56 shutdown_stall_2026-12-15-055616_Ankas-Virtual-Machine.shutdownStall
+-rw-rw----@  1 root  _analyticsusers    45196 Dec 15 05:15 STExtractionService.privileged_2026-12-15-051148_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers     9047 Dec 15 05:32 STExtractionService.privileged_2026-12-15-053203_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers    26591 Dec 15 04:49 system_installd_2026-12-14-204713_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers     5246 Dec 15 05:07 unxip_2026-12-15-050553_Ankas-Virtual-Machine.diag
+-rw-rw----@  1 root  _analyticsusers    12233 Dec 15 05:15 update_dyld_sim_shared_cache_2026-12-15-051516_Ankas-Virtual-Machine.diag
+
+/Users/runner/Library/Logs/DiagnosticReports:
+total 0
+drwxrwx---   3 runner  staff             96 Dec 15 04:49 .
+drwx------+ 14 runner  staff            448 Jan  1 20:12 ..
+drwxrwx---   2 runner  _analyticsusers   64 Dec 15 04:49 Retired
