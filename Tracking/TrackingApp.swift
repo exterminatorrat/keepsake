@@ -62,7 +62,8 @@ struct TrackingApp: App {
         WindowGroup {
             root
                 // The design is a light one. A dark one is not drawn yet.
-                .preferredColorScheme(.light)
+                // Pages are always light. The map asks for a light status bar while something dark lies under it.
+                .transformPreference(PreferredColorSchemeKey.self) { $0 = $0 ?? .light }
                 #if DEBUG
                 .environment(delegate.phoneTest)
                 #endif

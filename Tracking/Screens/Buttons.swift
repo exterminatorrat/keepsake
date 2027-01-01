@@ -60,15 +60,17 @@ struct CornerButton: View {
     }
 }
 
-/// The white circles that float over the map.
+/// The circles that float over the map: white over streets, dark over satellite pictures.
 struct MapButton: View {
     let icon: String
     let label: String
+    var size: CGFloat = 24
+    var isDark = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Icon(icon, 24).frame(width: 44, height: 44).background(.white, in: .circle).floats()
+            Icon(icon, size, isDark ? .white : .ink).frame(width: 44, height: 44).background(isDark ? Color.night : .white, in: .circle).floats()
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)

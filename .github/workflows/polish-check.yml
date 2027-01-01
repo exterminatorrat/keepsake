@@ -68,6 +68,7 @@ jobs:
           [ -z "${{ matrix.reduce }}" ] || xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
           app=build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
           xcrun simctl install "$DEVICE" "$app"
+          xcrun simctl privacy "$DEVICE" grant location-always org.keepsake.local-tracking
           # The first look at a place loads its map. The machine also settles down meanwhile.
           for _ in 1 2 3; do xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map && break; sleep 10; done
           for _ in $(seq 30); do [ "$(sysctl -n vm.loadavg | cut -d' ' -f2 | cut -d. -f1)" -ge 6 ] || break; sleep 10; done; uptime | tee out/load.txt
@@ -102,7 +103,7 @@ jobs:
           [ -z "${{ matrix.text }}" ] || xcrun simctl ui "$DEVICE" content_size "${{ matrix.text }}"
           xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
           xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map; sleep 30
-          for screen in $(if [ -n "${{ matrix.text }}" ]; then echo map expanded low member-card; else cat Harness/screens.txt; fi); do
+          for screen in $(if [ -n "${{ matrix.text }}" ]; then cat Harness/large.txt; else cat Harness/screens.txt; fi); do
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
             SIMCTL_CHILD_TZ=Europe/London xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" -AppleLocale en_IE > /dev/null
             sleep 8

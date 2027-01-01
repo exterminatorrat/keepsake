@@ -19,6 +19,8 @@ extension Color {
     static let hairline = Color(hex: 0xE6E7EC)
     /// Under buttons that aren't the main one.
     static let soft = Color(hex: 0xEFF0F4)
+    /// What floats over satellite pictures.
+    static let night = Color(hex: 0x23252F)
     static let warning = Color(hex: 0x9A5609)
     static let destructive = Color(hex: 0xB42332)
 }

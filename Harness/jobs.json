@@ -4,7 +4,14 @@
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "touch",
-  "tests": "testOpen testPanel testPerson testHeights testSlow"
+  "tests": "testOpen testPanel testPerson testSlow"
+ },
+ {
+  "name": "after-cards",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testSettings testPicker testStyles"
  },
  {
   "name": "after-look",
@@ -17,13 +24,5 @@
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "test"
- },
- {
-  "name": "after-sample",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testOpen",
-  "sample": "yes"
  }
 ]

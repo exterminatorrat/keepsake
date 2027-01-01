@@ -108,7 +108,7 @@ final class SampleScene: PeopleSource {
             return Plan(minute: morning, subject: SampleFamily.vera, days: [
                 SampleFamily.vera: [.rest(home, 0, at(7, 20)), .move([home, mile], at(7, 20), at(7, 34), .walking), .rest(mile, at(7, 34), at(9, 23)),
                                     .move([mile, avenue, bleury, peel, guy], at(9, 23), morning, .automotive)],
-                you: [.rest(guy.moved(east: -3.33, north: -3.04), 0, 1440)],
+                you: [.rest(guy.moved(east: -3.26, north: -2.97), 0, 1440)],
             ], addresses: [(guy, place("Saint-Catherine Street West", "Montréal, Québec", "Shaughnessy Village", "Montréal")), (mile, place("Saint-Viateur Street West", "Montréal, Québec", "Mile End", "Montréal")),
                            (home, place("Rue Waverly", "Montréal, Québec", nil, "Montréal"))])
         case "still":
@@ -177,7 +177,7 @@ final class SampleScene: PeopleSource {
                 .move(way(zhang, library, 5.4), at(12, 50), at(13, 15), .cycling), .rest(library, at(13, 15), at(14, 40)),
                 .move(way(library, avenue, 8.3), at(14, 40), at(15, 5), .automotive), .rest(avenue, at(15, 5), at(16, 30)),
                 .move(way(avenue, garden, 1.02), at(16, 30), at(16, 44), .walking), .rest(garden, at(16, 44), at(17, 20)),
-                .move(way(garden, longyang, 9.94), at(17, 20), at(17, 52), .automotive), .rest(longyang, at(17, 52), at(18, 24)),
+                .move(way(garden, longyang, 9.88), at(17, 20), at(17, 52), .automotive), .rest(longyang, at(17, 52), at(18, 24)),
                 .move(way(longyang, park, 3.2), at(18, 24), evening, .running),
             ],
             SampleFamily.you: [.rest(park.moved(east: 3.9, north: 3.44), 0, 1440)],

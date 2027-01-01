@@ -8,6 +8,11 @@ struct GroupPanel: View {
         let perform: () -> Void
     }
 
+    /// There is no connection, and this is the last time there was news.
+    struct Offline: Equatable {
+        let since: Date?
+    }
+
     /// Everything it is drawn from, apart from the days, which it watches itself.
     struct Key: Equatable {
         private let stage: Stage
@@ -15,13 +20,15 @@ struct GroupPanel: View {
         private let members: [Person]
         /// "Since" and "ago" are given in minutes.
         private let halfMinute: Int
+        private let offline: Offline?
         private let notice: [String]
 
-        init(stage: Stage, group: SharingGroup, members: [Person], now: Date, notice: Notice?) {
+        init(stage: Stage, group: SharingGroup, members: [Person], now: Date, offline: Offline?, notice: Notice?) {
             self.stage = stage
             self.group = group
             self.members = members
             halfMinute = Int(now.timeIntervalSinceReferenceDate / 30)
+            self.offline = offline
             self.notice = notice.map { [$0.title, $0.action] } ?? []
         }
     }
@@ -33,6 +40,7 @@ struct GroupPanel: View {
     let members: [Person]
     let activities: Activities
     let now: Date
+    let offline: Offline?
     let notice: Notice?
     let select: (Person) -> Void
     let open: (Route) -> Void
@@ -41,10 +49,11 @@ struct GroupPanel: View {
         let isAlone = group.id == Activities.you
         // Names still on their way from the server. Their places are kept free.
         let missing = isAlone || members.count > 1 ? 0 : max(0, group.memberCount - members.count)
+        let calendar = (members.last { $0.isYou } ?? members.first)?.calendar ?? .current
         GroupBoard(panel: panel, stage: stage, rows: rows, missing: missing,
-                   headlines: isAlone ? ["See your people here"] : members.count > 1 ? members.headlines(now: now)
-                       : missing > 0 ? [group.name] : ["Nobody else is here yet"],
-                   now: now, calendar: (members.last { $0.isYou } ?? members.first)?.calendar ?? .current, notice: isAlone ? nil : notice,
+                   headlines: offline.map { $0.headlines(now: now, calendar.timeZone) } ?? (isAlone ? ["See your people here"] : members.count > 1 ? members.headlines(now: now)
+                       : missing > 0 ? [group.name] : ["Nobody else is here yet"]),
+                   isOffline: offline != nil, now: now, calendar: calendar, notice: isAlone ? nil : notice,
                    add: isAlone ? { open(.page(.start)) } : group.isOwner ? { open(.page(.invite)) } : nil,
                    addTitle: isAlone ? "Add a group" : "Invite someone", select: select)
     }
@@ -66,12 +75,21 @@ struct GroupPanel: View {
     }
 }
 
+extension GroupPanel.Offline {
+    func headlines(now: Date, _ zone: TimeZone) -> [String] {
+        guard let since else { return ["You’re offline"] }
+        let time = Words.recent(since, now: now, zone)
+        return ["Offline, last update \(time)", "Offline since \(time)"]
+    }
+}
+
 private struct GroupBoard: View {
     let panel: Panel
     let stage: Stage
     let rows: [GroupRow]
     let missing: Int
     let headlines: [String]
+    let isOffline: Bool
     let now: Date
     let calendar: Calendar
     let notice: GroupPanel.Notice?
@@ -160,7 +178,7 @@ private struct GroupBoard: View {
                 HourScale(hours: hours(plan), zone: calendar.timeZone, width: plan.textWidth).offset(x: GroupPlan.textLeft, y: GroupPlan.hours)
             }
             .modifier(Fading(ride: ride, fade: .day))
-            Heading(panel: panel, lines: headlines)
+            Heading(panel: panel, lines: headlines, color: isOffline ? .warning : .ink)
             .padding(.leading, GroupPlan.margin)
             .padding(.trailing, add == nil ? GroupPlan.margin : 64)
             .offset(y: GroupPlan.heading - 22)
@@ -178,13 +196,14 @@ private struct GroupBoard: View {
 private struct Heading: View {
     let panel: Panel
     let lines: [String]
+    let color: Color
 
     var body: some View {
         let isFull = panel.stop == .full
         Button { panel.move(to: isFull ? .middle : .full) } label: {
             ViewThatFits(in: .horizontal) {
-                ForEach(lines, id: \.self) { Text($0).inter(22, 700, line: 28, tracking: -0.4).fixedSize() }
-                Text(lines.last ?? "").inter(22, 700, line: 28, tracking: -0.4)
+                ForEach(lines, id: \.self) { Text($0).inter(22, 700, color, line: 28, tracking: -0.4).fixedSize() }
+                Text(lines.last ?? "").inter(22, 700, color, line: 28, tracking: -0.4)
             }
             .id(lines)
             .transition(.opacity)

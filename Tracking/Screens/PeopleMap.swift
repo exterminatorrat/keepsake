@@ -83,19 +83,22 @@ struct PeopleMap: UIViewRepresentable {
     let marks: [MapMark]
     let route: MapRoute?
     let target: MapTarget?
-    let satellite: Bool
-    /// What the sheet covers at its lowest, which Apple's own label stays above.
+    let look: MapLook
+    let scene: MapScene
+    /// What the sheet or the card for its style covers at its lowest, which Apple's own label stays above.
     let bottom: CGFloat
     let hand: MapHand
     let select: (Person) -> Void
     /// A tap on nobody.
     let tapped: () -> Void
 
-    func makeCoordinator() -> MapDriver { MapDriver(hand: hand) }
+    func makeCoordinator() -> MapDriver { MapDriver(hand: hand, scene: scene) }
 
     func makeUIView(context: Context) -> SteadyMap {
         let map = SteadyMap()
         map.insetsLayoutMarginsFromSafeArea = false
+        // Whatever color the status bar needs, the streets stay light.
+        map.overrideUserInterfaceStyle = .light
         map.layoutMargins = UIEdgeInsets(top: 0, left: 6, bottom: bottom + 4, right: 6)
         map.showsCompass = false
         map.isPitchEnabled = false
@@ -113,7 +116,7 @@ struct PeopleMap: UIViewRepresentable {
     private func update(_ map: SteadyMap, _ driver: MapDriver, animated: Bool) {
         driver.select = select
         driver.tapped = tapped
-        driver.dress(map, satellite: satellite)
+        driver.dress(map, in: look)
         driver.show(marks, on: map, animated: animated)
         driver.show(route, on: map)
         if let target { driver.go(to: target, on: map, animated: animated) }
@@ -138,17 +141,24 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     var tapped: () -> Void = {}
 
     private let hand: MapHand
+    private let scene: MapScene
     private var pins: [Person.ID: PersonPin] = [:]
     private var circles: [Person.ID: MKCircle] = [:]
     private var route: MapRoute?
     private var lines: [RouteLine] = []
     private let once = UITapGestureRecognizer()
-    private var satellite: Bool?
+    private var look: MapLook?
+    private var showsPhotos = false
+    /// The map as it was, over the map as it becomes.
+    private var still: (view: UIView, since: Date)?
     private var shown: Int?
     private var waiting: MapTarget?
     private var lens: Lens?
 
-    init(hand: MapHand) { self.hand = hand }
+    init(hand: MapHand, scene: MapScene) {
+        self.hand = hand
+        self.scene = scene
+    }
 
     /// Where the camera's middle is on screen, and how many meters a point shows for each meter the camera is away.
     private struct Lens {
@@ -242,16 +252,62 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
 
     // MARK: What is on it
 
-    func dress(_ map: MKMapView, satellite: Bool) {
-        guard satellite != self.satellite else { return }
-        self.satellite = satellite
-        if satellite {
-            map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .flat)
-        } else {
-            let quiet = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-            quiet.pointOfInterestFilter = .excludingAll
-            map.preferredConfiguration = quiet
+    /// Changes what the map is drawn from and never where it is.
+    func dress(_ map: MKMapView, in look: MapLook) {
+        let photos = look.style.showsPhotos(from: map.camera.centerCoordinateDistance, now: showsPhotos)
+        guard look != self.look || photos != showsPhotos else { return }
+        let old = self.look
+        self.look = look
+        // Choosing Automatic while it would show the same changes nothing to see.
+        if let old, photos == showsPhotos, look.traffic == old.traffic, look.places == old.places { return }
+        showsPhotos = photos
+        if old != nil { keepStill(map) }
+        map.preferredConfiguration = look.configuration(photos: photos)
+        if still == nil { Task { scene.turn(dark: photos) } }
+    }
+
+    private func keepStill(_ map: MKMapView) {
+        still?.view.removeFromSuperview()
+        still = nil
+        guard map.window != nil, let view = map.snapshotView(afterScreenUpdates: false) else { return }
+        view.isUserInteractionEnabled = false
+        map.addSubview(view)
+        let since = Date.now
+        still = (view, since)
+        // Without a connection the new map may never be finished.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            if let self, still?.since == since { uncover() }
         }
+    }
+
+    private func uncover(after delay: Double = 0) {
+        guard let view = still?.view else { return }
+        still = nil
+        UIView.animate(withDuration: 0.25, delay: delay, options: [.curveEaseInOut, .allowUserInteraction]) { view.alpha = 0 } completion: { _ in view.removeFromSuperview() }
+        scene.turn(dark: showsPhotos)
+    }
+
+    func mapViewDidFinishRenderingMap(_ map: MKMapView, fullyRendered: Bool) {
+        // The first word can still be about the old map.
+        guard let still, Date.now.timeIntervalSince(still.since) > 0.1 else { return }
+        uncover()
+    }
+
+    func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {
+        // A picture can't move along.
+        guard let view = still?.view else { return }
+        still = nil
+        view.removeFromSuperview()
+        scene.turn(dark: showsPhotos)
+    }
+
+    func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+        // A line keeps its width on screen once the map has come to rest at another scale.
+        for line in lines { (map.renderer(for: line) as? RouteRenderer)?.use(unit(map)) }
+        guard map.window != nil, shown != nil else { return }
+        if let look { dress(map, in: look) }
+        scene.rest(map)
     }
 
     func show(_ marks: [MapMark], on map: MKMapView, animated: Bool) {
@@ -290,11 +346,6 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
 
     /// How many of Apple's map points one point of the screen shows.
     private func unit(_ map: MKMapView) -> Double { map.visibleMapRect.width / max(1, map.bounds.width) }
-
-    /// A line keeps its width on screen once the map has come to rest at another scale.
-    func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
-        for line in lines { (map.renderer(for: line) as? RouteRenderer)?.use(unit(map)) }
-    }
 
     /// How far off a place that is no longer live may be.
     private func circle(_ marks: [MapMark], on map: MKMapView) {

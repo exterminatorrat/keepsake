@@ -16,6 +16,10 @@ enum SampleStreets {
     static let kingsRoad = Point(latitude: 51.48720, longitude: -0.16970)
     static let overTheBridge = line([51.4700, -0.1680, 51.4752, -0.1672, 51.4823, -0.1668, 51.4850, -0.1690, 51.4868, -0.1700, 51.4905, -0.1722])
 
+    /// The long way from Dovehouse Street to Old Church Street.
+    static let round = line([51.48954, -0.17202, 51.48998, -0.17275, 51.48899, -0.17528, 51.48938, -0.17560, 51.48804, -0.17761,
+                             51.48679, -0.17578, 51.48734, -0.17402])
+
     static let names: [(name: String, point: Point)] = [
         ("Kew Road", start), ("Fulham Road", walk.first!), ("Fulham Road", Point(latitude: 51.4854, longitude: -0.1820)),
         ("Fulham Road", Point(latitude: 51.4867, longitude: -0.1796)), ("Fulham Road", Point(latitude: 51.4873, longitude: -0.1787)),
