@@ -207,7 +207,7 @@ struct PersonPanel: View {
                 .padding(.bottom, stage.size.height - stage.tabBar + 24)
             }
             .scrollIndicators(.hidden)
-            .defaultScrollAnchor(Demo.startsInList ? UnitPoint(x: 0, y: 0.54) : nil)
+            .defaultScrollAnchor(Demo.startsInList ? UnitPoint(x: 0, y: 0.698) : nil)
             .modifier(ScrollsWhenOpen(panel: panel))
             .onScrollGeometryChange(for: CGFloat.self) { [height = detail.plan.height] geometry in
                 min(1, max(0, (geometry.contentOffset.y - height + 24) / 24))
