@@ -10,6 +10,10 @@ struct PersonColor: Equatable {
     let ink: Color
     /// Behind their initial.
     let avatar: Color
+    /// The ground under a chosen part of a day.
+    let lit: Color
+    /// The line of everything that isn't chosen.
+    let faint: Color
 
     /// What the server gives people. The last color is only ever yours.
     static let all = [
@@ -27,6 +31,8 @@ struct PersonColor: Equatable {
         self.mid = Color(hex: mid)
         self.ink = Color(hex: ink)
         self.avatar = Color(hex: avatar)
+        lit = self.mid.mix(with: self.ink, by: 0.3, in: .device)
+        faint = self.mid.mix(with: self.ink, by: 0.34, in: .device)
     }
 }
 

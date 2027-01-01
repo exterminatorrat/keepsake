@@ -9,14 +9,11 @@ struct PersonDetail: Equatable {
     /// Nil where nobody stands.
     let figure: Figure?
     let plan: ScenePlan
-    let ground: DayGround
-    /// The names of the ground's stops.
-    let names: [String?]
+    let picture: GroundPicture
     let day: Day
     /// Names and addresses for the day's list, by the number of the entry.
     let places: [Int: String]
     let now: Date
-    let isSparse: Bool
 
     var hasDirections: Bool { !person.isYou && person.position != nil && person.sharing != .paused }
     /// Large text puts one button under the other.
@@ -34,7 +31,6 @@ struct PersonDetail: Equatable {
     init(_ person: Person, members: [Person], activities: Activities, group: SharingGroup.ID, width: CGFloat, textScale: CGFloat, now: Date, status: RecordingStatus? = nil) {
         self.person = person
         self.now = now
-        isSparse = textScale > 1.5
         let scale = min(1.3, max(0.9, textScale)), roads = activities.roads, saved = activities.people.places(in: group)
         let you = members.last { $0.isYou }?.position?.point
         let journal = activities.journal(person, in: group, on: now)
@@ -43,17 +39,16 @@ struct PersonDetail: Equatable {
             ?? PersonWords(person, journal: journal, places: saved, roads: roads, you: you, now: now)
         let isLive = person.isLive(now: now)
         figure = person.sharing == .paused || person.position == nil ? nil : isLive ? Figure(DayLine.Way(person.movement)) : .standing
-        let line = activities.line(person, in: group, on: now) ?? DayLine(legs: []), stander = figure ?? .standing
-        func lay(_ frame: DayGround.Frame) -> DayGround {
-            DayGround(line, now: now, ending: person.ending(line, now: now), figure: stander, in: frame, calendar: person.calendar)
-        }
+        let list = activities.list(person, in: group, on: now)
+            ?? DayList(.empty, on: DaySpan(now, now: now, calendar: person.calendar), ending: person.ending(nil, now: now)), stander = figure ?? .standing
+        func lay(_ frame: DayGround.Frame) -> DayGround { DayGround(list, figure: stander, in: frame) }
         // The same ground twice: first to see how high they stand, and then where the words leave room for it.
         let rise = ScenePlan.rise(isYou: person.isYou)
         plan = ScenePlan(words, isYou: person.isYou, figure: stander, stands: -lay(.init(width: width, base: 0, rise: rise)).level, width: width, scale: scale)
         let ground = lay(plan.ground)
-        self.ground = ground
         func name(_ point: DayJournal.Point) -> String? { saved.first { $0.contains(point) }?.name }
-        names = Self.once(ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }, widths: ground.stops.map(\.width))
+        let names = Self.once(ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }, widths: ground.stops.map(\.width))
+        picture = GroundPicture(ground, bottom: plan.height, scale: scale, names: names, isSparse: textScale > 1.5) { Words.recent($0, now: now, person.timeZone) }
         day = switch activities.day(person, in: group, on: now) {
         case .loading: .loading
         case .failed: .failed
@@ -248,8 +243,7 @@ struct PersonPanel: View {
 
     @ViewBuilder private func scene(_ page: Int, isCurrent: Bool) -> some View {
         if let detail = isCurrent ? detail : other(turn.order[page]) {
-            PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, ground: detail.ground,
-                        figure: detail.figure, names: detail.names, calendar: detail.person.calendar, now: detail.now, isSparse: detail.isSparse, isUp: isUp)
+            PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, picture: detail.picture, figure: detail.figure, isUp: isUp)
                 .equatable()
                 .modifier(Turning(turn: turn, page: page, width: stage.size.width))
                 .accessibilityHidden(!isCurrent)
@@ -276,8 +270,7 @@ struct PersonRehearsal: View {
         ZStack(alignment: .topLeading) {
             PersonPage(detail: detail, group: group, isSharing: true, isOpen: false, isReady: false, actions: .none)
                 .padding(.top, detail.plan.height)
-            PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, ground: detail.ground,
-                        figure: detail.figure, names: detail.names, calendar: detail.person.calendar, now: detail.now, isSparse: detail.isSparse, isUp: true)
+            PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, picture: detail.picture, figure: detail.figure, isUp: true)
         }
         .opacity(0.01)
         .allowsHitTesting(false)
