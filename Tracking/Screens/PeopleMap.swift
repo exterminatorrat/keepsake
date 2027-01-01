@@ -50,21 +50,31 @@ struct MapTarget {
 
     /// Everyone near the person in view, between the controls and the panel at its usual height.
     static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage) -> MapTarget {
-        let place = MKMapPoint(point.coordinate)
-        let sheet = stage.home.middle
-        let unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
-        let size = MapPin.Size.usual
-        let around = others.map { point in
-            let there = MKMapPoint(point.coordinate)
-            return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit), radius: size.rawValue / 2)
-        }
-        let top = stage.controls + Stage.control + 4, buttons = Stage.control * 2 + MapButtons.gap * 2
-        var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: around, spot: middle(stage), room: MapFit.Room(
-            free: CGRect(x: 8, y: top, width: stage.size.width - 16, height: sheet - 4 - top),
-            taken: [CGRect(x: stage.size.width - 20 - Stage.control, y: sheet - buttons - 4, width: Stage.control + 8, height: buttons)]
-        ))
+        let place = MKMapPoint(point.coordinate), size = MapPin.Size.usual
+        var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: others.map { pin($0, from: place) }, spot: middle(stage), room: room(stage))
         fit.spot.y += size.rise
         return MapTarget(place: place, fit: fit)
+    }
+
+    /// How many of these people can be seen from here without anything over them.
+    func clear(_ points: [DayJournal.Point], stage: Stage) -> Int {
+        var fit = fit
+        fit.spot.y -= MapPin.Size.usual.rise
+        return fit.clear(points.map { Self.pin($0, from: place) }, in: Self.room(stage))
+    }
+
+    private static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
+        let there = MKMapPoint(point.coordinate), unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
+        return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit), radius: MapPin.Size.usual.rawValue / 2)
+    }
+
+    /// What the controls and the panel at its usual height leave free.
+    private static func room(_ stage: Stage) -> MapFit.Room {
+        let top = stage.controls + Stage.control + 4, sheet = stage.home.middle, buttons = Stage.control * 2 + MapButtons.gap * 2
+        return MapFit.Room(
+            free: CGRect(x: 8, y: top, width: stage.size.width - 16, height: sheet - 4 - top),
+            taken: [CGRect(x: stage.size.width - 20 - Stage.control, y: sheet - buttons - 4, width: Stage.control + 8, height: buttons)]
+        )
     }
 }
 
