@@ -47,7 +47,7 @@ import Testing
         #expect(InviteCode(field: "Join “Sample Family” on Keepsake with this code: ABCD 2345").letters == "ABCD2345")
     }
 
-    @Test func itSaysHowLongItWorks() {
+    @Test @MainActor func itSaysHowLongItWorks() {
         let zone = SampleFamily.zone, invite = GroupInvite(code: "KEEP2468", expiresAt: Date(timeIntervalSince1970: 1_798_969_260))
         let end = "\(Words.shortDay(invite.expiresAt, zone)), \(Words.time(invite.expiresAt, zone))"
         #expect(invite.until(now: invite.expiresAt - 60, zone: zone) == "Works until \(end)")
