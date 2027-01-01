@@ -34,6 +34,9 @@ struct PlaceWords: Equatable, Sendable {
     var area: String?
 
     static let unsaved = PlaceWords(title: "Unsaved place")
+
+    /// In a list "Near" would stand in front of nearly every name.
+    var name: String { title.hasPrefix("Near ") ? String(title.dropFirst(5)) : title }
 }
 
 /// Someone's day as a list: visits, journeys and missing time, newest first.
@@ -275,10 +278,11 @@ struct DayList: Equatable, Sendable {
         func make(_ title: String, _ movement: Movement? = nil, _ meters: Double? = nil, _ lines: [[DayJournal.Point]] = [],
                   _ point: DayJournal.Point? = nil, _ place: PlaceWords? = nil) -> Row {
             let trip = meters.flatMap { $0 > 0 ? $0 : nil }
+            let what = movement == nil ? (point == nil ? title.lowercased() : place?.name ?? title) : title.lowercased()
             return Row(id: id, leg: leg, sort: Self.sort(entry), start: entry.start, end: entry.end, times: times, isCurrent: isLast && isLive,
                        movement: movement, meters: meters, lines: lines, point: point, place: place, title: title, time: time,
                        clock: isEarly ? nil : clock(entry.start), length: length, distance: trip.map(Words.trip),
-                       spoken: ([title, time, long] + (trip.map { [Words.spokenTrip($0)] } ?? [])).joined(separator: ", "))
+                       spoken: ([spoken(times, entry, isCurrent: isLast && isLive), what, long] + (trip.map { [Words.spokenTrip($0)] } ?? [])).joined(separator: ", "))
         }
         switch entry.kind {
         case .stop(let stop):
@@ -292,8 +296,18 @@ struct DayList: Equatable, Sendable {
         }
     }
 
-    private func clock(_ date: Date) -> String {
+    /// "9:41", by the clock of the one whose day it is.
+    func clock(_ date: Date) -> String {
         span.isFinished ? Words.time(date, span.zone) : Words.recent(date, now: span.now, span.zone)
+    }
+
+    private func spoken(_ times: Times, _ entry: Entry, isCurrent: Bool) -> String {
+        switch times {
+        case .between: "\(clock(entry.start)) to \(clock(entry.end))"
+        case .until: "until \(clock(entry.end))"
+        case .since: isCurrent ? "\(clock(entry.start)) until now" : span.isFinished ? "\(clock(entry.start)) to midnight" : "since \(clock(entry.start))"
+        case .allDay: "all day"
+        }
     }
 
     private func words(_ times: Times, _ entry: Entry, isLast: Bool) -> String {

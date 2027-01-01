@@ -69,6 +69,7 @@
 		A1C0DE0000000000000053A2 /* Address.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000053B2 /* Address.swift */; };
 		A1C0DE0000000000000052A2 /* DayGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000052B2 /* DayGround.swift */; };
 		A1C0DE000000000000D001A2 /* GroundPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D001B2 /* GroundPicture.swift */; };
+		A1C0DE000000000000D002A2 /* DayRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000D002B2 /* DayRows.swift */; };
 		A1C0DE0000000000000082A2 /* DayTouch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000082B2 /* DayTouch.swift */; };
 		A1C0DE0000000000000087A2 /* DayWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000087B2 /* DayWords.swift */; };
 		A1C0DE0000000000000086A2 /* DaysOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000086B2 /* DaysOpen.swift */; };
@@ -225,6 +226,7 @@
 		A1C0DE0000000000000053B2 /* Address.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Address.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000052B2 /* DayGround.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayGround.swift; sourceTree = "<group>"; };
 		A1C0DE000000000000D001B2 /* GroundPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroundPicture.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000D002B2 /* DayRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayRows.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000082B2 /* DayTouch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTouch.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000087B2 /* DayWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayWords.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000086B2 /* DaysOpen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysOpen.swift; sourceTree = "<group>"; };
@@ -516,6 +518,7 @@
 				A1C0DE0000000000000053B2 /* Address.swift */,
 				A1C0DE0000000000000052B2 /* DayGround.swift */,
 				A1C0DE000000000000D001B2 /* GroundPicture.swift */,
+				A1C0DE000000000000D002B2 /* DayRows.swift */,
 				A1C0DE0000000000000082B2 /* DayTouch.swift */,
 				A1C0DE0000000000000087B2 /* DayWords.swift */,
 				A1C0DE0000000000000086B2 /* DaysOpen.swift */,
@@ -783,6 +786,7 @@
 				A1C0DE0000000000000053A2 /* Address.swift in Sources */,
 				A1C0DE0000000000000052A2 /* DayGround.swift in Sources */,
 				A1C0DE000000000000D001A2 /* GroundPicture.swift in Sources */,
+				A1C0DE000000000000D002A2 /* DayRows.swift in Sources */,
 				A1C0DE0000000000000082A2 /* DayTouch.swift in Sources */,
 				A1C0DE0000000000000087A2 /* DayWords.swift in Sources */,
 				A1C0DE0000000000000086A2 /* DaysOpen.swift in Sources */,

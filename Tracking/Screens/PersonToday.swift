@@ -27,7 +27,7 @@ struct PersonToday: View {
         case .failed: LoadBlock(what: "this day") { reload() }.padding(.top, 24)
         case .notShared: note(isYou ? "Your day isn’t kept right now." : "\(name) hasn’t shared past places with this group.")
         case .ready(let journal):
-            if journal.entries.isEmpty {
+            if detail.list.isEmpty {
                 note(isYou ? "Nothing yet. Your day begins with the first place your phone saves."
                     : detail.person.sharing == .paused ? "\(name) shared nothing today." : "Nothing yet. \(name)’s day begins with the first place their phone shares.")
             } else {
@@ -38,12 +38,7 @@ struct PersonToday: View {
                         .padding(.horizontal, ScenePlan.margin)
                         .padding(.top, isYou ? 8 : 12)
                 }
-                LazyVStack(spacing: 0) {
-                    let entries = Array(journal.entries.reversed())
-                    ForEach(entries) { entry in
-                        PersonRow(entry: entry, detail: detail, isNewest: entry.id == entries.first?.id, isOldest: entry.id == entries.last?.id)
-                    }
-                }
+                DayRows(list: detail.list, color: detail.person.color, scale: detail.plan.scale)
                 .padding(.top, isYou ? 8 : 10)
             }
         }
@@ -72,93 +67,6 @@ private struct TodaySkeleton: View {
         .padding(.horizontal, ScenePlan.margin)
         .accessibilityElement()
         .accessibilityLabel("Loading today")
-    }
-}
-
-/// One stop or one journey, with its piece of the line on the left.
-private struct PersonRow: View {
-    let entry: DayJournal.Entry
-    let detail: PersonDetail
-    let isNewest: Bool
-    let isOldest: Bool
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).inter(17, 600, line: 22, wraps: true).lineLimit(2)
-                if !when.isEmpty { Text(when).inter(15, 400, .second, line: 20) }
-            }
-            .frame(maxWidth: 240, alignment: .leading)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
-            Spacer(minLength: 8)
-            Text(length).inter(15, 400, line: 20).fixedSize().padding(.top, 11)
-        }
-        .padding(.leading, 52)
-        .padding(.trailing, ScenePlan.margin)
-        .frame(minHeight: 62, alignment: .top)
-        .background(alignment: .topLeading) { Rail(way: way, color: detail.person.color.ink, top: 11 * (detail.plan.scale - 1), isNewest: isNewest, isOldest: isOldest).frame(width: 56) }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Whether this is still going on, as far as anybody knows.
-    private var isNow: Bool { isNewest && detail.words.isLive }
-    private func time(_ date: Date) -> String { Words.recent(date, now: detail.now, detail.person.timeZone) }
-
-    private var way: DayLine.Way {
-        switch entry.kind {
-        case .stop: .still
-        case .journey(let journey): DayLine.Way(journey.movement)
-        case .gap: .unknown
-        }
-    }
-
-    private var title: String {
-        switch entry.kind {
-        case .stop: detail.places[entry.id] ?? "Unsaved place"
-        case .journey(let journey): journey.movement.now ?? "On the way"
-        case .gap(let reason): reason.title
-        }
-    }
-
-    private var when: String {
-        // The first place is where the day found them, and midnight is not when they came.
-        let startsDay = entry.start.timeIntervalSince(detail.person.calendar.startOfDay(for: detail.now)) < 60
-        let times = isNow ? (startsDay ? "All day" : "Since \(time(entry.start))") : startsDay ? "Until \(time(entry.end))" : "\(time(entry.start)) to \(time(entry.end))"
-        guard case .journey(let journey) = entry.kind, journey.meters > 0 else { return times }
-        return "\(times), \(Words.trip(journey.meters))\(isNow ? " so far" : "")"
-    }
-
-    private var length: String { Words.duration((isNow ? detail.now : entry.end).timeIntervalSince(entry.start)) }
-}
-
-/// The day's line, upright beside the list.
-private struct Rail: View {
-    let way: DayLine.Way
-    let color: Color
-    /// How much farther down the first line of large text is.
-    let top: CGFloat
-    let isNewest: Bool
-    let isOldest: Bool
-
-    private static let x: CGFloat = 28
-    private var ring: CGFloat { 21 + top }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let height = proxy.size.height
-            if way == .still {
-                Path { $0.addLines([CGPoint(x: Self.x, y: isNewest ? ring : 0), CGPoint(x: Self.x, y: isOldest ? ring : height)]) }
-                    .stroke(color, lineWidth: 2.5)
-                Circle().fill(.white).stroke(color, lineWidth: 2.5).frame(width: 11, height: 11).position(x: Self.x, y: ring)
-            } else {
-                let pen = DayPen.full(way), isWhole = pen.dash == nil
-                // A full line runs into the next piece. Dots and dashes keep a little air.
-                let first: CGFloat = isNewest ? (isWhole ? 12 : 16) + top : isWhole ? 0 : 7, last = height - (isWhole ? 0 : 7)
-                Path { $0.addLines([CGPoint(x: Self.x, y: first), CGPoint(x: Self.x, y: last)]) }
-                    .stroke(color, style: isWhole ? StrokeStyle(lineWidth: pen.width) : pen.style(over: last - first))
-            }
-        }
     }
 }
 
