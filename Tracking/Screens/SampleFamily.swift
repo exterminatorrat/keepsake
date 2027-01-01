@@ -30,8 +30,17 @@ final class SampleFamily: PeopleSource {
     }
 
     private var clock: Date { now ?? .now }
+    /// On a day that stands still, working everyone's place out once is enough.
+    @ObservationIgnored private var still: [SharingGroup.ID: [Person]] = [:]
 
     func people(in group: SharingGroup.ID) -> [Person] {
+        if let still = still[group] { return still }
+        let people = gather(group)
+        if now != nil { still[group] = people }
+        return people
+    }
+
+    private func gather(_ group: SharingGroup.ID) -> [Person] {
         func person(_ id: UUID, _ name: String, _ look: Int, battery: Int, sharing: Person.Sharing = .on, seen minutes: Double = 1) -> Person {
             let seen = clock.addingTimeInterval(-minutes * 60)
             let last = SampleDay(person: id, now: seen).samples(on: seen).last?.sample

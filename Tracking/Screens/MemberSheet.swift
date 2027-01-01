@@ -10,13 +10,20 @@ struct MemberSheet: View {
     let now: Date
     let openDay: () -> Void
     let open: (ActivityItem) -> Void
+    var showsDay = true
     @Environment(\.comesLater) private var comesLater
+
+    func showing(day: Bool) -> MemberSheet {
+        var sheet = self
+        sheet.showsDay = day
+        return sheet
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 MemberHead(person: person, presence: presence, message: { comesLater("Messages") }, openDay: openDay)
-                days.padding(.horizontal, 16).padding(.top, 24)
+                if showsDay { days.padding(.horizontal, 16).padding(.top, 24) }
                 Color.clear.frame(height: stage.size.height - stage.memberBar + 24)
             }
         }
@@ -46,26 +53,35 @@ struct MemberSheet: View {
 }
 
 /// The people on either side wait beside the one in view, and follow a finger that moves sideways.
+/// They and the day come once the panel and the map have stopped. Nobody sees either of them before that.
 struct PersonPager: View {
     let turn: PageTurn
     let width: CGFloat
     let current: MemberSheet
-    let before: (Person, Presence)?
-    let after: (Person, Presence)?
+    let before: Person?
+    let after: Person?
+    let presence: (Person) -> Presence
+    @State private var isSettled = false
 
     var body: some View {
         ZStack(alignment: .top) {
-            current
-            beside(before, -width)
-            beside(after, width)
+            current.showing(day: isSettled)
+            if isSettled {
+                beside(before, -width)
+                beside(after, width)
+            }
         }
         .frame(width: width)
         .modifier(Turning(turn: turn))
+        .task {
+            try? await Task.sleep(for: .milliseconds(550))
+            isSettled = true
+        }
     }
 
-    @ViewBuilder private func beside(_ other: (Person, Presence)?, _ x: CGFloat) -> some View {
+    @ViewBuilder private func beside(_ other: Person?, _ x: CGFloat) -> some View {
         if let other {
-            MemberHead(person: other.0, presence: other.1, message: {}, openDay: {}).frame(width: width).offset(x: x).accessibilityHidden(true)
+            MemberHead(person: other, presence: presence(other), message: {}, openDay: {}).frame(width: width).offset(x: x).accessibilityHidden(true)
         }
     }
 

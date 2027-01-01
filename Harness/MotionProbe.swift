@@ -5,6 +5,7 @@ import UIKit
 @MainActor
 final class MotionProbe: NSObject {
     private static var shared: MotionProbe?
+    private static let writer = DispatchQueue(label: "probe", qos: .userInitiated)
     private var link: CADisplayLink?
     private var rows = ""
     private weak var map: MKMapView?
@@ -74,11 +75,12 @@ final class MotionProbe: NSObject {
         } else { row += ",,,,,,,," }
         rows += row + "\n"
         ticks += 1
-        if ticks % 30 == 0 {
+        // Often, so that an app that ends leaves its last moments behind.
+        if ticks % 6 == 0 {
             let text = rows
             rows = ""
             let file = file
-            DispatchQueue.global(qos: .userInitiated).async {
+            Self.writer.async {
                 guard let handle = try? FileHandle(forWritingTo: file) else { return }
                 handle.seekToEndOfFile()
                 handle.write(Data(text.utf8))

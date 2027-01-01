@@ -75,17 +75,22 @@ jobs:
             xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force "out/$test.mp4" > /dev/null 2>&1 & video=$!
             sleep 2
             python3 -c "import time;print('%.4f' % time.clock_gettime(time.CLOCK_UPTIME_RAW))" > "out/$test.start"
+            rm -f test.log
+            # Looks at what the app is doing: all along while a person opens, or once it has stood still for four seconds.
+            python3 Harness/watch.py "$DEVICE" "out/$test" ${{ matrix.sample }} > "out/$test.watch.txt" 2>&1 & watcher=$!
             xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$DEVICE" \
               -derivedDataPath build -only-testing:Touches/Touches/$test CODE_SIGN_IDENTITY=- > test.log 2>&1 || tail -30 test.log > "out/$test.failed.txt"
             kill -INT $video; wait $video || true
+            kill $watcher 2>/dev/null || true
             grep -o "MARK .*" test.log | sed 's/^MARK //' > "out/$test.marks.csv"
             data=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)
             cp "$data/Documents/probe.csv" "out/$test.probe.csv" || true
             # Why the app ended, if it did.
             xcrun simctl spawn "$DEVICE" log show --last 6m --style compact \
-              --predicate '(process == "KeepsakeTracking" AND messageType >= 16) OR (eventMessage CONTAINS "org.keepsake.local-tracking" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "watchdog"))' \
+              --predicate '(process == "KeepsakeTracking" AND messageType >= 17) OR (eventMessage CONTAINS "org.keepsake.local-tracking" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "watchdog"))' \
               2>/dev/null | cut -c1-600 | tail -400 > "out/$test.log.txt" || true
           done
+          sleep 15
           ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports > out/reports.txt 2>&1 || true
           find ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports -name '*eepsake*' -exec cp {} out/ \; 2>/dev/null || true
       - name: Look at every screen

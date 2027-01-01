@@ -278,7 +278,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         held = nil
         let goal = heights[panel.stop]
         grabber.stop = panel.stop
-        if heights[panel.stop] > heights.full { rewind() }
+        if goal > heights.full { rewind() }
         let from = catchIt()
         guard animated, view.window != nil, abs(goal - from) > 0.5 || abs(velocity) > 50 else { place(goal); return }
         let timing: any UITimingCurveProvider
@@ -299,11 +299,12 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         mover.startAnimation()
     }
 
-    /// Lower than full height, the list shows its start.
+    /// Lower than full height, every list shows its start.
     private func rewind() {
-        guard let list = scroller(at: CGPoint(x: size.width / 2, y: content.view.bounds.midY), in: content.view, upright: true) else { return }
-        let start = -list.adjustedContentInset.top
-        if list.contentOffset.y > start + 1 { list.setContentOffset(CGPoint(x: 0, y: start), animated: view.window != nil) }
+        for list in lists(at: CGPoint(x: size.width / 2, y: content.view.bounds.midY), in: content.view) {
+            let start = -list.adjustedContentInset.top
+            if list.contentOffset.y > start + 1 { list.setContentOffset(CGPoint(x: 0, y: start), animated: view.window != nil) }
+        }
     }
 
     private func cycle() {
@@ -383,19 +384,18 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         return top
     }
 
-    /// The list inside scrolls only at full height, and gives way when it is at its start and the finger pulls down.
+    /// Gives way to the list inside at full height, and takes over when that is at its start and the finger pulls down.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
         let speed = pan.velocity(in: view)
         let point = pan.location(in: content.view)
         isSideways = abs(speed.x) > abs(speed.y)
         if isSideways {
-            guard panel.stop != .full, scroller(at: point, in: content.view, upright: false) == nil else { return false }
-            // Below full height nothing else may take the finger, or the list would scroll after all.
+            guard panel.stop != .full else { return false }
             if sideways == nil { isSideways = false }
             return true
         }
-        guard panel.stop == .full, let list = scroller(at: point, in: content.view, upright: true) else { return true }
+        guard panel.stop == .full, let list = lists(at: point, in: content.view).first else { return true }
         return speed.y > 0 && list.contentOffset.y <= 1 - list.adjustedContentInset.top
     }
 
@@ -403,16 +403,24 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         other is UIPanGestureRecognizer && other.view is UIScrollView
     }
 
-    private func scroller(at point: CGPoint, in view: UIView, upright: Bool) -> UIScrollView? {
-        for child in view.subviews.reversed() where !child.isHidden {
+    /// The lists under a point that have more to show than fits, the one in front first.
+    private func lists(at point: CGPoint, in view: UIView) -> [UIScrollView] {
+        view.subviews.reversed().flatMap { child -> [UIScrollView] in
             let inside = child.convert(point, from: view)
-            guard child.bounds.contains(inside) else { continue }
-            if let found = scroller(at: inside, in: child, upright: upright) { return found }
-            if let list = child as? UIScrollView, list.isScrollEnabled,
-               upright ? list.contentSize.height > list.bounds.height : list.contentSize.width > list.bounds.width + 1 { return list }
+            guard !child.isHidden, child.bounds.contains(inside) else { return [] }
+            let deeper = lists(at: inside, in: child)
+            guard let list = child as? UIScrollView, list.contentSize.height > list.bounds.height else { return deeper }
+            return deeper + [list]
         }
-        return nil
     }
+}
+
+/// What the sheet holds scrolls only at full height. Lower, every finger moves the sheet.
+/// On its own, so that only this is drawn again when the sheet stops somewhere else.
+struct ScrollsWhenOpen: ViewModifier {
+    let panel: Panel
+
+    func body(content: Content) -> some View { content.scrollDisabled(panel.stop != .full) }
 }
 
 /// Everything beside the sheet belongs to the map behind it.

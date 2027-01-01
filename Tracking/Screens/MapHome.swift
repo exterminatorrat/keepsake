@@ -172,13 +172,14 @@ struct MapHome: View {
 
     private func screen(_ stage: Stage, members: [Person], now: Date) -> some View {
         let person = members.first { $0.id == memberID }
+        let presence = person.map { self.presence($0, now: now) }
         return ZStack(alignment: .topLeading) {
             map(stage, members: members, now: now)
             if isOffline { Color(hex: 0x1A1D2F, 0.16).frame(height: stage.size.height).allowsHitTesting(false).transition(.opacity) }
-            overMap(stage, person: person, members: members, now: now)
+            overMap(stage, person: person, presence: presence, members: members, now: now)
             if let person {
                 PersonTop(stage: stage, person: person, now: now, back: showGroup).transition(.opacity)
-                MemberBar(stage: stage, isLive: person.position != nil && presence(person, now: now).tag == nil,
+                MemberBar(stage: stage, isLive: person.position != nil && presence?.tag == nil,
                           directions: { directions(to: person) }, back: showGroup)
                     .transition(.opacity)
             } else {
@@ -191,7 +192,11 @@ struct MapHome: View {
         }
         .onAppear { if target == nil { target = aim(stage, members) } }
         .onChange(of: chosenPoint(members)) { old, _ in follow(stage, members, from: old) }
-        .onChange(of: Aim(person: memberID, group: group.id, size: stage.size, hasPlace: members.contains { $0.position != nil })) { go(to: aim(stage, members)) }
+        .onChange(of: Aim(person: memberID, group: group.id, stage: stage, hasPlace: members.contains { $0.position != nil })) { old, new in
+            // A screen that gets its real size or margins only now was never seen with the others.
+            let isSameScreen = old.stage == new.stage
+            if isSameScreen || !hand.hasMoved { go(to: aim(stage, members), glides: isSameScreen) }
+        }
         .onChange(of: isOffline) { if isOffline { panel.move(to: .middle) } }
     }
 
@@ -215,10 +220,11 @@ struct MapHome: View {
     private struct Aim: Equatable {
         let person: Person.ID?
         let group: SharingGroup.ID
-        let size: CGSize
+        let stage: Stage
         let hasPlace: Bool
     }
 
+    /// Who the map is about. Without a place for the one you picked, it still shows where the others are.
     private func chosen(_ members: [Person]) -> Person? {
         members.first { $0.id == memberID && $0.position != nil } ?? members.first { $0.position != nil }
     }
@@ -231,8 +237,9 @@ struct MapHome: View {
         return .around(point, others: others, stage: stage, isMember: memberID != nil)
     }
 
-    private func go(to next: MapTarget?) {
+    private func go(to next: MapTarget?, glides: Bool = true) {
         guard var next else { return }
+        next.glides = glides
         next.number = (target?.number ?? 0) + 1
         target = next
     }
@@ -251,7 +258,8 @@ struct MapHome: View {
     }
 
     private func map(_ stage: Stage, members: [Person], now: Date) -> some View {
-        let chosen = chosen(members)?.id
+        // Nobody else may look like the person in the panel.
+        let chosen = memberID ?? chosen(members)?.id
         let marks = isOffline ? [] : members.compactMap { person in
             person.position.map {
                 MapMark(person: person, point: $0.point, isLive: person.isLive(now: now), isChosen: person.id == chosen, isClose: memberID != nil)
@@ -263,8 +271,9 @@ struct MapHome: View {
 
     // MARK: Panel
 
-    private func overMap(_ stage: Stage, person: Person?, members: [Person], now: Date) -> some View {
-        PanelHost(
+    private func overMap(_ stage: Stage, person: Person?, presence shown: Presence?, members: [Person], now: Date) -> some View {
+        let isHome = person == nil && !isOffline, notice = self.notice(now: now)
+        return PanelHost(
             panel: panel, heights: person != nil ? stage.person : isOffline ? stage.offline : stage.home, dim: person == nil ? 0.196 : 0,
             sideways: person.flatMap { person in
                 members.count < 2 ? nil : Panel.Sideways { turn.x = $0 } ended: { turnPage($0, $1, width: stage.size.width, from: person, in: members) }
@@ -272,15 +281,24 @@ struct MapHome: View {
             putAway: person == nil ? nil : { showGroup() }
         ) {
             ZStack(alignment: .top) {
-                if let person {
+                // Stays where it is under a person, so that going back has nothing to build.
+                Kept(key: HomeSheet.Key(stage: stage, group: group, members: members, now: now, notice: notice)) {
+                    HomeSheet(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, notice: notice,
+                              select: select, open: { path.append($0) })
+                }
+                .equatable()
+                .opacity(isHome ? 1 : 0)
+                .allowsHitTesting(isHome)
+                .accessibilityHidden(!isHome)
+                if let person, let shown {
                     PersonPager(
                         turn: turn, width: stage.size.width,
                         current: MemberSheet(
-                            stage: stage, person: person, presence: presence(person, now: now), activities: activities, group: group.id, now: now,
+                            stage: stage, person: person, presence: shown, activities: activities, group: group.id, now: now,
                             openDay: { path.append(.day(person, now)) }, open: { path.append(.item($0)) }
                         ),
-                        before: neighbour(-1, of: person, in: members).map { ($0, presence($0, now: now)) },
-                        after: neighbour(1, of: person, in: members).map { ($0, presence($0, now: now)) }
+                        before: neighbour(-1, of: person, in: members), after: neighbour(1, of: person, in: members),
+                        presence: { presence($0, now: now) }
                     )
                     .transition(.opacity)
                 } else if isOffline {
@@ -292,12 +310,9 @@ struct MapHome: View {
                         }
                     }
                     .transition(.opacity)
-                } else {
-                    HomeSheet(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, notice: notice(now: now),
-                              select: select, open: { path.append($0) })
-                        .transition(.opacity)
                 }
             }
+            .modifier(ScrollsWhenOpen(panel: panel))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .animation(.easeOut(duration: 0.2), value: person == nil)
             .animation(.easeOut(duration: 0.2), value: isOffline)

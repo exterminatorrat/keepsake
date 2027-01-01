@@ -145,6 +145,43 @@
     [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
 }
 
+// A drag at a walking pace, with the public call, because the made-up touches above play faster than they are told.
+- (void)slow:(NSString *)name in:(XCUIApplication *)app from:(CGPoint)a to:(CGPoint)b speed:(CGFloat)speed {
+    XCUICoordinate *corner = [app coordinateWithNormalizedOffset:CGVectorMake(0, 0)];
+    XCUICoordinate *start = [corner coordinateWithOffset:CGVectorMake(a.x, a.y)], *end = [corner coordinateWithOffset:CGVectorMake(b.x, b.y)];
+    [self mark:name];
+    [start pressForDuration:0.02 thenDragToCoordinate:end withVelocity:speed thenHoldForDuration:0.3];
+    [self mark:[name stringByAppendingString:@" up"]];
+    [NSThread sleepForTimeInterval:2.5];
+}
+
+- (void)testSlow {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = [self edge:app old:h - 425] + 47, open;
+    [self slow:@"slow open" in:app from:CGPointMake(w / 2, rest) to:CGPointMake(w / 2, rest - 200) speed:160];
+    open = [self edge:app old:260] + 45;
+    [self slow:@"slow close" in:app from:CGPointMake(w / 2, open) to:CGPointMake(w / 2, open + 200) speed:160];
+    rest = [self edge:app old:h - 425] + 47;
+    // A page over the map and back must leave the map where it was.
+    XCUIElement *all = app.buttons[@"See all activity"];
+    if (all.exists) {
+        CGRect f = all.frame;
+        [self tap:@"open a page" at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:2.5];
+        [self slow:@"back from a page" in:app from:CGPointMake(2, 400) to:CGPointMake(w - 30, 400) speed:600];
+    }
+    XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
+    CGPoint second = CGPointMake(125, h - 400 + 72);
+    if (people.count > 1) { CGRect f = [people elementBoundByIndex:1].frame; second = CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)); }
+    [self tap:@"open a person" at:second rest:2.5];
+    CGFloat card = [self edge:app old:h - 311] + 121;
+    [self slow:@"slow swipe to the next" in:app from:CGPointMake(330, card) to:CGPointMake(90, card) speed:240];
+    [self shot:@"next"];
+    [self slow:@"small swipe that returns" in:app from:CGPointMake(280, card) to:CGPointMake(220, card) speed:120];
+    [self slow:@"slow swipe back" in:app from:CGPointMake(70, card) to:CGPointMake(310, card) speed:240];
+    [self slow:@"person up" in:app from:CGPointMake(w / 2, card - 100) to:CGPointMake(w / 2, card - 320) speed:160];
+    [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
+}
+
 // Only what ended the app: the list at full height.
 - (void)testScroll {
     XCUIApplication *app = [self open:@"map"];

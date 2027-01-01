@@ -1,1 +1,36 @@
-[{"name": "crash", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testScroll"}]
+[
+ {
+  "name": "before-touch",
+  "ref": "feature/keepsake-joined",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testPanel testPerson testSlow"
+ },
+ {
+  "name": "after-touch",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testPanel testPerson testHeights testSlow"
+ },
+ {
+  "name": "after-look",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "look"
+ },
+ {
+  "name": "after-tests",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "test"
+ },
+ {
+  "name": "after-sample",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testPerson",
+  "sample": "yes"
+ }
+]
