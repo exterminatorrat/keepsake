@@ -29,7 +29,7 @@ struct Avatar: View {
 
 /// Someone on the map. The dot is there only while their place is live.
 struct Pin: View {
-    enum Style { case home, homeSelected, expanded, member, memberSelected }
+    enum Style { case home, homeSelected, member, memberSelected }
 
     let person: Person
     let style: Style
@@ -41,7 +41,6 @@ struct Pin: View {
         switch style {
         case .home: (49, 45, 11, CGPoint(x: 35, y: 35), 1.5, 0x31AD69)
         case .homeSelected: (73, 64, 20, CGPoint(x: 49, y: 50), 2, 0x31AD69)
-        case .expanded: (53, 47, 11, CGPoint(x: 41, y: 41), 1.5, 0x08776E)
         case .member: (45, 39, 11, CGPoint(x: 33, y: 33), 1.5, 0x08776E)
         case .memberSelected: (65, 59, 17, CGPoint(x: 44, y: 47), 2, 0x35A86C)
         }
@@ -195,8 +194,15 @@ struct LaterDialog: View {
             .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
             .frame(width: 330)
             .background(.white, in: .rect(cornerRadius: 23, style: .circular))
+            .dialogCard()
             .accessibilityAddTraits(.isModal)
         }
+    }
+}
+
+extension View {
+    func saysLater(_ name: Binding<String?>) -> some View {
+        dialog(name.wrappedValue) { LaterDialog(name: $0) { name.wrappedValue = nil } }
     }
 }
 

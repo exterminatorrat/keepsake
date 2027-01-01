@@ -35,10 +35,9 @@ struct SettingsScreen: View {
                         }
                         .padding(.horizontal, 18)
                         .padding(.top, 6)
-                        .padding(.bottom, 20)
+                        .padding(.bottom, 20 + stage.bottom)
                     }
                     .scrollBounceBehavior(.basedOnSize)
-                    TabBar(bottom: stage.bottom) { dismiss() }
                 }
                 .padding(.top, stage.top)
                 .ignoresSafeArea()
@@ -51,7 +50,7 @@ struct SettingsScreen: View {
         }
         .environment(\.comesLater) { later = $0 }
         .environment(\.openRoute) { path.append($0) }
-        .overlay { if let later { LaterDialog(name: later) { self.later = nil } } }
+        .saysLater($later)
     }
 
     /// What each row opens. A row that is missing here isn't built yet.

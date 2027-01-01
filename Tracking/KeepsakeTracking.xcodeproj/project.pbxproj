@@ -58,6 +58,9 @@
 		6D97E11059F0994CE88E216A /* DaySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CB2A205910BF0626B2913D /* DaySummary.swift */; };
 		802C06826C2DF478477E3737 /* MapFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4672DB2955AB82F889D89E02 /* MapFit.swift */; };
 		75BFF17608B97638C73D9870 /* MapHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5A025D1A71373F75913976 /* MapHome.swift */; };
+		A1C0DE0000000000000000A1 /* MapChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000B1 /* MapChrome.swift */; };
+		A1C0DE0000000000000000A2 /* Panel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000B2 /* Panel.swift */; };
+		A1C0DE0000000000000000A3 /* PeopleMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000B3 /* PeopleMap.swift */; };
 		56249A9617DDC1E8673C3D89 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B74326ED9562EE676E4C20 /* People.swift */; };
 		0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */; };
 		0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B001219C5F9CCF5170625B /* DayJournalTests.swift */; };
@@ -162,6 +165,9 @@
 		35CB2A205910BF0626B2913D /* DaySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummary.swift; sourceTree = "<group>"; };
 		4672DB2955AB82F889D89E02 /* MapFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFit.swift; sourceTree = "<group>"; };
 		FC5A025D1A71373F75913976 /* MapHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHome.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000000B1 /* MapChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapChrome.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000000B2 /* Panel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panel.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000000B3 /* PeopleMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleMap.swift; sourceTree = "<group>"; };
 		D3B74326ED9562EE676E4C20 /* People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
 		39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStatus.swift; sourceTree = "<group>"; };
 		59B001219C5F9CCF5170625B /* DayJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayJournalTests.swift; sourceTree = "<group>"; };
@@ -395,6 +401,9 @@
 				35CB2A205910BF0626B2913D /* DaySummary.swift */,
 				4672DB2955AB82F889D89E02 /* MapFit.swift */,
 				FC5A025D1A71373F75913976 /* MapHome.swift */,
+				A1C0DE0000000000000000B1 /* MapChrome.swift */,
+				A1C0DE0000000000000000B2 /* Panel.swift */,
+				A1C0DE0000000000000000B3 /* PeopleMap.swift */,
 				D3B74326ED9562EE676E4C20 /* People.swift */,
 				39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */,
 			);
@@ -606,6 +615,9 @@
 				6D97E11059F0994CE88E216A /* DaySummary.swift in Sources */,
 				802C06826C2DF478477E3737 /* MapFit.swift in Sources */,
 				75BFF17608B97638C73D9870 /* MapHome.swift in Sources */,
+				A1C0DE0000000000000000A1 /* MapChrome.swift in Sources */,
+				A1C0DE0000000000000000A2 /* Panel.swift in Sources */,
+				A1C0DE0000000000000000A3 /* PeopleMap.swift in Sources */,
 				56249A9617DDC1E8673C3D89 /* People.swift in Sources */,
 				0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */,
 				5E970E56177705889638EB69 /* AccountCaptureStore.swift in Sources */,

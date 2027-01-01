@@ -215,6 +215,7 @@ struct QuestionDialog: View {
             .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
             .frame(width: 330)
             .background(.white, in: .rect(cornerRadius: 23, style: .circular))
+            .dialogCard()
             .accessibilityAddTraits(.isModal)
         }
         // In the middle of the screen, not of what the bars leave free.
@@ -232,7 +233,7 @@ struct QuestionDialog: View {
 
 extension View {
     func asks(_ question: Binding<Question?>) -> some View {
-        overlay { if let asked = question.wrappedValue { QuestionDialog(question: asked) { question.wrappedValue = nil } } }
+        dialog(question.wrappedValue) { QuestionDialog(question: $0) { question.wrappedValue = nil } }
     }
 }
 

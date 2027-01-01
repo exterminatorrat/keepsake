@@ -76,14 +76,15 @@ private struct DemoRoot: View {
         let people = activities.people
         let group = people.groups[0]
         let nora = people.people(in: group.id)[0]
-        let member = { (id: UUID, stop: MapHome.Stop) in MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop) }
+        let member = { (id: UUID, stop: Panel.Stop) in MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop) }
         Group {
             switch name {
-            case "expanded": MapHome(tracker: tracker, activities: activities, expanded: true)
+            case "expanded": MapHome(tracker: tracker, activities: activities, stop: .full)
+            case "low": MapHome(tracker: tracker, activities: activities, stop: .low)
             case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
-            case "member-card": member(nora.id, .card)
+            case "member-card": member(nora.id, .low)
             case "mid-swipe": member(nora.id, .middle)
-            case "detail": member(nora.id, .detail)
+            case "detail": member(nora.id, .full)
             case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
             case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
             case "activity", "activity-scrolled": MapHome(tracker: tracker, activities: activities, path: [.activity])
@@ -92,7 +93,7 @@ private struct DemoRoot: View {
             case "not-shared":
                 let ines = people.people(in: people.groups[1].id)[0]
                 MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
-            case "no-activity-today": member(SampleFamily.vera, .detail)
+            case "no-activity-today": member(SampleFamily.vera, .full)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
             case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
             case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, path: [.sharing])

@@ -17,10 +17,9 @@ struct ItemScreen: View {
             let height = stage.size.height
             let sheetTop = showsMap ? height - 34 - 46 : height - 445
             ZStack(alignment: .topLeading) {
-                // The map keeps the place it first gets, so it waits for a real size.
+                // The map keeps the place it first gets, so it waits for a real size. The sheet only uncovers more of it.
                 if proxy.size.width > 0, proxy.size.height > 0 {
-                    map(stage).safeAreaPadding(EdgeInsets(top: 76 + stage.top, leading: 6, bottom: height - sheetTop + 6, trailing: 6))
-                        .animation(.smooth(duration: 0.35), value: showsMap)
+                    map(stage).safeAreaPadding(EdgeInsets(top: 76 + stage.top, leading: 6, bottom: 445 + 6, trailing: 6))
                 }
                 HStack {
                     RoundButton(icon: "back.day", label: "Back", color: Color(hex: 0x19242D)) { dismiss() }
