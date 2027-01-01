@@ -70,7 +70,8 @@
 
 - (XCUIApplication *)open:(NSString *)screen {
     XCUIApplication *app = [[XCUIApplication alloc] initWithBundleIdentifier:@"org.keepsake.local-tracking"];
-    app.launchArguments = @[@"-demo", screen, @"-probe", @"YES"];
+    app.launchArguments = @[@"-demo", screen, @"-probe", @"YES", @"-AppleLocale", @"en_AU"];
+    app.launchEnvironment = @{@"TZ": @"Europe/London"};
     [app launch];
     [NSThread sleepForTimeInterval:12];
     return app;
@@ -188,6 +189,20 @@
     [self slow:@"slow swipe back" in:app from:CGPointMake(70, card) to:CGPointMake(310, card) speed:240];
     [self slow:@"person up" in:app from:CGPointMake(w / 2, card - 100) to:CGPointMake(w / 2, card - 320) speed:160];
     [self tap:@"back to map" at:CGPointMake(40, h > 800 ? 90 : 60) rest:2.5];
+}
+
+// Every height for the first time and for the second, without asking the app anything in between.
+- (void)testFirst {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = UIScreen.mainScreen.bounds.size.width;
+    // Nothing is asked in between
+    for (int round = 0; round < 2; round++) {
+        [self tap:@"heading to full" at:CGPointMake(120, 464) rest:1.4];
+        [self tap:@"heading to middle" at:CGPointMake(120, 150) rest:1.4];
+        [self drag:@"flick to low" points:@[P(w / 2, 479), P(w / 2, 600)] times:@[@0.25] hold:0 rest:1.4];
+        [self tap:@"handle to middle" at:CGPointMake(w / 2, 622) rest:1.4];
+    }
+    [self mark:app.state == XCUIApplicationStateRunningForeground ? @"still here" : @"gone"];
 }
 
 // Only what ended the app: the list at full height.

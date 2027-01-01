@@ -348,7 +348,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         case .began:
             held = (catchIt(), panel.stop)
             // The distance the finger needed to be noticed is not part of the move.
-            pan.setTranslation(.zero, in: view)
+            pan.setTranslation(CGPoint(x: 0, y: move.y > 0 ? max(0, move.y - 10) : min(0, move.y + 10)), in: view)
             haptic.prepare()
         case .changed:
             guard let held else { return }

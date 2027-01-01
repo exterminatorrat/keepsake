@@ -82,11 +82,17 @@ struct FaceLayer: View {
                 if let badge = row.fact.badge {
                     BadgeView(badge: badge, color: row.person.color.ink).modifier(badgeRide(index))
                 }
-                Text(row.person.name).inter(17, 600, line: 22, tracking: -0.2).fixedSize()
-                    .modifier(NameInStrip(plan: plan, index: index, hand: hand, ride: ride))
-                    .modifier(name(index))
             }
             .modifier(Dimmed(id: row.id, hand: hand))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        // Names lie over every face, because some cross on the way.
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+            Text(row.person.name).inter(17, 600, line: 22, tracking: -0.2).fixedSize()
+                .modifier(NameInStrip(plan: plan, index: index, hand: hand, ride: ride))
+                .modifier(name(index))
+                .modifier(Dimmed(id: row.id, hand: hand))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

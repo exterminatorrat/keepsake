@@ -77,7 +77,7 @@ struct PersonTop: View {
 
 /// The two buttons that ride above the panel's edge: where you are, and what the map looks like.
 struct MapButtons: View {
-    static let gap: CGFloat = 12
+    nonisolated static let gap: CGFloat = 12
     let satellite: Bool
     let locate: () -> Void
     let change: () -> Void

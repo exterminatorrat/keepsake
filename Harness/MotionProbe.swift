@@ -79,7 +79,7 @@ final class MotionProbe: NSObject {
         } else { row += ",,,,,,,," }
         if touches.view !== window { window.addGestureRecognizer(touches) }
         let pan = sheet?.gestureRecognizers?.compactMap { $0 as? UIPanGestureRecognizer }.first
-        row += ",\(Self.touch),\(pan.map { String($0.state.rawValue) } ?? "")"
+        row += ",\(Self.touch),\(pan.map { String($0.state.rawValue) + ($0.state == .ended ? "@\(Int($0.velocity(in: nil).y))" : "") } ?? "")"
         Self.touch = ""
         rows += row + "\n"
         ticks += 1

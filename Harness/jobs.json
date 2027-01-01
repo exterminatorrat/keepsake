@@ -19,10 +19,11 @@
   "what": "test"
  },
  {
-  "name": "after-look-large",
+  "name": "after-sample",
   "ref": "",
   "phone": "iPhone 17 Pro",
-  "what": "look",
-  "text": "accessibility-large"
+  "what": "touch",
+  "tests": "testFirst",
+  "sample": "yes"
  }
 ]

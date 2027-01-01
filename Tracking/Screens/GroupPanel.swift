@@ -44,7 +44,7 @@ struct GroupPanel: View {
         GroupBoard(panel: panel, stage: stage, rows: rows, missing: missing,
                    headlines: isAlone ? ["See your people here"] : members.count > 1 ? members.headlines(now: now)
                        : missing > 0 ? [group.name] : ["Nobody else is here yet"],
-                   now: now, calendar: members.first?.calendar ?? .current, notice: isAlone ? nil : notice,
+                   now: now, calendar: (members.last { $0.isYou } ?? members.first)?.calendar ?? .current, notice: isAlone ? nil : notice,
                    add: isAlone ? { open(.page(.start)) } : group.isOwner ? { open(.page(.invite)) } : nil,
                    addTitle: isAlone ? "Add a group" : "Invite someone", select: select)
     }
