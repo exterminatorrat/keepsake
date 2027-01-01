@@ -84,10 +84,13 @@ jobs:
             # Looks at what the app is doing: all along while a person opens, or once it has stood still for four seconds.
             python3 Harness/watch.py "$DEVICE" "out/$test" ${{ matrix.sample }} > "out/$test.watch.txt" 2>&1 & watcher=$!
             xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$DEVICE" \
-              -derivedDataPath build -only-testing:Touches/Touches/$test CODE_SIGN_IDENTITY=- > test.log 2>&1 || tail -30 test.log > "out/$test.failed.txt"
+              -derivedDataPath build -resultBundlePath "$test.xcresult" -only-testing:Touches/Touches/$test CODE_SIGN_IDENTITY=- > test.log 2>&1 || tail -30 test.log > "out/$test.failed.txt"
             kill -INT $video; wait $video || true
             [ -z "${{ matrix.sample }}" ] || wait $watcher || true
             kill $watcher 2>/dev/null || true
+            # The stills a test takes once everything stands still.
+            xcrun xcresulttool export attachments --path "$test.xcresult" --output-path "stills-$test" > /dev/null 2>&1 || true
+            python3 Harness/stills.py "stills-$test" "out/$test" || true
             grep -o "MARK .*" test.log | sed 's/^MARK //' > "out/$test.marks.csv"
             data=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data)
             cp "$data/Documents/probe.csv" "out/$test.probe.csv" || true

@@ -267,11 +267,14 @@ struct MapHome: View {
                 .leaves(styling.isOpen, by: stage.tabs + 40)
             top(stage, members).accessibilityHidden(tab != .groups)
             if tab != .groups {
-                TabPage(tab: tab, size: CGSize(width: stage.size.width, height: stage.tabBar), top: stage.controls, you: you.likeness).id(tab).transition(.opacity)
+                TabPages(tab: tab, size: CGSize(width: stage.size.width, height: stage.tabBar), top: stage.controls, you: you.likeness)
+                    // Without a place of its own, a view that leaves drops behind the others at once.
+                    .zIndex(1).transition(.opacity)
             }
             if styling.isShown {
                 MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - heights(stage, detail, day)[panel.stop], width: stage.size.width),
                              growth: styling, scene: scene, look: $look)
+                    .zIndex(2)
             }
             if choosing.isShown {
                 GroupPicker(stage: stage, people: people, group: group, isDark: scene.isDark, growth: choosing) { page in
@@ -283,6 +286,7 @@ struct MapHome: View {
                     GroupsOpened.add(id)
                     choosing.close()
                 }
+                .zIndex(2)
             }
         }
         .onAppear {
@@ -457,7 +461,9 @@ struct MapHome: View {
                                select: select, open: { go($0) })
                 }
                 .equatable()
+                // Whole for as long as someone's panel fades over it.
                 .opacity(isHome ? 1 : 0)
+                .animation(isHome ? nil : .linear(duration: 0.01).delay(0.2), value: isHome)
                 .allowsHitTesting(isHome)
                 .accessibilityHidden(!isHome)
                 if let detail {
@@ -465,9 +471,11 @@ struct MapHome: View {
                         members.first { $0.id == id }.map { self.detail($0, members: members, width: width, now: now) }
                     }, group: group, isSharing: people.isSharing(with: group.id), actions: actions(for: detail.person, now: now))
                     .accessibilityHidden(day != nil)
+                    // Or it would drop behind the list as soon as it leaves, and nothing would fade.
+                    .zIndex(1)
                     .transition(.opacity)
                 }
-                if let open, let day { dayPanel(stage, open, day, now: now) }
+                if let open, let day { dayPanel(stage, open, day, now: now).zIndex(2) }
             }
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
             .animation(.easeOut(duration: 0.2), value: detail == nil)

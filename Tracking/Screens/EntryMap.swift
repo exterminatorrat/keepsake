@@ -19,7 +19,7 @@ struct EntryMap: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             town
-            if !people.isEmpty, edge > 0 { real.transition(.opacity) }
+            if !people.isEmpty, edge > 0 { real.zIndex(1).transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.2), value: hasExamples)
         .animation(.easeOut(duration: 0.2), value: people.isEmpty)

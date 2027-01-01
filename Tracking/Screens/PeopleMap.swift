@@ -574,6 +574,8 @@ private final class PersonPinView: MKAnnotationView {
     var tapped: () -> Void = {}
     private let host = UIHostingController(rootView: PinPicture(look: nil))
     private var drawn: PinPicture.Look?
+    /// How it looked a moment ago, fading over how it looks now.
+    private var former: UIView?
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
@@ -601,14 +603,30 @@ private final class PersonPinView: MKAnnotationView {
     /// The picture is drawn once in its new size, and grows or shrinks to it on the system's animation server.
     func show(_ mark: MapMark, animated: Bool) {
         let look = PinPicture.Look(likeness: mark.person.likeness, size: mark.size, isLive: mark.isLive, badge: mark.badge), old = drawn
+        let grows = animated && old != nil && old?.size != look.size && !UIAccessibility.isReduceMotionEnabled
+        former?.removeFromSuperview()
+        former = grows ? host.view.snapshotView(afterScreenUpdates: false) : nil
         if look != old {
             drawn = look
             host.rootView = PinPicture(look: look)
         }
-        if animated, let old, old.size != look.size, !UIAccessibility.isReduceMotionEnabled {
+        if grows, let old {
             let scale = old.size.rawValue / look.size.rawValue
             host.view.transform = CGAffineTransform(scaleX: scale, y: scale)
-            UIView.animate(springDuration: 0.38, bounce: 0.12, options: .allowUserInteraction) { self.host.view.transform = .identity }
+            let former = former
+            if let former {
+                // Ring and badge differ from size to size, so they change over while both grow as one.
+                former.isUserInteractionEnabled = false
+                former.bounds = host.view.bounds
+                former.layer.anchorPoint = host.view.layer.anchorPoint
+                former.layer.position = host.view.layer.position
+                addSubview(former)
+                UIView.animate(withDuration: 0.16, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) { former.alpha = 0 } completion: { _ in former.removeFromSuperview() }
+            }
+            UIView.animate(springDuration: 0.38, bounce: 0.12, options: .allowUserInteraction) {
+                self.host.view.transform = .identity
+                former?.transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
+            }
         }
         zPriority = mark.size == .chosen || mark.size == .day ? .max : .defaultUnselected
         accessibilityLabel = "\(mark.person.name), \(mark.isLive ? "live" : "last known location")"

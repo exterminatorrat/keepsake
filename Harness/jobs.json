@@ -1,7 +1,7 @@
 [
+ {"name": "touch-person", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testPerson testPanel"},
+ {"name": "touch-fold", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testFold testAgain"},
  {"name": "touch-enter", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testEnter testJoin"},
- {"name": "touch-set", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testSettings testPicker testStyles"},
- {"name": "again", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testAgain"},
- {"name": "sample-view", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "sample": "12 30", "tests": "testDay"},
- {"name": "look-huge", "ref": "", "phone": "iPhone 17 Pro", "what": "look", "text": "accessibility-large", "screens": "before-asks sign-in map person-nora picker set style-standard"}
+ {"name": "touch-calm", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testDay testPanel", "reduce": "yes"},
+ {"name": "touch-set", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testSettings testStyles"}
 ]

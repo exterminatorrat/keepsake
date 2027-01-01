@@ -31,5 +31,6 @@ p = pathlib.Path("Tracking/Screens/Panel.swift") if "pathlib" in globals() else 
 t = p.read_text()
 t = t.replace("        let move = pan.translation(in: view), speed = pan.velocity(in: view)\n        if isSideways {", "        let move = pan.translation(in: view), speed = pan.velocity(in: view)\n        MotionProbe.say(\"drag\\(pan.state.rawValue):\\(Int(move.y)):\\(Int(speed.y)):\\(isSideways ? 1 : 0):\\(held == nil ? 0 : 1)\")\n        if isSideways {", 1)
 t = t.replace("        guard size != .zero else { return }\n        held = nil\n", "        guard size != .zero else { return }\n        held = nil\n        MotionProbe.say(\"settle>\\(Int(heights[panel.stop]))\")\n", 1)
-assert t.count("MotionProbe.say") == 2
+t = t.replace("    private func finish(_ move: CGPoint, _ speed: CGPoint) {\n", "    private func finish(_ move: CGPoint, _ speed: CGPoint) {\n        MotionProbe.say(\"missed:\\(Int(move.y)):\\(Int(speed.y))\")\n", 1)
+assert t.count("MotionProbe.say") == 3
 p.write_text(t)

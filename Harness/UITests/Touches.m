@@ -505,6 +505,21 @@
     [self shot:@"day-after-back"];
 }
 
+// A day up and down again and again. The ground has to fold every time.
+- (void)testFold {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width;
+    [self hit:@"person-Nora" as:@"open a person" in:app rest:2.5];
+    [self press2:@"View day" in:app rest:3];
+    for (int i = 0; i < 6; i++) {
+        CGFloat edge = [self edge:app old:432];
+        [self drag:@"day up" points:@[P(w / 2, edge + 30), P(w / 2, edge - 250)] times:@[@0.5] hold:0.1 rest:1.5];
+        [self shot:@"fold-up"];
+        [self drag:@"day down" points:@[P(w / 2, 118 + 30), P(w / 2, 118 + 250)] times:@[@0.5] hold:0.1 rest:1.5];
+        [self shot:@"fold-down"];
+    }
+}
+
 // Everyone's day, one person's day from it, and back.
 - (void)testEveryone {
     XCUIApplication *app = [self open:@"map"];

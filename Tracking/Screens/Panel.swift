@@ -220,6 +220,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let pan = PanelFinger(target: self, action: #selector(drag))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
+        pan.missed = { [weak self] move, speed in self?.finish(move, speed) }
         sheet.addGestureRecognizer(pan)
     }
 
@@ -349,7 +350,8 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
 
     // MARK: The finger
 
-    @objc private func drag(_ pan: UIPanGestureRecognizer) {
+    @objc private func drag(_ pan: PanelFinger) {
+        pan.isHeard = true
         let move = pan.translation(in: view), speed = pan.velocity(in: view)
         if isSideways {
             switch pan.state {
@@ -374,6 +376,13 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         case .cancelled, .failed: settle()
         default: break
         }
+    }
+
+    /// A finger that came and went without a word still gets where it was going.
+    private func finish(_ move: CGPoint, _ speed: CGPoint) {
+        if isSideways { sideways?.ended(move.x, speed.x); return }
+        held = (catchIt(), panel.stop)
+        release(move.y, speed.y)
     }
 
     private func carry(_ move: CGFloat) {
@@ -466,6 +475,25 @@ struct ScrollsWhenOpen: ViewModifier {
 
 /// Once a finger moves the sheet, no button under it can take that finger back.
 private final class PanelFinger: UIPanGestureRecognizer {
+    /// Called with how far and how fast, when a whole move was over before any of it was told.
+    var missed: (CGPoint, CGPoint) -> Void = { _, _ in }
+    var isHeard = false
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if numberOfTouches == 0 { isHeard = false }
+        super.touchesBegan(touches, with: event)
+    }
+
+    /// With so few words from a finger that it has begun and ended by the second, the system can leave out both.
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        guard state == .ended, !isHeard else { return }
+        let move = translation(in: nil), speed = velocity(in: nil)
+        DispatchQueue.main.async { [self] in
+            if !isHeard { missed(move, speed) }
+        }
+    }
+
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { other is UIPanGestureRecognizer && super.canBePrevented(by: other) }
 }
 

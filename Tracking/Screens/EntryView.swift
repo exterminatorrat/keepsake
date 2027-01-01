@@ -68,6 +68,7 @@ struct EntryView: View {
                 .frame(width: stage.width, height: stage.size.height)
                 .offset(y: reduceMotion ? 0 : entry.slide * (height + stage.foot + 90))
                 .opacity(reduceMotion ? 1 - entry.slide : 1)
+                .zIndex(1)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }
         }

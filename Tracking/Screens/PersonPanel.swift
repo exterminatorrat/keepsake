@@ -185,6 +185,10 @@ struct PersonPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let barHeight: CGFloat = 64
+    private var rise: PanelRise {
+        let full = stage.home.full
+        return PanelRise(edge: panel.edge, middle: max(full, stage.tabBar - detail.needed), full: full)
+    }
     private var spring: Animation? { reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 1) }
 
     var body: some View {
@@ -194,7 +198,7 @@ struct PersonPanel: View {
             Color.white
             ScrollView {
                 ZStack(alignment: .topLeading) {
-                    PersonPage(detail: detail, group: group, isSharing: isSharing, isOpen: isOpen, isReady: dayOf == detail.person.id || isOpen, actions: actions)
+                    PersonPage(detail: detail, group: group, isSharing: isSharing, isOpen: isOpen, isReady: dayOf == detail.person.id || isOpen, rise: reduceMotion ? nil : rise, actions: actions)
                         .padding(.top, detail.plan.height)
                         .id(detail.person.id)
                         .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
@@ -264,7 +268,7 @@ struct PersonRehearsal: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PersonPage(detail: detail, group: group, isSharing: true, isOpen: false, isReady: false, actions: .none)
+            PersonPage(detail: detail, group: group, isSharing: true, isOpen: false, isReady: false, rise: nil, actions: .none)
                 .padding(.top, detail.plan.height)
             PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, picture: detail.picture, figure: detail.figure, isUp: true)
         }
@@ -318,6 +322,26 @@ private struct PersonBar: View {
     private var short: String { detail.words.state.components(separatedBy: ", ").first ?? "" }
 }
 
+/// From where to where the panel's edge goes on its way to full height.
+private struct PanelRise {
+    let edge: PanelEdge
+    let middle: CGFloat
+    let full: CGFloat
+}
+
+/// Shows up along with the panel's edge, so that the room a finger makes is never empty.
+private struct ComesWithPanel: ViewModifier {
+    let rise: PanelRise?
+    let isOpen: Bool
+
+    func body(content: Content) -> some View { content.opacity(shown) }
+
+    private var shown: CGFloat {
+        guard let rise, let top = rise.edge.top, rise.middle - rise.full > 1 else { return isOpen ? 1 : 0 }
+        return min(1, max(0, (rise.middle - top) / (rise.middle - rise.full) * 2 - 0.1))
+    }
+}
+
 /// Everything under the scene.
 private struct PersonPage: View {
     let detail: PersonDetail
@@ -326,6 +350,8 @@ private struct PersonPage: View {
     /// At full height the day itself is there, and the button that leads to it is gone.
     let isOpen: Bool
     let isReady: Bool
+    /// Nil where nothing travels, and one height only fades into the other.
+    let rise: PanelRise?
     let actions: PersonActions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -334,7 +360,7 @@ private struct PersonPage: View {
             if detail.person.isYou { yours } else { buttons }
             PersonToday(detail: detail, isReady: isReady, reload: actions.reload)
                 .padding(.top, 24)
-                .opacity(isOpen ? 1 : 0)
+                .modifier(ComesWithPanel(rise: rise, isOpen: isOpen))
                 .accessibilityHidden(!isOpen)
         }
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 1), value: isOpen)
@@ -345,14 +371,15 @@ private struct PersonPage: View {
 
     private var viewDay: some View {
         PersonButton(title: "View day", isMain: false, height: detail.button, action: actions.openDay)
-            .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
+            .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.12)), removal: .opacity.animation(.easeOut(duration: 0.12))))
     }
 
     @ViewBuilder private var buttons: some View {
         let layout = detail.isStacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         if detail.hasDirections || !isOpen && hasDay {
             layout {
-                if detail.hasDirections { PersonButton(title: "Directions", isMain: true, height: detail.button, action: actions.directions) }
+                // Lies over the other one, which it uncovers as it gets narrower.
+                if detail.hasDirections { PersonButton(title: "Directions", isMain: true, height: detail.button, action: actions.directions).zIndex(1) }
                 if !isOpen, hasDay { viewDay }
             }
             .padding(.top, 16)
