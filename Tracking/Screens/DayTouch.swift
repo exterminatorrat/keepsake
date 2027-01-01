@@ -5,8 +5,8 @@ import Foundation
 extension DayGround {
     /// How far past a border a finger has to be before the next leg is chosen, so that one resting on it doesn't flicker.
     static let slack: CGFloat = 6
-    /// The figure stays this far from both edges of the screen.
-    static let edge: CGFloat = 24
+    /// A leg narrower than this also answers to a tap right beside it.
+    static let touch: CGFloat = 32
 
     /// The leg under a finger. `chosen` is the one it was on before, which holds on for a little longer.
     /// Past both edges it is the first and the last leg. Nil only for a day without any.
@@ -17,6 +17,14 @@ extension DayGround {
             if x >= parts[index].from - slack(index - 1), x <= parts[index].to + slack(index + 1) { return chosen }
         }
         return (parts.first { x < $0.to } ?? parts.last)?.leg
+    }
+
+    /// The leg a tap means. Narrow ones get what is closest to them, as far as a fingertip reaches.
+    func tapped(at x: CGFloat) -> Int? {
+        guard let under = leg(at: x).flatMap(part) else { return nil }
+        func away(_ part: Part) -> CGFloat { abs(part.middle - x) }
+        let near = parts.filter { $0.width < Self.touch && away($0) < Self.touch / 2 }.min { away($0) < away($1) }
+        return near.map { away($0) < away(under) ? $0.leg : under.leg } ?? under.leg
     }
 
     /// Where a leg lies, for its light on the ground.
@@ -31,18 +39,20 @@ extension DayGround {
         return parts[index + steps].leg
     }
 
-    /// Where the figure's feet are: in the middle of a leg, and for the whole day at Now or at the last place.
-    func stand(on leg: Int? = nil) -> CGPoint {
-        guard let leg, let part = self.part(of: leg), piece(of: leg)?.isCurrent != true else {
+    /// Where the middle of a figure's feet is, for one this wide. Nil during missing time, when nobody knows.
+    /// On a visit it is the middle. On a journey it is beside the higher end, because nobody stands level on a slope.
+    func stand(on leg: Int? = nil, width: CGFloat = Figure.standing.size.width) -> CGPoint? {
+        func inside(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: min(frame.width - 16 - width / 2, max(10 + width / 2, x)), y: y) }
+        guard let leg, let part = part(of: leg), let piece = piece(of: leg), !piece.isCurrent else {
             guard isFinished, let last = parts.last else { return CGPoint(x: frame.now, y: level) }
-            return stand(at: max(frame.now, last.middle))
+            if self.piece(of: last.leg)?.isMissing == true { return nil }
+            // With both feet on the last place, even where it is short.
+            return inside(last.from > frame.now - 16 ? last.from + 18 : frame.now, level)
         }
-        return stand(at: part.middle)
-    }
-
-    private func stand(at x: CGFloat) -> CGPoint {
-        let x = min(frame.width - Self.edge, max(Self.edge, x))
-        return CGPoint(x: x, y: height(at: x))
+        if piece.isMissing { return nil }
+        guard piece.way != .still else { return inside(part.middle, piece.from.y) }
+        let from = height(at: part.from), to = height(at: part.to), isRising = to < from
+        return inside(((isRising ? part.to : part.from) + part.middle) / 2, min(from, to))
     }
 
     /// How high the ground is at a place, along the same curve that is drawn.

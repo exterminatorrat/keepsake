@@ -46,8 +46,7 @@ import Testing
             let ground = DayGround(list, in: frame)
             for piece in ground.pieces where piece.way != .still && !piece.isMissing { #expect(piece.width >= DayGround.marks(piece.way) - 0.01) }
         }
-        // The pens draw just as many.
-        for (way, pen) in [(DayLine.Way.running, CGFloat(6)), (.cycling, 11)] { #expect(DayGround.marks(way) == 3 * pen + 2 * 8) }
+        #expect([DayLine.Way.walking, .running, .cycling, .driving, .unknown].map(DayGround.marks) == [22, 30, 30, 18, 24])
     }
 
     @Test func visitsShareWhatIsLeftByTheirLength() {
@@ -64,20 +63,18 @@ import Testing
     @Test func missingTimeIsFlatAndSaysSo() throws {
         let ground = DayGround(evening, in: frame), missing = try #require(ground.pieces.first { $0.isMissing })
         #expect(ground.pieces.count(where: \.isMissing) == 1 && missing.legs == 4..<5)
-        #expect(Set(missing.points.map(\.y)).count == 1 && missing.from.y == ground.pieces[3].to.y)
-        // What follows stands where it was seen, and not where the silence began.
-        #expect(ground.pieces[5].from.y != missing.to.y)
-        // It is not a departure.
-        #expect(ground.marks.map(\.date) == [Day.at(7, 40), Day.at(12), Day.at(17)])
+        #expect(Set(missing.points.map(\.y)).count == 1 && missing.from.y == max(ground.pieces[3].to.y, ground.pieces[5].from.y))
+        // What came before stands where it was seen, and not where the silence ended.
+        #expect(ground.pieces[3].to.y != missing.from.y)
+        // It is not a departure, so its hour stands beside the cut.
+        #expect(ground.marks.map(\.date) == [Day.at(7, 40), Day.at(12), Day.at(12, 10), Day.at(17)])
+        #expect(ground.marks.map(\.isBefore) == [false, false, true, false] && ground.marks[2].middle(30) == missing.from.x - 21)
     }
 
-    @Test func heightsFollowTheSameRuleAsThePersonsGround() {
+    @Test func theFarthestPlaceIsTheHighest() {
         let ground = DayGround(evening, in: frame), heights = ground.pieces.flatMap { $0.points.map(\.y) }
         #expect(abs((heights.min() ?? 0) - (frame.base - frame.rise)) < 0.01)
         #expect(abs((heights.max() ?? 0) - frame.base) < 0.01)
-        let person = DayGround(evening.line, now: Day.at(18, 30), figure: .standing, in: frame, calendar: Day.calendar)
-        #expect(abs(person.level - ground.level) < 0.01)
-        #expect(person.parts.isEmpty && !person.isFinished && person.pieces.allSatisfy { !$0.isMissing && $0.legs.isEmpty })
     }
 
     @Test func aCrowdedDayStillHasAPlaceForEveryLeg() {
@@ -86,7 +83,7 @@ import Testing
         #expect(ground.parts.map(\.leg) == Array(0..<25))
         #expect(ground.pieces.count < 25 && ground.pieces.count(where: { $0.way == .cycling }) > 3)
         // Each of them is wide enough for a finger.
-        #expect(ground.parts.allSatisfy { $0.width >= DayGround.visit - 0.01 })
+        #expect(ground.parts.allSatisfy { $0.width >= DayGround.share - 0.01 })
         #expect((0..<25).allSatisfy { ground.piece(of: $0) != nil })
         #expect(ground.pieces.allSatisfy { piece in piece.points.allSatisfy { $0.x >= -0.01 && $0.x <= frame.end + 0.01 } })
     }
@@ -106,18 +103,24 @@ import Testing
         #expect(ring.x <= frame.now - DayGround.gap + 0.01 && ring.x == ground.parts.last?.to)
     }
 
-    @Test func aQuietDayHasHours() {
+    @Test func aQuietDayHasNoHours() {
         let list = Day.list([Day.visit(Day.at(0), Day.at(23))], now: Day.at(9, day: 30)), ground = DayGround(list, in: frame)
-        #expect(ground.marks.map(\.date) == [Day.at(6), Day.at(12), Day.at(18)])
-        #expect(abs(ground.marks[1].x - 134) < 0.01 && abs(ground.marks[2].x - 268) < 0.01)
-        // The one at the very edge has no room for its words.
-        #expect(ground.hours(now: 48, width: { _ in 36 }).map(\.date) == [Day.at(12), Day.at(18)])
+        #expect(list.isQuiet && ground.marks.isEmpty && ground.pieces.count == 1)
+        #expect(abs((ground.x(of: Day.at(12)) ?? 0) - 134) < 0.01)
+    }
+
+    @Test func anHourAtTheEdgeIsLeftOut() {
+        let list = Day.list([Day.visit(Day.at(0), Day.at(23, 30)), Day.way(.walking, Day.at(23, 30), Day.at(23, 50), 0, 900), Day.visit(Day.at(23, 50), Day.at(0, day: 30), 900)],
+                            now: Day.at(9, day: 30))
+        let ground = DayGround(list, in: frame)
+        #expect(ground.marks.map(\.date) == [Day.at(23, 30)])
+        #expect(ground.hours(now: 48, width: { _ in 36 }).count == 1 && ground.hours(now: 48, width: { _ in 80 }).isEmpty)
     }
 
     @Test func nothingToShowIsFlatGround() {
         let ground = DayGround(Day.list([], now: Day.at(9, day: 30)), in: frame)
         #expect(ground.pieces.isEmpty && ground.parts.isEmpty && ground.isFinished && ground.level == frame.base)
-        #expect(ground.leg(at: 100) == nil && ground.date(at: 100) == nil && ground.stand().y == frame.base)
+        #expect(ground.leg(at: 100) == nil && ground.date(at: 100) == nil && ground.stand()?.y == frame.base)
     }
 
     @Test func aLaneIsTrueToTheClock() throws {
@@ -171,16 +174,33 @@ import Testing
         #expect(evening.row(at: ground.parts[3].middle, on: ground)?.movement == .walking)
     }
 
+    @Test func aTapFindsWhatIsNarrow() throws {
+        let ground = DayGround(evening, in: frame), walk = try #require(ground.part(of: 3)), work = try #require(ground.part(of: 2))
+        #expect(walk.width < DayGround.touch && work.width > 2 * DayGround.touch)
+        #expect(ground.tapped(at: walk.middle) == 3 && ground.tapped(at: walk.middle - 15) == 3 && ground.tapped(at: walk.middle - 17) == 2)
+        #expect(ground.tapped(at: work.middle) == 2)
+        #expect(DayGround(Day.list([], now: Day.at(9, day: 30)), in: frame).tapped(at: 10) == nil)
+    }
+
     @Test func theFigureStandsOnTheGround() throws {
         let ground = DayGround(evening, in: frame), past = DayGround(finished, in: frame)
         #expect(ground.stand() == CGPoint(x: frame.now, y: ground.level))
         #expect(ground.stand(on: 7) == ground.stand())
         let work = try #require(ground.part(of: 2))
         #expect(ground.stand(on: 2) == CGPoint(x: work.middle, y: ground.pieces[2].from.y))
-        // Halfway up a slope is between its two ends.
-        let feet = ground.stand(on: 1).y, slope = ground.pieces[1]
-        #expect(feet < slope.from.y && feet > slope.to.y)
-        #expect(past.stand().x >= frame.now - 0.01 && past.stand().x <= frame.width - DayGround.edge)
-        #expect((0..<8).allSatisfy { past.stand(on: $0).x >= DayGround.edge })
+        // Beside the top of a slope and not on it.
+        let ride = try #require(ground.part(of: 1)), feet = try #require(ground.stand(on: 1, width: 20))
+        #expect(feet.y == ground.pieces[1].to.y && feet.x == (ride.to + ride.middle) / 2)
+        #expect(ground.stand(on: 4) == nil)
+        #expect(past.stand()?.x == frame.now)
+        for width in [CGFloat(28.8), 94.4] {
+            #expect((0..<8).compactMap { past.stand(on: $0, width: width)?.x }.allSatisfy { $0 - width / 2 >= 10 && $0 + width / 2 <= frame.width - 15.9 })
+        }
+    }
+
+    @Test func nobodyStandsOnTheLastSlope() {
+        let list = Day.list([Day.visit(Day.at(0), Day.at(19)), Day.way(.walking, Day.at(19), Day.at(22), 0, 900), Day.visit(Day.at(22), Day.at(0, day: 30), 900)], now: Day.at(9, day: 30))
+        let ground = DayGround(list, in: frame), last = ground.parts[2]
+        #expect(last.from > 340 && ground.stand()?.x == last.from + 18)
     }
 }

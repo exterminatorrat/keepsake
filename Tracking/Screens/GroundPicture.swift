@@ -1,0 +1,216 @@
+import SwiftUI
+
+/// Everything a day's ground is drawn with: paths, hours and names, and what changes when one leg is chosen.
+/// Made once for a day and a size, so a finger that goes along the ground only picks another leg.
+struct GroundPicture: Equatable {
+    /// A piece of the line along the edge.
+    struct Line: Equatable, Identifiable {
+        let id: Int
+        let legs: Range<Int>
+        let way: DayLine.Way
+        let path: Path
+        let style: StrokeStyle
+
+        /// A chosen visit has a thick line, a chosen journey keeps its marks.
+        func style(isChosen: Bool) -> StrokeStyle {
+            guard isChosen, way == .still else { return style }
+            return StrokeStyle(lineWidth: 2 * style.lineWidth, lineCap: .round)
+        }
+    }
+
+    struct Word: Equatable, Identifiable {
+        enum Kind: Equatable { case hour, now, name }
+
+        let id: Int
+        let kind: Kind
+        let text: String
+        let middle: CGPoint
+        let width: CGFloat
+
+        func isClose(to other: Word) -> Bool {
+            abs(middle.y - other.middle.y) < 9 && abs(middle.x - other.middle.x) < (width + other.width) / 2 + 10
+        }
+    }
+
+    /// What a chosen leg adds: the light under it and its two hours.
+    struct Light: Equatable {
+        let column: Path
+        let hours: [Word]
+        /// The words that stand in the way of its hours.
+        let hidden: Set<Int>
+    }
+
+    let ground: DayGround
+    /// The lower edge of the scene.
+    let bottom: CGFloat
+    private(set) var earth = Path()
+    /// Where nobody knows anything, it is only a shade of the ground.
+    private(set) var pale: [CGRect] = []
+    private(set) var lines: [Line] = []
+    /// The dots from the last news to now.
+    private(set) var silence: Line?
+    private(set) var words: [Word] = []
+    /// By the number of the leg.
+    private(set) var lights: [Int: Light] = [:]
+
+    /// `names` are those of the ground's stops. `hour` writes a time the way the day does.
+    @MainActor
+    init(_ ground: DayGround, bottom: CGFloat, scale: CGFloat, names: [String?], isSparse: Bool = false, hour: (Date) -> String) {
+        self.ground = ground
+        self.bottom = bottom
+        let frame = ground.frame
+        draw(to: frame.width + 4)
+
+        let line = 18 * scale, low = bottom - 9 - line / 2
+        func width(_ text: String, _ weight: CGFloat) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: Inter.font(13 * scale, weight)]).width.rounded(.up)
+        }
+        func add(_ kind: Word.Kind, _ text: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat) {
+            words.append(Word(id: words.count, kind: kind, text: text, middle: CGPoint(x: x, y: y), width: width))
+        }
+        for mark in ground.hours(now: width("Now", 700), width: { width(hour($0.date), 500) }, onlyEnds: isSparse) {
+            let text = hour(mark.date), wide = width(text, 500)
+            add(.hour, text, mark.middle(wide), low, wide)
+        }
+        if !ground.isFinished { add(.now, "Now", frame.now, low, width("Now", 700)) }
+        if !isSparse {
+            for (stop, name) in zip(ground.stops, names) {
+                guard let name else { continue }
+                let wide = width(name, 400)
+                if DayGround.holds(stop, name: wide) { add(.name, name, stop.middle, stop.from.y + 8 + line / 2, wide) }
+            }
+        }
+        for part in ground.parts { lights[part.leg] = light(part, low, hour, width) }
+    }
+
+    private mutating func draw(to right: CGFloat) {
+        func close(_ points: [CGPoint]) {
+            guard let first = points.first, let last = points.last, last.x > first.x else { return }
+            earth.addLines([CGPoint(x: first.x, y: bottom)] + points + [CGPoint(x: last.x, y: bottom)])
+            earth.closeSubpath()
+        }
+        // The ground runs past both edges, and has a straight cut on either side of what nobody knows.
+        var edge = [CGPoint(x: -4, y: ground.pieces.first?.from.y ?? ground.level)]
+        for (index, piece) in ground.pieces.enumerated() {
+            let isLast = index == ground.pieces.count - 1
+            if piece.isMissing {
+                close(edge)
+                let from = index == 0 ? -4 : piece.from.x, to = isLast && ground.isFinished ? right : piece.to.x
+                pale.append(CGRect(x: from, y: piece.from.y, width: to - from, height: bottom - piece.from.y))
+                edge = isLast ? [] : [CGPoint(x: to, y: ground.pieces[index + 1].from.y)]
+            } else {
+                edge += DayThread(piece.points).points
+            }
+        }
+        switch ground.end {
+        case .here: if let last = edge.last { close(edge + [CGPoint(x: right, y: last.y)]) }
+        case .lastSeen(let point), .paused(let point):
+            if let last = edge.last { close(edge + [CGPoint(x: point.x, y: last.y)]) }
+            pale.append(CGRect(x: point.x, y: point.y, width: right - point.x, height: bottom - point.y))
+        }
+
+        for (index, piece) in ground.pieces.enumerated() where !piece.isMissing {
+            var points = piece.points
+            let isLast = index == ground.pieces.count - 1
+            if piece.way == .still {
+                if index == 0 { points[0].x = -4 }
+                if isLast, ground.end == .here { points[points.count - 1].x = ground.isFinished ? right : ground.frame.end }
+            }
+            let thread = DayThread(points), length = thread.length
+            guard length > 0.5 else { continue }
+            var style = DayPen.full(piece.way, over: length).open(over: length)
+            // A pause or a hole in the day is a cut and not an end.
+            var isCut = index > 0 && ground.pieces[index - 1].isMissing || !isLast && ground.pieces[index + 1].isMissing
+            if isLast, case .paused = ground.end { isCut = true }
+            if isCut, piece.way == .still { style.lineCap = .butt }
+            // What moves lies over what stays.
+            lines.insert(Line(id: index, legs: piece.legs, way: piece.way, path: thread.path, style: style), at: piece.way == .still ? 0 : lines.count)
+        }
+        if case .lastSeen(let point) = ground.end, ground.frame.now > point.x + 20 {
+            let from = point.x + 12, path = Path { $0.addLines([CGPoint(x: from, y: point.y), CGPoint(x: ground.frame.now, y: point.y)]) }
+            silence = Line(id: -1, legs: 0..<0, way: .unknown, path: path, style: DayPen.full(.unknown).style(over: ground.frame.now - from))
+        }
+    }
+
+    private func light(_ part: DayGround.Part, _ low: CGFloat, _ hour: (Date) -> String, _ width: (String, CGFloat) -> CGFloat) -> Light {
+        var points: [CGPoint] = []
+        if let piece = ground.piece(of: part.leg) {
+            var thread = DayThread(piece.points)
+            thread.cut(from: part.from, to: part.to)
+            points = thread.points
+            // The way of someone who is still moving ends behind them, and the ground goes on.
+            if let last = points.last, last.x < part.to { points.append(CGPoint(x: part.to, y: last.y)) }
+        }
+        let column = Path { path in
+            guard let first = points.first, let last = points.last else { return }
+            path.addLines([CGPoint(x: first.x, y: bottom)] + points + [CGPoint(x: last.x, y: bottom)])
+            path.closeSubpath()
+        }
+        var hours: [Word] = []
+        let start = hour(part.start), end = hour(part.end), before = width(start, 700), after = width(end, 700)
+        if part.from - 7 - before >= 4 { hours.append(Word(id: -1, kind: .hour, text: start, middle: CGPoint(x: part.from - 7 - before / 2, y: low), width: before)) }
+        let isNow = !ground.isFinished && part.leg == ground.parts.last?.leg && ground.end == .here
+        if !isNow, part.to + 7 + after <= ground.frame.width - 4 {
+            hours.append(Word(id: -2, kind: .hour, text: end, middle: CGPoint(x: part.to + 7 + after / 2, y: low), width: after))
+        }
+        return Light(column: column, hours: hours, hidden: Set(words.filter { word in hours.contains { $0.isClose(to: word) } }.map(\.id)))
+    }
+
+    /// Where the figure stands, and as who. Nobody knows where to put it during missing time.
+    func stand(_ figure: Figure, on leg: Int?) -> (figure: Figure, left: CGFloat, feet: CGFloat)? {
+        if case .lastSeen(let point) = ground.end, leg == nil || leg == ground.parts.last?.leg {
+            // Someone last seen in the morning hasn't come from left of the screen.
+            return (.standing, max(10, point.x - 35), point.y)
+        }
+        let isHere = leg == nil || leg.flatMap { ground.piece(of: $0) }?.isCurrent == true
+        if isHere, !ground.isFinished { return (figure, ground.frame.width - figure.inset, ground.level) }
+        let other: Figure = leg.flatMap { ground.piece(of: $0) }.map { Figure($0.way) } ?? .standing
+        return ground.stand(on: leg, width: other.size.width).map { (other, $0.x - other.size.width / 2, $0.y) }
+    }
+}
+
+/// The ground and the line along its edge, which is drawn by how someone got over it.
+struct GroundView: View {
+    let picture: GroundPicture
+    let color: PersonColor
+    var leg: Int?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            picture.earth.fill(color.mid)
+            ForEach(picture.pale.indices, id: \.self) { Path(picture.pale[$0]).fill(color.mid.opacity(0.38)) }
+            if let leg, let light = picture.lights[leg] { light.column.fill(color.lit).id(leg).transition(.opacity) }
+            ForEach(picture.lines) { line in
+                let isChosen = leg.map(line.legs.contains) ?? false
+                line.path.stroke(leg == nil || isChosen ? color.ink : color.faint, style: line.style(isChosen: isChosen)).zIndex(isChosen ? 1 : 0)
+            }
+            if let silence = picture.silence { silence.path.stroke(leg == nil ? color.ink : color.faint, style: silence.style) }
+            if case .lastSeen(let point) = picture.ground.end {
+                let ring = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
+                ring.fill(.white)
+                ring.stroke(color.ink, lineWidth: 2.5)
+            }
+        }
+    }
+}
+
+/// The hours under the ground and the names in it.
+struct GroundWords: View {
+    let picture: GroundPicture
+    var leg: Int?
+
+    var body: some View {
+        let light = leg.flatMap { picture.lights[$0] }
+        // The last leg of today is about now, so the word stays as it is.
+        let isNow = leg == picture.ground.parts.last?.leg && !picture.ground.isFinished
+        ZStack(alignment: .topLeading) {
+            ForEach(picture.words) { word in
+                Text(word.text).inter(13, word.kind == .now ? 700 : word.kind == .hour ? 500 : 400, line: 18).fixedSize().position(word.middle)
+                    .opacity(light == nil ? 1 : light?.hidden.contains(word.id) == true ? 0 : word.kind == .name ? 0.7 : word.kind == .now && isNow ? 1 : 0.55)
+            }
+            if let leg, let light {
+                ForEach(light.hours) { Text($0.text).inter(13, 700, line: 18).fixedSize().position($0.middle) }.id(leg).transition(.opacity)
+            }
+        }
+    }
+}
