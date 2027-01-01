@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Supabase
 import Testing
@@ -237,6 +238,191 @@ struct SliceOneStorageTests {
         #expect(try await relaunched.restore() == nil)
         #expect(try cache.read(for: account).pending == nil)
         #expect(try latch.read() == nil)
+    }
+}
+
+/// Signing in with the link of Supabase's own email. What its server answers is checked by Sync/Tests/sign-in-links.py.
+struct SignInLinkTests {
+    private static let hash = "pkce_0123456789abcdef"
+    private static let copied = "https://fixture.example.invalid/auth/v1/verify?token=\(hash)&type=magiclink&redirect_to=keepsake://sign-in"
+
+    @Test func everyShapeOfTheLinkIsRead() {
+        let server = URL(string: "https://fixture.example.invalid")!
+        func read(_ text: String) -> SignInLink? { SignInLink(text, server: server) }
+        let unopened = SignInLink.unopened(hash: Self.hash, type: .magiclink)
+        #expect(read(Self.copied) == unopened)
+        #expect(read("  <\(Self.copied)>\n") == unopened)
+        #expect(read("Sign in: \(Self.copied) thanks") == unopened)
+        #expect(read(Self.copied.replacingOccurrences(of: "magiclink", with: "signup")) == .unopened(hash: Self.hash, type: .signup))
+        let wrapped = Self.copied.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+        #expect(read("https://www.google.com/url?sa=D&q=\(wrapped)&ust=1") == unopened)
+        #expect(read("https://eur01.safelinks.protection.outlook.com/?url=\(wrapped)&data=05") == unopened)
+        #expect(read("keepsake://sign-in?code=abc-1") == .opened(code: "abc-1"))
+        #expect(read("http://localhost:3000/?code=abc-1") == .opened(code: "abc-1"))
+        let refused = "error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"
+        #expect(read("keepsake://sign-in?\(refused)#\(refused)") == .refused)
+        #expect(read("http://localhost:3000/?\(refused)#\(refused)") == .refused)
+        for other in ["", "123456", "https://example.com", "keepsake://elsewhere?code=abc-1", "mailto://a?code=1", "keepsake://sign-in", "keepsake://sign-in?code=",
+                      Self.copied.replacingOccurrences(of: "fixture", with: "another"), Self.copied.replacingOccurrences(of: "magiclink", with: "recovery"),
+                      Self.copied.replacingOccurrences(of: Self.hash, with: "")] {
+            #expect(read(other) == nil, "\(other)")
+        }
+    }
+
+    @Test func theEmailLeadsBackToTheAppThatAsked() async throws {
+        let phone = try Phone { _ in (200, "{}") }
+        try await phone.backend.sendEmailCode(to: "slice@example.invalid")
+        let asked = try #require(await phone.server.requests.first)
+        #expect(asked.path == "/auth/v1/otp" && asked.query["redirect_to"] == "keepsake://sign-in")
+        #expect(asked.body["code_challenge_method"] == "s256" && asked.body["code_challenge"]?.isEmpty == false)
+        #expect(try phone.credentials.secrets().count == 1)
+    }
+
+    @Test func aTappedLinkSignsInAlsoAfterTheAppWasClosed() async throws {
+        let phone = try Phone { $0.path == "/auth/v1/token" ? (200, Self.session()) : (200, "{}") }
+        try await phone.backend.sendEmailCode(to: "slice@example.invalid")
+        let secret = try #require(try phone.credentials.secrets().first)
+        let identity = try await phone.openedAgain().signIn(with: "keepsake://sign-in?code=abc-1", email: "")
+        #expect(identity.email == "slice@example.invalid")
+        let traded = try #require(await phone.server.requests.last)
+        #expect(traded.query["grant_type"] == "pkce" && traded.body == ["auth_code": "abc-1", "code_verifier": secret])
+        #expect(try phone.credentials.storedSession() != nil)
+        #expect(try phone.credentials.secrets().isEmpty)
+        #expect(try await phone.openedAgain().storedAccount() == identity)
+    }
+
+    @Test func aRefusedSecondEmailLeavesTheFirstLinkWorking() async throws {
+        // For a known address the server wants the newest secret even though it refused to send, for a new one the earlier.
+        for wantsNewest in [false, true] {
+            let phone = try Phone { request in
+                if request.path == "/auth/v1/otp" { return request.count == 1 ? (200, "{}") : (429, Self.refusal("over_email_send_rate_limit")) }
+                let challenged = request.asked[wantsNewest ? 2 : 0]
+                let fits = PKCECheck.challenge(request.body["code_verifier"] ?? "") == challenged
+                return fits ? (200, Self.session()) : (400, Self.refusal("bad_code_verifier"))
+            }
+            try await phone.backend.sendEmailCode(to: "slice@example.invalid")
+            for _ in 0..<2 {
+                await #expect(throws: AppServiceError.tooManyEmails) { try await phone.backend.sendEmailCode(to: "slice@example.invalid") }
+            }
+            #expect(try phone.credentials.secrets().count == 3)
+            _ = try await phone.openedAgain().signIn(with: "keepsake://sign-in?code=abc-1", email: "slice@example.invalid")
+            #expect(try phone.credentials.storedSession() != nil)
+        }
+    }
+
+    @Test func aLinkFromAnotherPhoneIsRefusedAndThisPhonesOwnStillWorks() async throws {
+        let phone = try Phone { request in
+            if request.path == "/auth/v1/otp" { return (200, "{}") }
+            return request.body["auth_code"] == "mine" ? (200, Self.session()) : (400, Self.refusal("bad_code_verifier"))
+        }
+        await #expect(throws: AppServiceError.linkFromElsewhere) { try await phone.backend.signIn(with: "keepsake://sign-in?code=theirs", email: "") }
+        #expect(await phone.server.requests.isEmpty, "nothing to prove it with, so nothing to ask")
+        try await phone.backend.sendEmailCode(to: "slice@example.invalid")
+        let secrets = try phone.credentials.secrets()
+        await #expect(throws: AppServiceError.linkFromElsewhere) { try await phone.backend.signIn(with: "keepsake://sign-in?code=theirs", email: "") }
+        #expect(try phone.credentials.secrets() == secrets && phone.credentials.storedSession() == nil)
+        _ = try await phone.backend.signIn(with: "keepsake://sign-in?code=mine", email: "")
+    }
+
+    @Test func usedAndOldLinksSaySo() async throws {
+        for (status, code, link) in [(403, "otp_expired", Self.copied), (404, "flow_state_not_found", "keepsake://sign-in?code=abc-1"),
+                                     (422, "flow_state_expired", "keepsake://sign-in?code=abc-1"), (500, "", "keepsake://sign-in?error=access_denied&error_code=otp_expired")] {
+            let phone = try Phone { $0.path == "/auth/v1/otp" ? (200, "{}") : (status, Self.refusal(code)) }
+            try await phone.backend.sendEmailCode(to: "slice@example.invalid")
+            await #expect(throws: AppServiceError.usedLink) { try await phone.backend.signIn(with: link, email: "slice@example.invalid") }
+            #expect(try phone.credentials.storedSession() == nil)
+            #expect(try phone.credentials.secrets().count == 1)
+        }
+        let phone = try Phone { _ in (200, "{}") }
+        await #expect(throws: AppServiceError.unknownLink) { try await phone.backend.signIn(with: "https://example.com", email: "slice@example.invalid") }
+    }
+
+    @Test func aCopiedLinkSignsInWithoutEverHavingAskedHere() async throws {
+        let phone = try Phone { _ in (200, Self.session()) }
+        let identity = try await phone.backend.signIn(with: Self.copied, email: "Slice@Example.invalid")
+        #expect(identity.email == "slice@example.invalid")
+        let sent = try #require(await phone.server.requests.first)
+        #expect(sent.path == "/auth/v1/verify" && sent.body == ["token_hash": Self.hash, "type": "magiclink"])
+    }
+
+    @Test func aCopiedLinkForAnotherAddressSignsNobodyIn() async throws {
+        let phone = try Phone { $0.path == "/auth/v1/logout" ? (204, "") : (200, Self.session(email: "someone@example.invalid")) }
+        await #expect(throws: AppServiceError.linkForSomeoneElse) { try await phone.backend.signIn(with: Self.copied, email: "slice@example.invalid") }
+        #expect(try phone.credentials.storedSession() == nil)
+        #expect(try await phone.openedAgain().restore() == nil)
+        #expect(try !phone.credentials.isLocked())
+    }
+
+    @Test func aLinkWaitsForASignOutToFinish() async throws {
+        let phone = try Phone { _ in (200, Self.session()) }
+        try phone.backend.prepareForSignOut(account: nil)
+        await #expect(throws: AppServiceError.localStorage) { try await phone.backend.signIn(with: Self.copied, email: "slice@example.invalid") }
+        #expect(await phone.server.requests.isEmpty)
+    }
+
+    private static func refusal(_ code: String) -> String { #"{"code":"\#(code)","message":"test"}"# }
+    private static func session(email: String = "slice@example.invalid") -> String {
+        """
+        {"access_token":"fixture-access-not-a-real-token","token_type":"bearer","expires_in":3600,"expires_at":4102444800,"refresh_token":"fixture-refresh-not-a-real-token","user":{"id":"77777777-7777-7777-7777-777777777777","aud":"authenticated","email":"\(email)","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}}
+        """
+    }
+
+    private enum PKCECheck {
+        static func challenge(_ secret: String) -> String {
+            Data(SHA256.hash(data: Data(secret.utf8))).base64EncodedString()
+                .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        }
+    }
+
+    private struct Request: Sendable {
+        let path: String, query: [String: String], body: [String: String]
+        /// Which request to this path it is, and the challenges of every email asked for so far.
+        var count = 0, asked: [String] = []
+    }
+
+    private actor Server {
+        private(set) var requests: [Request] = []
+        private let answer: @Sendable (Request) -> (Int, String)
+        init(_ answer: @escaping @Sendable (Request) -> (Int, String)) { self.answer = answer }
+
+        func fetch(_ sent: URLRequest) throws -> (Data, URLResponse) {
+            let url = try #require(sent.url)
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let body = sent.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            var request = Request(path: url.path, query: Dictionary(query.map { ($0.name, $0.value ?? "") }) { $1 }, body: body.compactMapValues { $0 as? String })
+            requests.append(request)
+            request.count = requests.count { $0.path == request.path }
+            request.asked = requests.compactMap { $0.body["code_challenge"] }
+            let (status, text) = answer(request)
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil,
+                                           headerFields: ["Content-Type": "application/json", "X-Supabase-Api-Version": "2024-01-01"])
+            return (Data(text.utf8), try #require(response))
+        }
+    }
+
+    /// One iPhone's storage, which outlives the app.
+    private struct Phone {
+        let server: Server
+        let backend: SupabaseBackend
+        let credentials: AuthCredentialStore
+        private let root: URL
+
+        init(_ answer: @escaping @Sendable (Request) -> (Int, String)) throws {
+            root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            server = Server(answer)
+            credentials = AuthCredentialStore(storage: FixtureAuthStorage(root: root))
+            backend = try Self.open(root, server)
+        }
+
+        func openedAgain() throws -> SupabaseBackend { try Self.open(root, server) }
+
+        private static func open(_ root: URL, _ server: Server) throws -> SupabaseBackend {
+            let cache = AccountGroupCache(root: root.appendingPathComponent("cache"))
+            return SupabaseBackend(configuration: try fixtureConfiguration(), cache: cache,
+                                   latch: LocalSignOutLatch(url: cache.root.appendingPathComponent("local-signout.json")),
+                                   storage: FixtureAuthStorage(root: root), fetch: { try await server.fetch($0) })
+        }
     }
 }
 

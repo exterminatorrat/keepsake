@@ -4,6 +4,17 @@
 <dict>
     <key>CFBundleDisplayName</key>
     <string>Keepsake</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>CFBundleURLName</key>
+            <string>$(PRODUCT_BUNDLE_IDENTIFIER).sign-in</string>
+            <key>CFBundleURLSchemes</key>
+            <array><string>keepsake</string></array>
+        </dict>
+    </array>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Keepsake records where you go so you can look back on your day. Only groups you choose can see you.</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

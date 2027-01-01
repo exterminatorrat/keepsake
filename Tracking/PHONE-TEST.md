@@ -1,16 +1,14 @@
 # One day with Keepsake on an iPhone, beside Life360
 
-A simulator cannot show what iOS does to a closed app, Low Power Mode or the battery, and it never sent a real email. This day does both. It needs one iPhone with Life360 already sharing, a second person or device that can see that iPhone in Life360, and a Mac with Xcode 26 or later.
+A simulator cannot show what iOS does to a closed app, Low Power Mode or the battery, and it never opened a link from a real email. This day does both. It needs one iPhone with Life360 already sharing, a second person or device that can see that iPhone in Life360, and a Mac with Xcode 26 or later.
 
 The second person in Keepsake can be someone else's iPhone or the simulator on your Mac.
 
-## Once: let Keepsake send its sign-in code
+## Once: let the sign-in link lead back to Keepsake
 
-New free Supabase projects send only a link, only to members of the project's team, and don't let you change the email. Keepsake asks for a code. An email account of your own as the sender solves all three. A Gmail account works and costs nothing.
+Keepsake uses the email that Supabase sends by itself, and the link in it signs you in. In the Supabase dashboard open **Authentication > URL Configuration**, add `keepsake://sign-in` under **Redirect URLs** and save. Nothing else needs changing.
 
-1. In the Google account, turn on 2-Step Verification and make an **app password** for Keepsake.
-2. In the Supabase dashboard open **Authentication > Emails > SMTP Settings** and turn on custom SMTP. Sender and username are the Gmail address, the host is `smtp.gmail.com`, the port is `465`, the password is the app password.
-3. Under **Authentication > Emails > Templates**, open **Magic link or OTP** and then **Confirm sign up**. Replace the body of both with `<p>Your Keepsake code is {{ .Token }}</p>` and save.
+That built-in email has limits. Supabase sends it only to members of the project's team, at most two an hour for the whole project, and can change that without notice. So a second person who isn't on the team needs the sender described at the end of this page.
 
 A free project goes to sleep after about a week without use. If the app can't reach it, open the project in the dashboard and wake it.
 
@@ -22,7 +20,11 @@ A free project goes to sleep after about a week without use. If the app can't re
 
 ## Once: the two of you in one group
 
-1. Sign in with your email and the code, and enter your name.
+1. Enter your email in Keepsake and ask for a link. Use only the newest email, because asking again makes the earlier link stop working.
+   - **Reading it on that iPhone:** tap the link. If iOS asks whether to open Keepsake, agree.
+   - **Reading it on a computer:** don't open the link, because it works only once. Right-click it, copy it, and paste it into Keepsake with the **Paste** button. With Handoff on, what you copy on a Mac can be pasted on your iPhone.
+
+   Then enter your name.
 2. Make a group and read the invite code to the second person. They sign in on their iPhone, or in the simulator on your Mac, and join with it.
 3. On your iPhone open **Settings > Location Sharing** in Keepsake and turn sharing on. Allow location, then choose **Change to Always Allow** when iOS asks, and allow motion. The second person does the same if they want to be seen.
 4. Both of you open the map. Each should see the other within about 10 seconds.
@@ -69,3 +71,9 @@ The battery line covers the whole phone. For Keepsake alone, look in Settings > 
 **Share result, no places** sends only that text. **Share full log, with your real places** sends every place of the day, so send it only to someone you would tell where you live, and never put it in this repository. **Erase test** removes it from the phone.
 
 One day on one iPhone shows what can happen, not how often. If trip 2 or 4 fails, repeat it once before deciding anything.
+
+## Later: an email sender of your own, for people outside the team
+
+1. An email account as the sender is enough for a family. In a Google account, turn on 2-Step Verification and make an **app password** for Keepsake.
+2. In the Supabase dashboard open **Authentication > Emails > SMTP Settings** and turn on custom SMTP. Sender and username are the Gmail address, the host is `smtp.gmail.com`, the port is `465`, the password is the app password.
+3. Links keep working as they are. To send a code to type as well, open **Authentication > Emails > Templates**, and add `<p>Or enter this code in Keepsake: {{ .Token }}</p>` to both **Magic link or OTP** and **Confirm sign up**.

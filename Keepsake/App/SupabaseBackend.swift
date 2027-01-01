@@ -75,10 +75,90 @@ struct SignInKeychain: AuthLocalStorage {
     }
 }
 
+/// The link in Supabase's sign-in email, on its way back into the app or copied out of the email.
+enum SignInLink: Equatable, Sendable {
+    /// Where the link leads once it is opened. The project's list of redirect URLs has to hold exactly this.
+    static let home = URL(string: "keepsake://sign-in")!
+
+    /// It was opened, and came back with a code that only the iPhone that asked for the email can use, for five minutes.
+    case opened(code: String)
+    /// It is still as it was in the email, so it works on any iPhone, once.
+    case unopened(hash: String, type: EmailOTPType)
+    /// It was opened, and the server turned it down because it was used before or is too old.
+    case refused
+
+    /// Nil for anything that isn't such a link. `server` is the project's own address.
+    init?(_ text: String, server: URL) {
+        let words = text.split { $0.isWhitespace || "<>\"".contains($0) }
+        guard let word = words.first(where: { $0.contains("://") }), let link = URLComponents(string: String(word)) else { return nil }
+        self.init(link, server: server, isWrapped: false)
+    }
+
+    private init?(_ link: URLComponents, server: URL, isWrapped: Bool) {
+        let isHome = link.scheme?.lowercased() == Self.home.scheme
+        guard isHome ? link.host == Self.home.host : ["http", "https"].contains(link.scheme?.lowercased()) else { return nil }
+        let query = link.queryItems ?? []
+        func value(_ name: String) -> String? { query.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 } }
+
+        if link.host?.lowercased() == server.host?.lowercased(), link.port == server.port, link.path == "/auth/v1/verify" {
+            guard let hash = value("token_hash") ?? value("token"), let type = value("type").flatMap(EmailOTPType.init(rawValue:)),
+                  [.signup, .magiclink, .email].contains(type) else { return nil }
+            self = .unopened(hash: hash, type: type)
+            return
+        }
+        // Some mail apps send every link through an address of their own, with the real one inside.
+        if !isHome, !isWrapped {
+            for item in query {
+                if let inside = item.value.flatMap(URLComponents.init(string:)), let found = Self(inside, server: server, isWrapped: true) {
+                    self = found
+                    return
+                }
+            }
+        }
+        if value("error") != nil { self = .refused } else if let code = value("code") { self = .opened(code: code) } else { return nil }
+    }
+}
+
+extension AppServiceError {
+    static let usedLink = rejected("This link was already used or is too old. Ask for a new email.")
+    static let linkFromElsewhere = rejected("This link is from another iPhone or an older email. Ask for a new one here.")
+    static let linkForSomeoneElse = rejected("This link is for another email address.")
+    static let unknownLink = rejected("This isn’t the link from Keepsake’s email. Copy it again, without opening it.")
+    static let tooManyEmails = rejected("No more emails for now. Use the newest one you have, or try again later.")
+}
+
 struct AuthCredentialStore: Sendable {
     let storage: any AuthLocalStorage
     static let markerKey = "keepsake.auth.local-signout.v1"
-    static let ownedKeys = [BackendConfiguration.sessionKey, BackendConfiguration.sessionKey + "-code-verifier", "supabase.session"]
+    private static let secretKey = BackendConfiguration.sessionKey + "-code-verifier"
+    private static let earlierSecretsKey = "keepsake.auth.earlier-secrets.v1"
+    static let ownedKeys = [BackendConfiguration.sessionKey, secretKey, earlierSecretsKey, "supabase.session"]
+
+    /// What proves that this iPhone asked for an email, one for each time it asked, newest first.
+    ///
+    /// Supabase's client keeps only the newest. But when the server refuses to send another email, the one before it still
+    /// counts, and depending on the account it wants the proof of either.
+    func secrets() throws -> [String] {
+        do {
+            let newest = try storage.retrieve(key: Self.secretKey).map { String(decoding: $0, as: UTF8.self) }
+            let earlier = try storage.retrieve(key: Self.earlierSecretsKey).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
+            return (newest.map { [$0] } ?? []) + earlier.filter { $0 != newest }
+        } catch { throw AppServiceError.localStorage }
+    }
+
+    /// Call before asking for an email, which replaces the newest one.
+    func keepSecrets() throws {
+        do { try storage.store(key: Self.earlierSecretsKey, value: JSONEncoder().encode(Array(secrets().prefix(9)))) }
+        catch { throw AppServiceError.localStorage }
+    }
+
+    func use(secret: String) throws {
+        do { try storage.store(key: Self.secretKey, value: Data(secret.utf8)) } catch { throw AppServiceError.localStorage }
+    }
+
+    func forgetSecrets() throws {
+        do { for key in [Self.secretKey, Self.earlierSecretsKey] { try storage.remove(key: key) } } catch { throw AppServiceError.localStorage }
+    }
 
     func isLocked() throws -> Bool {
         do { return try storage.retrieve(key: Self.markerKey) != nil }
@@ -156,6 +236,7 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
         }
     }
 
+    private let server: URL
     private let client: Clients
     private let credentials: AuthCredentialStore
     private let cache: any AccountGroupCaching
@@ -166,6 +247,7 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
 
     init(configuration: BackendConfiguration, cache: any AccountGroupCaching, latch: LocalSignOutLatch, storage: (any AuthLocalStorage)? = nil,
          fetch: @escaping BackendFetch = { try await URLSession.shared.data(for: $0) }) {
+        server = configuration.url
         self.cache = cache
         self.latch = latch
         let storage = storage ?? SignInKeychain(service: configuration.namespace)
@@ -264,7 +346,8 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
     func sendEmailCode(to email: String) async throws {
         try await serialized { client, credentials, latch in
             guard try latch.read() == nil, try !credentials.isLocked() else { throw AppServiceError.localStorage }
-            do { try await client.auth.signInWithOTP(email: email, shouldCreateUser: true) }
+            try credentials.keepSecrets()
+            do { try await client.auth.signInWithOTP(email: email, redirectTo: SignInLink.home, shouldCreateUser: true) }
             catch { throw Self.safeError(error) }
         }
     }
@@ -273,13 +356,63 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
         try await serialized { client, credentials, latch in
             guard try latch.read() == nil, try !credentials.isLocked() else { throw AppServiceError.localStorage }
             do {
-                let response = try await client.auth.verifyOTP(email: email, token: code, type: .email)
-                guard let session = response.session, !session.isExpired,
-                      let stored = try credentials.storedSession(),
-                      stored.user.id == session.user.id, stored.refreshToken == session.refreshToken else { throw AppServiceError.localStorage }
-                return Self.identity(session)
+                return try Self.accepted(try await client.auth.verifyOTP(email: email, token: code, type: .email).session, credentials)
             } catch { throw Self.safeError(error) }
         }
+    }
+
+    /// Signs in with the link from the email, tapped or pasted, in place of typing a code. `email` is the address it was sent to.
+    func signIn(with link: String, email: String) async throws -> AccountIdentity {
+        let server = server
+        return try await serialized { client, credentials, latch in
+            guard try latch.read() == nil, try !credentials.isLocked() else { throw AppServiceError.localStorage }
+            guard let link = SignInLink(link, server: server) else { throw AppServiceError.unknownLink }
+            do {
+                switch link {
+                case .refused: throw AppServiceError.usedLink
+                case .opened(let code): return try Self.accepted(try await Self.exchange(code, client, credentials), credentials)
+                case .unopened(let hash, let type):
+                    let session = try await client.auth.verifyOTP(tokenHash: hash, type: type).session
+                    // An unopened link works for whoever holds it, so one that someone else sent must not sign in as them.
+                    if let session, session.user.email?.lowercased() != email.lowercased() {
+                        try latch.lock(account: nil)
+                        try credentials.lock()
+                        _ = try? await client.auth.signOut(scope: .local)
+                        try credentials.clearCredentials()
+                        try credentials.unlock()
+                        try latch.unlock()
+                        throw AppServiceError.linkForSomeoneElse
+                    }
+                    return try Self.accepted(session, credentials)
+                }
+            } catch let error as AuthError where ["otp_expired", "flow_state_not_found", "flow_state_expired"].contains(error.errorCode.rawValue) {
+                throw AppServiceError.usedLink
+            } catch { throw Self.safeError(error) }
+        }
+    }
+
+    /// Trades the code of an opened link for a session. The server doesn't use the code up when the proof is the wrong one.
+    private static func exchange(_ code: String, _ client: Clients, _ credentials: AuthCredentialStore) async throws -> Session {
+        let secrets = try credentials.secrets()
+        do {
+            for secret in secrets {
+                try credentials.use(secret: secret)
+                do { return try await client.auth.exchangeCodeForSession(authCode: code) }
+                catch let error as AuthError where error.errorCode.rawValue == "bad_code_verifier" { continue }
+            }
+            throw AppServiceError.linkFromElsewhere
+        } catch {
+            if let newest = secrets.first { try credentials.use(secret: newest) }
+            throw error
+        }
+    }
+
+    /// Signed in only once the keychain holds the same session.
+    private static func accepted(_ session: Session?, _ credentials: AuthCredentialStore) throws -> AccountIdentity {
+        guard let session, !session.isExpired, let stored = try credentials.storedSession(),
+              stored.user.id == session.user.id, stored.refreshToken == session.refreshToken else { throw AppServiceError.localStorage }
+        try? credentials.forgetSecrets()
+        return identity(session)
     }
 
     func signOutOnThisDevice() async throws {
@@ -385,7 +518,8 @@ actor SupabaseBackend: IdentityService, IdentityEventSource, GroupService {
         if let error = error as? AuthError {
             if ["otp_expired", "invalid_credentials"].contains(error.errorCode.rawValue) { return .invalidCode }
             if error.errorCode.rawValue == "email_address_not_authorized" { return .rejected("Keepsake can’t send email to this address yet. Its email sender still has to be set up.") }
-            if ["over_request_rate_limit", "over_email_send_rate_limit"].contains(error.errorCode.rawValue) { return .rejected("Too many requests. Wait a little before trying again.") }
+            if error.errorCode.rawValue == "over_email_send_rate_limit" { return .tooManyEmails }
+            if error.errorCode.rawValue == "over_request_rate_limit" { return .rejected("Too many requests. Wait a little before trying again.") }
         }
         return .rejected("The service could not complete this request. Check your connection and app configuration, then retry.")
     }

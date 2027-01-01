@@ -36,6 +36,88 @@ struct JoinTests {
         #expect(you.phase == .signedIn(ana) && you.name == nil)
     }
 
+    private let tapped = URL(string: "keepsake://sign-in?code=good")!
+
+    @Test func tappingTheLinkSignsIn() async {
+        let service = FakeSignIn(ana)
+        let you = Account(service: service, defaults: defaults())
+        await you.open()
+        await you.sendCode(to: "ana@example.com")
+        await you.open(link: URL(string: "keepsake://sign-in?code=bad")!)
+        #expect(you.phase == .signedOut && you.form.step == .code && you.form.errorMessage == AppServiceError.usedLink.message)
+        await you.open(link: URL(string: "keepsake://elsewhere?code=good")!)
+        #expect(you.phase == .signedOut && service.links.count == 1)
+        await you.open(link: tapped)
+        #expect(you.phase == .signedIn(ana) && you.form == AuthScreenState())
+        await you.open(link: tapped)
+        #expect(service.links.count == 2, "a second tap changes nothing")
+    }
+
+    @Test func aLinkCanBeWhatOpensTheApp() async {
+        let service = FakeSignIn(ana), defaults = defaults()
+        let before = Account(service: service, defaults: defaults)
+        await before.open()
+        await before.sendCode(to: "ana@example.com")
+        let you = Account(service: service, defaults: defaults)
+        #expect(you.phase == .checking)
+        async let opening: Void = you.open()
+        await you.open(link: tapped)
+        await opening
+        #expect(you.phase == .signedIn(ana))
+        // Later launches don't ask for a link any more.
+        try? await you.signOut()
+        let after = Account(service: service, defaults: defaults)
+        await after.open()
+        #expect(after.phase == .signedOut && after.form == AuthScreenState())
+    }
+
+    @Test func thePageThatTakesTheLinkIsStillThereAfterReadingTheEmail() async {
+        let service = FakeSignIn(ana), defaults = defaults()
+        let you = Account(service: service, defaults: defaults)
+        await you.open()
+        await you.sendCode(to: "ana@example.com")
+        let again = Account(service: service, defaults: defaults)
+        await again.open()
+        #expect(again.form.step == .code && again.form.email == "ana@example.com" && again.form.resendAvailableAt != nil)
+        again.useAnotherEmail()
+        let other = Account(service: service, defaults: defaults)
+        await other.open()
+        #expect(other.form.step == .email)
+        await other.sendCode(to: "ana@example.com", now: .now.addingTimeInterval(-3700))
+        let late = Account(service: service, defaults: defaults)
+        await late.open()
+        #expect(late.form.step == .email, "its link is too old by now")
+    }
+
+    @Test func aPastedLinkSignsIn() async {
+        let service = FakeSignIn(ana)
+        let you = Account(service: service, defaults: defaults())
+        await you.open()
+        await you.sendCode(to: "ana@example.com")
+        await you.check("https://example.com/verify?token=bad")
+        #expect(you.identity == nil && you.form.errorMessage == AppServiceError.usedLink.message)
+        await you.check(" https://example.com/verify?token=good ")
+        #expect(you.phase == .signedIn(ana) && service.links.count == 2)
+    }
+
+    @Test func noMoreEmailsStillLeadsToWhereTheLastLinkGoes() async {
+        let service = FakeSignIn(ana)
+        service.isOutOfEmails = true
+        let you = Account(service: service, defaults: defaults())
+        await you.open()
+        await you.sendCode(to: "ana@example.com")
+        #expect(you.form.step == .code && you.form.errorMessage == AppServiceError.tooManyEmails.message && you.form.resendAvailableAt == nil)
+    }
+
+    @Test func aTappedLinkOutlastsAConnectionThatComesBack() async {
+        let service = FakeSignIn(ana)
+        let you = Account(service: service, defaults: defaults())
+        await you.open()
+        service.lostRequests = 1
+        await you.open(link: tapped)
+        #expect(you.phase == .signedIn(ana) && service.links.count == 2)
+    }
+
     @Test func theNameAndSignInSurviveOpeningAgainWithoutAConnection() async {
         let service = FakeSignIn(ana), defaults = defaults()
         service.stored = ana
@@ -147,6 +229,9 @@ private final class FakeSignIn: SignInService, @unchecked Sendable {
     var sent: [String] = []
     var isOffline = false
     var isLocked = false
+    var isOutOfEmails = false
+    var lostRequests = 0
+    var links: [String] = []
     private let person: AccountIdentity
 
     init(_ person: AccountIdentity) { self.person = person }
@@ -162,7 +247,22 @@ private final class FakeSignIn: SignInService, @unchecked Sendable {
     }
 
     func accessToken(for account: AccountID, refresh: Bool) async throws -> String { "token" }
-    func sendEmailCode(to email: String) async throws { sent.append(email) }
+
+    func sendEmailCode(to email: String) async throws {
+        if isOutOfEmails { throw AppServiceError.tooManyEmails }
+        sent.append(email)
+    }
+
+    func signIn(with link: String, email: String) async throws -> AccountIdentity {
+        links.append(link)
+        if lostRequests > 0 {
+            lostRequests -= 1
+            throw AppServiceError.offline
+        }
+        guard link.contains("=good") else { throw AppServiceError.usedLink }
+        stored = person
+        return person
+    }
 
     func verifyEmailCode(_ code: String, email: String) async throws -> AccountIdentity {
         guard code == "123456" else { throw AppServiceError.rejected("That code didn’t work.") }

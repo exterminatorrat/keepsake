@@ -49,6 +49,7 @@ install() {
     sim terminate "$device" $app 2> /dev/null; sim uninstall "$device" $app 2> /dev/null
     sim install "$device" "$copy" || return 1
     sim privacy "$device" grant location-always $app
+    allow_links "$device"
     eval "data_$name=\"$(sim get_app_container "$device" $app data)\""
     eval "mkdir -p \"\$data_$name/Documents\"; touch \"\$data_$name/Documents/route-test\" \"\$data_$name/Documents/family-commands\""
 }
@@ -56,6 +57,14 @@ device() { eval "echo \$$1"; }
 documents() { eval "echo \"\$data_$1/Documents\""; }
 open() { sim launch "$(device "$1")" $app > /dev/null; }
 close() { sim terminate "$(device "$1")" $app; }
+# The newest link in someone's email, and where a browser ends up with a link.
+mail() { curl -fs "http://127.0.0.1:$([ "$1" = ana ] && echo 5481 || echo 5482)/mail/$1@example.com" | jq -r .; }
+opened() { curl -s -o /dev/null -w '%{redirect_url}' "$1"; }
+# Without this, iOS asks "Open in Keepsake?" and nobody is there to answer.
+allow_links() {
+    sim spawn "$1" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->keepsake" -string $app
+}
+tap() { sim openurl "$(device "$1")" "$(opened "$2")"; }
 picture() { sim io "$(device "$1")" screenshot "$pictures/$2.png" > /dev/null 2>&1; }
 
 # tell <who> <command>: does it and prints the answer.
@@ -96,9 +105,16 @@ picture ana 01-sign-in
 [ "$(tell ana 'email ana@example.com')" = code ] || fail "a code could not be asked for"
 picture ana 02-code
 answer=$(tell ana 'code 000000'); [[ $answer == *"code is invalid"* ]] && pass "a wrong code is refused: $answer" || fail "a wrong code answered: $answer"
-does ana 'code 123456'; sleep 3; picture ana 03-name
+link=$(mail ana)
+close ana; sleep 2; tap ana "$link"
+until_seen ana 60 '.phase == "signedIn"' "tapping the link in the email opens the closed app and signs in"
+sleep 3; picture ana 03-name
 does ana 'name Ana'
-tell ben 'email ben@example.com' > /dev/null; does ben 'code 123456'; does ben 'name Ben'
+tell ben 'email ben@example.com' > /dev/null; link=$(mail ben); opened "$link" > /dev/null
+answer=$(tell ben "code $link"); [[ $answer == *"already used"* ]] && pass "a link that was already opened elsewhere is refused: $answer" || fail "a used link answered: $answer"
+tell ben 'email ben@example.com' > /dev/null
+answer=$(tell ben "code $(mail ben)"); [ "$answer" = ok ] && pass "a link copied from the email on a computer signs in" || fail "a copied link answered: $answer"
+does ben 'name Ben'
 until_seen ana 20 '.phase == "signedIn" and .name == "Ana" and .group == null' "Ana is signed in and has no group yet"
 until_seen ana 120 '.tracker == "recording" and .recorded > 5' "Ana’s phone records on its own"
 until_seen ben 60 '.tracker == "recording" and .recorded > 0' "and so does Ben’s"
@@ -186,6 +202,14 @@ until_seen ben 20 '.group == "Test Family" and '$other'.isLive' "the family goes
 say "### Signing out"
 does ben signout
 until_seen ben 10 '.phase == "signedOut" and .group == null' "Ben signs out, and nobody is left on his map"
+
+[ "$(tell ben 'email ben@example.com')" = code ] || fail "no new email after signing out"
+link=$(mail ben); tap ben "$link"
+until_seen ben 30 '.phase == "signedIn"' "tapping a new link signs Ben in again while the app is open"
+does ben signout; tap ben "$link"; sleep 5
+seen ben | jq -e '.phase == "signedOut"' > /dev/null && pass "the same link doesn’t work twice" || fail "a used link signed in"
+tell ben 'email ben@example.com' > /dev/null; does ben 'code 123456'
+until_seen ben 10 '.phase == "signedIn"' "a typed code still works, for emails that hold one"
 
 [ $failed = 0 ] || { tail -20 "$work"/server-*.log; tail -5 "$work/db.log"; }
 exit $failed

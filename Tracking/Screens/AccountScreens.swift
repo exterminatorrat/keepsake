@@ -124,7 +124,7 @@ struct NameScreen: View {
     }
 }
 
-/// Email first, then the code that arrives there. No password.
+/// Email first, then the link or the code that arrives there. No password.
 struct SignInScreen: View {
     let form: AuthScreenState
     let sendCode: @MainActor (String) async -> Void
@@ -136,7 +136,7 @@ struct SignInScreen: View {
     var body: some View {
         switch form.step {
         case .email:
-            PlainPage(icon: "mail", title: "Sign in to Keepsake", text: "We’ll email you a code. No password, and no account to set up first.") {
+            PlainPage(icon: "mail", title: "Sign in to Keepsake", text: "We’ll email you a link. No password, and no account to set up first.") {
                 BigField(prompt: "Email", text: $email)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
@@ -145,23 +145,32 @@ struct SignInScreen: View {
                     .submitLabel(.continue)
                     .onSubmit(send)
                 ProblemText(text: form.errorMessage)
-                WideButton(title: "Email me a code", isWorking: form.isWorking, isEnabled: !email.isEmpty, action: send)
+                WideButton(title: "Email me a link", isWorking: form.isWorking, isEnabled: !email.isEmpty, action: send)
             }
             .onAppear { if email.isEmpty { email = form.email } }
         case .code:
-            PlainPage(icon: "mail", title: "Check your email", text: "Enter the code we sent to \(form.email).", back: {
+            PlainPage(icon: "mail", title: "Check your email", text: "Tap the link we sent to \(form.email) on this iPhone. Reading it on a computer? Copy the link without opening it, and paste it here.", back: {
                 code = ""
                 useAnotherEmail()
             }) {
-                BigField(prompt: "Code", text: $code, isWrong: form.errorMessage != nil)
+                BigField(prompt: "Link or code", text: $code, isWrong: form.errorMessage != nil, pastes: true)
                     .textContentType(.oneTimeCode)
-                    .keyboardType(.numberPad)
+                    .keyboardType(.numbersAndPunctuation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.go)
+                    .onSubmit(submit)
+                    // A whole link can only have been pasted, and needs no further tap.
+                    .onChange(of: code) { before, now in if now.contains("://"), !before.contains("://"), now.count > before.count + 10 { submit() } }
                 ProblemText(text: form.errorMessage)
                 WideButton(title: "Sign in", isWorking: form.isWorking, isEnabled: code.count >= 6, action: submit)
                 TimelineView(.periodic(from: .now, by: 1)) { time in
                     let wait = form.resendAvailableAt.map { Int($0.timeIntervalSince(time.date).rounded(.up)) } ?? 0
-                    Button { Task { await sendCode(form.email) } } label: {
-                        Text(wait > 0 ? "Send a new code in \(wait) s" : "Send a new code").inter(15, 650, wait > 0 ? Color(hex: 0x586779) : .teal, line: 21)
+                    Button {
+                        code = ""
+                        Task { await sendCode(form.email) }
+                    } label: {
+                        Text(wait > 0 ? "Send a new email in \(wait) s" : "Send a new email").inter(15, 650, wait > 0 ? Color(hex: 0x586779) : .teal, line: 21)
                             .frame(height: 44)
                     }
                     .buttonStyle(PressStyle())

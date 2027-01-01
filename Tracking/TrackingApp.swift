@@ -66,6 +66,9 @@ struct TrackingApp: App {
                 #if DEBUG
                 .environment(delegate.phoneTest)
                 #endif
+                .onOpenURL { link in
+                    if !Demo.isOn { Task { await delegate.sharing.you.open(link: link) } }
+                }
                 .onChange(of: phase) { _, phase in
                     #if DEBUG
                     if phase == .active { delegate.phoneTest.screen(PhoneTestSummary.opened) }

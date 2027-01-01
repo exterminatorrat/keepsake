@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// Signing in with a code sent by email, and knowing who is signed in.
+/// Signing in with a link or a code sent by email, and knowing who is signed in.
 protocol SignInService: IdentityService {
+    func signIn(with link: String, email: String) async throws -> AccountIdentity
     func storedAccount() async throws -> AccountIdentity?
     func accessToken(for account: AccountID, refresh: Bool) async throws -> String
 }
@@ -46,7 +47,10 @@ final class Account {
         do {
             if let stored = try await service.storedAccount() { return signedIn(stored) }
             // Nobody is signed in. A sign-out that was cut short is finished first.
-            if let left = try await service.restore() { signedIn(left) } else if phase != .signedOut { phase = .signedOut }
+            if let left = try await service.restore() { signedIn(left) } else if phase == .checking {
+                form = rememberedForm()
+                phase = .signedOut
+            }
         } catch {
             // The storage can't be read yet. That says nothing about the sign-in, so ask again later.
         }
@@ -70,6 +74,7 @@ final class Account {
         guard phase != .signedIn(identity) else { return }
         name = defaults.string(forKey: Self.nameKey(identity))
         form = AuthScreenState()
+        forgetAsking()
         phase = .signedIn(identity)
     }
 
@@ -83,24 +88,68 @@ final class Account {
         }
         form.email = email
         await work {
-            try await service.sendEmailCode(to: email)
+            do {
+                try await service.sendEmailCode(to: email)
+                form.resendAvailableAt = now.addingTimeInterval(60)
+                defaults.set(email, forKey: Self.askedEmailKey)
+                defaults.set(now, forKey: Self.askedAtKey)
+            } catch let error as AppServiceError where error == .tooManyEmails {
+                // An earlier email still counts, so this goes on to where its link can be pasted.
+                form.step = .code
+                throw error
+            }
             form.step = .code
-            form.resendAvailableAt = now.addingTimeInterval(60)
         }
     }
 
+    /// Takes the code from the email, or its whole link.
     func check(_ typed: String) async {
         guard let service, !form.isWorking else { return }
+        if typed.contains("://") {
+            return await work { signedIn(try await service.signIn(with: typed, email: form.email)) }
+        }
         // Supabase sends six digits, or as many as ten where the project asks for more.
         let code = typed.filter { !$0.isWhitespace }
         guard (6...10).contains(code.count), code.allSatisfy({ ("0"..."9").contains($0) }) else {
-            form.errorMessage = "Enter the whole code from the email."
+            form.errorMessage = "Paste the whole link from the email, or enter its code."
             return
         }
         await work { signedIn(try await service.verifyEmailCode(code, email: form.email)) }
     }
 
-    func useAnotherEmail() { form = AuthScreenState(email: form.email) }
+    /// Someone tapped the link in the email on this iPhone, which may be what started the app.
+    func open(link: URL) async {
+        guard let service, link.host == SignInLink.home.host else { return }
+        await open()
+        while form.isWorking { try? await Task.sleep(for: .milliseconds(100)) }
+        guard phase == .signedOut else { return }
+        await work {
+            // The link can't be opened a second time, so a connection that is just coming back gets a moment.
+            for wait in [1, 3] {
+                do { return signedIn(try await service.signIn(with: link.absoluteString, email: form.email)) }
+                catch AppServiceError.offline { try await Task.sleep(for: .seconds(wait)) }
+            }
+            signedIn(try await service.signIn(with: link.absoluteString, email: form.email))
+        }
+    }
+
+    func useAnotherEmail() {
+        form = AuthScreenState(email: form.email)
+        forgetAsking()
+    }
+
+    private static let askedEmailKey = "signIn.askedEmail", askedAtKey = "signIn.askedAt"
+
+    /// iOS may close the app while someone reads the email. Its link works for an hour, and so does the page that takes it.
+    private func rememberedForm() -> AuthScreenState {
+        guard let email = defaults.string(forKey: Self.askedEmailKey), let asked = defaults.object(forKey: Self.askedAtKey) as? Date,
+              abs(asked.timeIntervalSinceNow) < 3600 else { return form }
+        return AuthScreenState(step: .code, email: email, resendAvailableAt: asked.addingTimeInterval(60))
+    }
+
+    private func forgetAsking() {
+        for key in [Self.askedEmailKey, Self.askedAtKey] { defaults.removeObject(forKey: key) }
+    }
 
     private func work(_ action: () async throws -> Void) async {
         form.isWorking = true

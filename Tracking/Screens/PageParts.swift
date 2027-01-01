@@ -127,6 +127,7 @@ struct BigField: View {
     @Binding var text: String
     var isWrong = false
     var clears = true
+    var pastes = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -139,9 +140,19 @@ struct BigField: View {
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("Clear")
+            } else if pastes {
+                // iOS's own button, because any other one makes iOS ask for permission first.
+                PasteButton(payloadType: String.self) { @Sendable [text = $text] pasted in
+                    guard let first = pasted.first else { return }
+                    Task { @MainActor in text.wrappedValue = first }
+                }
+                .labelStyle(.titleOnly)
+                .buttonBorderShape(.capsule)
+                .tint(.teal)
             }
         }
-        .padding(.horizontal, 17)
+        .padding(.leading, 17)
+        .padding(.trailing, pastes && text.isEmpty ? 11 : 17)
         .frame(height: 60)
         .card(15, fill: Color(hex: isWrong ? 0xFAEEF0 : 0xEFF2F5), border: Color(hex: isWrong ? 0xA23F49 : 0xCDD8DA), width: 1.5)
     }
