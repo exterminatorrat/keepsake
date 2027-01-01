@@ -170,6 +170,8 @@ final class Sharing: PeopleSource {
 
     func people(in group: SharingGroup.ID) -> [Person] { members[group] ?? [] }
 
+    func knows(_ group: SharingGroup.ID) -> Bool { members[group] != nil }
+
     /// Saved places aren't on the server yet.
     func places(in group: SharingGroup.ID) -> [SavedPlace] { [] }
 
@@ -232,6 +234,11 @@ final class Sharing: PeopleSource {
         }
         // Someone who asks to try again means everything, also what waits to be sent.
         if case .waitingForConnection = queue.state, misses == 0 { link?.phone.wake(.opened) }
+    }
+
+    /// One after the other, which is soon enough for a list that already shows what this iPhone knew.
+    func lookAround() async {
+        for group in groups.map(\.id) where !Task.isCancelled { await look(at: group) }
     }
 
     /// The first answer about your groups may never come without a connection.

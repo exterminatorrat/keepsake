@@ -123,6 +123,10 @@ protocol PeopleSource: AnyObject {
 
     /// Everyone in the group except you.
     func people(in group: SharingGroup.ID) -> [Person]
+    /// Whether a group's people have been on this iPhone at least once.
+    func knows(_ group: SharingGroup.ID) -> Bool
+    /// Asks about the people in every group, not just the one on the map.
+    func lookAround() async
     func places(in group: SharingGroup.ID) -> [SavedPlace]
     /// The days someone shares with this group, or nil when they don't.
     func history(of person: Person.ID, in group: SharingGroup.ID) -> (any SavedHistory)?
@@ -155,6 +159,8 @@ protocol PeopleSource: AnyObject {
 /// What a source without a server answers.
 extension PeopleSource {
     var account: YourAccount? { nil }
+    func knows(_ group: SharingGroup.ID) -> Bool { !people(in: group).isEmpty }
+    func lookAround() async {}
     func watch(_ group: SharingGroup.ID) async {}
     func refresh() async {}
     var refreshedAt: Date? { nil }
@@ -167,6 +173,15 @@ extension PeopleSource {
     func shareHistory(days: Int?, with group: SharingGroup.ID) async throws { throw GroupProblem.notSetUp }
     func rename(_ name: String) async throws { throw GroupProblem.notSetUp }
     func signOut() async throws { throw GroupProblem.notSetUp }
+}
+
+extension PeopleSource {
+    /// The one in a group that nobody else may be in yet is you.
+    func facts(_ group: SharingGroup) -> GroupFacts {
+        var time: String?
+        if case .offline = sync { time = refreshedAt.map { Words.time($0, .current) } }
+        return GroupFacts(memberCount: group.memberCount, others: knows(group.id) ? people(in: group.id) : nil, youShare: isSharing(with: group.id), lastAnswer: time)
+    }
 }
 
 extension DayJournal.Point {

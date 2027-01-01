@@ -1,29 +1,14 @@
 [
  {
-  "name": "after-touch",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testPanel testPerson testHeights testSlow"
- },
- {
-  "name": "after-look",
+  "name": "look",
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "look"
  },
  {
-  "name": "after-tests",
+  "name": "tests",
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "test"
- },
- {
-  "name": "after-sample",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testFirst",
-  "sample": "yes"
  }
 ]

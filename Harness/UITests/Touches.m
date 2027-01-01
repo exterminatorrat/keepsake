@@ -242,4 +242,75 @@
     [self shot:@"satellite"];
     [self tap:@"street again" at:CGPointMake(w - 38, low - 90) rest:3];
 }
+
+// Settings: up, a page in and back, and every way down.
+- (void)testSettings {
+    XCUIApplication *app = [self open:@"set-home"];
+    CGFloat w = app.frame.size.width;
+    CGPoint gear = CGPointMake(38, 84);
+    [self tap:@"settings open" at:gear rest:2.5];
+    [self tap:@"location sharing" at:CGPointMake(120, 305) rest:2.5];
+    [self tap:@"switch off" at:CGPointMake(w - 42, 498) rest:2];
+    [self tap:@"switch on" at:CGPointMake(w - 42, 498) rest:2];
+    [self tap:@"back" at:CGPointMake(32, 94) rest:2];
+    [self tap:@"history" at:CGPointMake(120, 365) rest:2.5];
+    [self tap:@"30 days" at:CGPointMake(280, 425) rest:1.5];
+    [self tap:@"off" at:CGPointMake(48, 425) rest:1.5];
+    [self tap:@"7 days" at:CGPointMake(192, 425) rest:1.5];
+    [self drag:@"swipe back" points:@[P(4, 500), P(300, 500)] times:@[@0.3] hold:0 rest:2];
+    [self tap:@"close" at:CGPointMake(w - 32, 94) rest:2];
+    [self tap:@"open again" at:gear rest:2];
+    [self drag:@"pull down and back" points:@[P(w / 2, 90), P(w / 2, 300), P(w / 2, 110)] times:@[@0.5, @0.5] hold:0.1 rest:2];
+    [self drag:@"flick away" points:@[P(w / 2, 200), P(w / 2, 420)] times:@[@0.15] hold:0 rest:2];
+    XCPointerEventPath *tap = [self from:gear at:0];
+    [tap liftUpAtOffset:0.06];
+    XCPointerEventPath *grab = [self from:CGPointMake(w / 2, 700) at:0.28];
+    [self move:grab from:CGPointMake(w / 2, 700) to:CGPointMake(w / 2, 860) start:0.3 length:0.4];
+    [grab liftUpAtOffset:0.75];
+    [self play:@"catch on the way up" paths:@[tap, grab] rest:2.5];
+    [self tap:@"open to tap outside" at:gear rest:2];
+    [self tap:@"tap outside" at:CGPointMake(60, 30) rest:2];
+}
+
+- (void)testPicker {
+    XCUIApplication *app = [self open:@"picker-home"];
+    CGFloat w = app.frame.size.width, h = app.frame.size.height;
+    CGPoint name = CGPointMake(w / 2, 84);
+    [self tap:@"open" at:name rest:2.5];
+    [self tap:@"tap outside" at:CGPointMake(w / 2, h - 60) rest:2];
+    [self tap:@"open" at:name rest:2];
+    [self drag:@"swipe up" points:@[P(w / 2, 480), P(w / 2, 250)] times:@[@0.2] hold:0 rest:2];
+    [self tap:@"open" at:name rest:2];
+    [self drag:@"fold and let it open" points:@[P(w / 2, 500), P(w / 2, 380), P(w / 2, 490)] times:@[@0.6, @0.6] hold:0.1 rest:2];
+    [self tap:@"arrow" at:CGPointMake(w - 42, 100) rest:2];
+    XCPointerEventPath *tap = [self from:name at:0];
+    [tap liftUpAtOffset:0.06];
+    XCPointerEventPath *grab = [self from:CGPointMake(w / 2, 200) at:0.24];
+    [self move:grab from:CGPointMake(w / 2, 200) to:CGPointMake(w / 2, 120) start:0.26 length:0.3];
+    [grab liftUpAtOffset:0.6];
+    [self play:@"catch" paths:@[tap, grab] rest:2];
+    [self tap:@"open" at:name rest:2];
+    [self tap:@"School" at:CGPointMake(120, 263) rest:3];
+}
+
+- (void)testStyles {
+    XCUIApplication *app = [self open:@"style-home"];
+    CGFloat w = app.frame.size.width, h = app.frame.size.height;
+    CGPoint button = CGPointMake(w - 38, h - 311);
+    for (XCUIElement *one in [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"label BEGINSWITH 'Map style'"]].allElementsBoundByIndex)
+        button = CGPointMake(CGRectGetMidX(one.frame), CGRectGetMidY(one.frame));
+    [self tap:@"open" at:button rest:3];
+    [self tap:@"satellite" at:CGPointMake(w / 2, h - 185) rest:3];
+    [self tap:@"automatic" at:CGPointMake(w - 75, h - 185) rest:3];
+    [self tap:@"standard" at:CGPointMake(75, h - 185) rest:3];
+    [self tap:@"traffic" at:CGPointMake(160, h - 54) rest:3];
+    [self tap:@"traffic off" at:CGPointMake(160, h - 54) rest:2];
+    [self tap:@"tap outside" at:CGPointMake(100, 300) rest:2.5];
+    [self tap:@"open" at:button rest:2];
+    [self drag:@"swipe down" points:@[P(w / 2, h - 270), P(w / 2, h - 120)] times:@[@0.2] hold:0 rest:2.5];
+    [self tap:@"open" at:button rest:2];
+    [self drag:@"pull and let back" points:@[P(w / 2, h - 270), P(w / 2, h - 210), P(w / 2, h - 268)] times:@[@0.5, @0.5] hold:0.1 rest:2];
+    [self tap:@"close" at:CGPointMake(w - 40, h - 264) rest:2];
+}
+
 @end

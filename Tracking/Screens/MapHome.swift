@@ -7,7 +7,7 @@ enum Route: Hashable {
     case day(Person, Date)
     case groupDay(Date)
     case item(ActivityItem)
-    case sharing
+    case settings(SettingsPage)
     case page(GroupPage)
 }
 
@@ -16,9 +16,13 @@ struct MapHome: View {
     let tracker: TrackingService
     let activities: Activities
     @State private var path: [Route]
-    @State private var choosing: Bool
+    /// The card with all groups, and the one with the map's styles.
+    @State private var choosing: Growth
+    @State private var styling = Growth(.drops, delay: 0.15)
     @State private var memberID: Person.ID?
-    @State private var showSettings = false
+    /// Settings lie over everything, and keep their own way back.
+    @State private var slide: SheetSlide
+    @State private var settings: [Route]
     @State private var groupID: SharingGroup.ID?
     @State private var later: String?
     @State private var panel: Panel
@@ -31,17 +35,24 @@ struct MapHome: View {
     @State private var target: MapTarget?
     @State private var hand = MapHand()
     @State private var order = PeopleOrder()
-    @State private var satellite = false
+    @State private var look: MapLook
+    @State private var scene: MapScene
     @State private var turn = PageTurn()
     @State private var wantsStart = false
     @State private var offlineSeen = false
 
     init(tracker: TrackingService, activities: Activities, path: [Route] = [], choosing: Bool = false, memberID: Person.ID? = nil,
-         stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, later: String? = nil) {
+         stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, later: String? = nil, styling: Bool = false, settings: [Route]? = nil) {
         self.tracker = tracker
         self.activities = activities
         _path = State(initialValue: path)
-        _choosing = State(initialValue: choosing)
+        _choosing = State(initialValue: Growth(.folds, isShown: choosing))
+        _styling = State(initialValue: Growth(.drops, delay: 0.15, isShown: styling))
+        _slide = State(initialValue: SheetSlide(isShown: settings != nil))
+        _settings = State(initialValue: settings ?? [])
+        let look = Demo.look ?? MapLook.saved()
+        _look = State(initialValue: look)
+        _scene = State(initialValue: MapScene(look))
         _memberID = State(initialValue: memberID)
         _groupID = State(initialValue: groupID)
         _later = State(initialValue: later)
@@ -78,13 +89,18 @@ struct MapHome: View {
             .navigationDestination(for: Route.self) { destination($0) }
         }
         .saysLater($later)
-        .fullScreenCover(isPresented: $showSettings) {
-            SettingsScreen(tracker: tracker, activities: activities, group: group)
+        .accessibilityHidden(slide.isShown)
+        .overlay {
+            if slide.isShown {
+                SettingsSheet(slide: slide, path: $settings, sharing: YourSharing(tracker: tracker, activities: activities), group: group, you: you)
+            }
         }
+        .environment(\.colorScheme, .light)
         .environment(\.comesLater) { later = $0 }
-        .environment(\.openRoute) { path.append($0) }
+        .environment(\.openRoute) { go($0) }
         .environment(\.showGroup) { id in
-            showSettings = false
+            slide.close()
+            choosing.close()
             path = []
             memberID = nil
             groupID = id
@@ -98,7 +114,20 @@ struct MapHome: View {
         .task(id: Watch(onScreen: isOnScreen, group: group.id)) { if isOnScreen { await people.watch(group.id) } }
         .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
         .onChange(of: tracker.permission) { continueStart() }
+        .onChange(of: look) { if !Demo.isOn { look.save() } }
+        // Only the clock and the battery above all this turn white.
+        .preferredColorScheme(scene.isDark || slide.isOpen ? .dark : .light)
         .onChange(of: phase) { continueStart() }
+    }
+
+    /// Pages about the map go over it, and everything about sharing opens in settings.
+    private func go(_ route: Route) {
+        if case .settings = route { openSettings([route]) } else { path.append(route) }
+    }
+
+    private func openSettings(_ path: [Route] = []) {
+        settings = path
+        slide.open(calm: reduceMotion)
     }
 
     static func stage(_ proxy: GeometryProxy) -> Stage {
@@ -115,7 +144,7 @@ struct MapHome: View {
         case .groupDay(let date):
             GroupDayScreen(activities: activities, group: group, you: you, date: date) { path.append($0) }
         case .item(let item): ItemScreen(item: item, roads: activities.roads)
-        case .sharing: SharingScreen(tracker: tracker, people: people, group: group, you: you)
+        case .settings: EmptyView()
         case .page(let page): GroupPageView(page: page, people: people, group: group)
         }
     }
@@ -180,16 +209,30 @@ struct MapHome: View {
             if isOffline { Color(hex: 0x1A1D2F, 0.16).frame(height: stage.size.height).allowsHitTesting(false).transition(.opacity) }
             overMap(stage, person: person, presence: presence, members: members, now: now)
             if let person {
-                PersonTop(stage: stage, person: person, now: now, back: showGroup).transition(.opacity)
+                PersonTop(stage: stage, isDark: scene.isDark, person: person, now: now, back: showGroup).transition(.opacity)
                 MemberBar(stage: stage, isLive: person.position != nil && presence?.tag == nil,
                           directions: { directions(to: person) }, back: showGroup)
                     .transition(.opacity)
             } else {
                 TabBar(height: stage.tabs) { panel.move(to: .middle) }
                     .offset(y: stage.tabBar)
+                    .leaves(styling.isOpen, by: stage.tabs + 40)
                     .transition(.opacity)
-                if choosing { Color.clear.contentShape(.rect).onTapGesture { withAnimation(motion) { choosing = false } } }
                 top(stage).transition(.opacity)
+            }
+            if styling.isShown {
+                MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - (isOffline ? stage.offline : stage.home)[panel.stop], width: stage.size.width),
+                             growth: styling, scene: scene, look: $look)
+            }
+            if choosing.isShown {
+                GroupPicker(stage: stage, people: people, group: group, isDark: scene.isDark, growth: choosing) { page in
+                    choosing.close()
+                    path.append(.page(page))
+                } choose: { id in
+                    groupID = id
+                    GroupsOpened.add(id)
+                    choosing.close()
+                }
             }
         }
         .onAppear { if target == nil { target = aim(stage, members) } }
@@ -203,15 +246,9 @@ struct MapHome: View {
     }
 
     private func top(_ stage: Stage) -> some View {
-        let faces = people.groups.map { Array(people.likenesses(in: $0.id).prefix(3)) }
-        return HomeTop(stage: stage, groups: people.groups, people: faces, group: group, choosing: $choosing, motion: motion, settings: { showSettings = true }) { page in
-            choosing = false
-            path.append(.page(page))
-        } choose: { id in
-            withAnimation(motion) {
-                groupID = id
-                choosing = false
-            }
+        HomeTop(stage: stage, group: group, isDark: scene.isDark, choosing: choosing, settings: { openSettings() }) {
+            choosing.open(calm: reduceMotion)
+            Task { await people.lookAround() }
         }
     }
 
@@ -254,7 +291,7 @@ struct MapHome: View {
     }
 
     private func locate(_ stage: Stage) {
-        guard let point = you.position?.point else { path.append(.sharing); return }
+        guard let point = you.position?.point else { openSettings([.settings(.sharing(group.id))]); return }
         go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? .usual : .chosen, stage))))
     }
 
@@ -265,8 +302,10 @@ struct MapHome: View {
                         size: memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
             }
         }
-        return PeopleMap(marks: marks, target: target ?? aim(stage, members), satellite: satellite, bottom: stage.size.height - stage.home.low,
-                         hand: hand, select: select)
+        return PeopleMap(marks: marks, target: target ?? aim(stage, members), look: look, scene: scene,
+                         // Apple's words stay above the card with the styles too, so that nothing shifts when it opens.
+                         bottom: max(stage.size.height - stage.home.low, 8 + MapStyleCard.usualHeight), hand: hand, select: select)
+            .onAppear { scene.spot = CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + stage.home.middle) / 2) }
     }
 
     // MARK: Panel
@@ -317,8 +356,9 @@ struct MapHome: View {
             .animation(.easeOut(duration: 0.2), value: person == nil)
             .animation(.easeOut(duration: 0.2), value: isOffline)
         } floating: {
-            MapButtons(satellite: satellite, locate: { locate(stage) }, change: { satellite.toggle() })
+            MapButtons(style: look.style, isDark: scene.isDark, styling: styling, locate: { locate(stage) }, change: { styling.open(calm: reduceMotion) })
         }
+        .leaves(styling.isOpen, by: stage.size.height)
     }
 
     /// A row above everyone when your own recording needs you.
@@ -327,15 +367,15 @@ struct MapHome: View {
         let status = status(now: now)
         if let action = status.action { return GroupPanel.Notice(title: status.title, action: action.title) { perform(action) } }
         if !isAlone, !people.isSharing(with: group.id) {
-            return GroupPanel.Notice(title: "This group can’t see you", action: "Share") { path.append(.sharing) }
+            return GroupPanel.Notice(title: "This group can’t see you", action: "Share") { openSettings([.settings(.sharing(group.id))]) }
         }
         return nil
     }
 
     private func select(_ person: Person) {
         turn.x = 0
+        choosing.close()
         withAnimation(motion) {
-            choosing = false
             memberID = person.id
         }
         panel.move(to: .middle)

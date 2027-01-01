@@ -18,6 +18,7 @@ struct PersonColor {
         PersonColor(0xF3EEFA, 0xC6B5E6, 0x5B4391, 0xDDD3F0), PersonColor(0xE8F4F6, 0xA6D0D9, 0x1F5F6E, 0xCBE5EA),
     ]
     static let yours = all.count - 1
+    static let your = all[yours]
     /// Everyone but you.
     static let others = 0..<yours
 

@@ -18,19 +18,64 @@ enum Demo {
     static var isOn: Bool { screen != nil }
     static var startsAtBottom: Bool { screen == "activity-scrolled" }
 
+    /// What iPhone would say in a picture of settings.
+    static var access: Reach.Access {
+        switch screen {
+        case "set-open", "access": .whileOpen
+        case "set-noaccess", "access-off": .off
+        default: .always
+        }
+    }
+    static var isPrecise: Bool { screen != "access" && screen != "access-rough" }
+
+    /// A picture never takes over how you like your own map.
+    static var look: MapLook? { screen.map { MapLook(style: $0 == "style-satellite" ? .satellite : $0 == "style-automatic" ? .automatic : .standard) } }
+
+    /// The one in the design, whatever the iPhone is set to.
+    static var calendar: Calendar? {
+        guard isOn else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_GB")
+        calendar.timeZone = SampleFamily.zone
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
     #if DEBUG
     /// Tuesday, September 29, 2026, at 9:41 AM in London. The design's own day.
     private static let morning = Date(timeIntervalSince1970: 1_790_671_260)
     private static let night = morning.addingTimeInterval(12 * 3600)
+    /// Settings were drawn for Thursday, December 31.
+    private static let lastDay = Date(timeIntervalSince1970: 1_798_710_060)
 
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
         let isLate = ["day", "group-day"].contains(name)
         // The pages about one day were drawn from a quieter one.
         let isBusy = !isLate && !["activity", "activity-scrolled", "no-activity-today", "journey", "visit"].contains(name)
-        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly, isBusy: isBusy)
-        let yours = SampleDay(person: isBusy ? SampleFamily.you : SampleFamily.otto, now: isLate ? night : morning, isBusy: isBusy)
+        let pages = DemoSettings.pages(name) != nil || name == "set-home"
+        let now = isLate ? night : pages ? lastDay : morning
+        let people = SampleFamily(now: now, sync: ["offline", "picker-offline"].contains(name) ? .offline(waiting: 12) : .localOnly, isBusy: isBusy, more: groups(name))
+        let yours = SampleDay(person: pages ? SampleFamily.hannah : isBusy ? SampleFamily.you : SampleFamily.otto, now: now, isBusy: isBusy)
         DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
+    }
+
+    private static func groups(_ name: String) -> SampleGroups? {
+        switch name {
+        case "picker-one", "set-one": return .one
+        case "picker-many": return .many
+        case "picker-loading":
+            var groups = SampleGroups.list
+            groups.isLoading = true
+            return groups
+        case "set-large": return .long
+        case "set-paused", "sharing-paused": return .settings(paused: true)
+        case "history-off": return .settings(days: 0)
+        case "history-all": return .settings(days: nil)
+        default:
+            if name.hasPrefix("picker") || name.hasPrefix("style") { return .list }
+            return DemoSettings.pages(name) == nil && name != "set-home" ? nil : .settings()
+        }
     }
 
     /// The app's own picture of itself, without the camera housing that covers the top of a real screen.
@@ -97,12 +142,13 @@ private struct DemoRoot: View {
                 MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
             case "no-activity-today": member(SampleFamily.vera, .full)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
-            case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
-            case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, path: [.sharing])
-            case "location-access": NavigationStack { AccessScreen(tracker: tracker) }
+            case "picker", "picker-one", "picker-many", "picker-loading", "picker-offline":
+                MapHome(tracker: tracker, activities: activities, choosing: true)
+            case "style-standard", "style-satellite", "style-automatic": MapHome(tracker: tracker, activities: activities, styling: true)
             case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")
             default:
                 if let page = DemoPage(name: name, people: people) { NavigationStack { page } }
+                else if let pages = DemoSettings.pages(name) { DemoSettings(name: name, tracker: tracker, activities: activities, pages: pages) }
                 else { MapHome(tracker: tracker, activities: activities) }
             }
         }
@@ -116,8 +162,7 @@ private struct DemoRoot: View {
 
 /// The pages around groups and your account.
 private struct DemoPage: View {
-    private static let names = ["start", "create", "join", "join-expired", "joined", "invite", "manage", "leave", "members", "no-members",
-                                "could-not-load", "remove", "shared-history", "account", "sign-in", "code", "name"]
+    private static let names = ["start", "create", "join", "join-expired", "joined", "invite", "sign-in", "code", "name"]
     let name: String
     let people: any PeopleSource
 
@@ -136,20 +181,46 @@ private struct DemoPage: View {
         case "join-expired": JoinGroupScreen(people: people, code: "KEEP 2468", problem: .expiredCode)
         case "joined": JoinedScreen(group: friends)
         case "invite": InviteScreen(people: people, group: family)
-        case "manage": ManageGroupScreen(people: people, group: family)
-        case "leave": ManageGroupScreen(people: people, group: friends, question: friends.leaving(people) {})
-        case "members": MembersScreen(people: people, group: family)
-        case "no-members": MembersScreen(people: people, group: SharingGroup(id: UUID(), name: "New group", memberCount: 1, isOwner: true))
-        case "could-not-load": MembersScreen(people: people, group: SharingGroup(id: UUID(), name: "Sample Family", memberCount: 5))
-        case "remove": MembersScreen(people: people, group: family, question: MembersScreen.removing(people.people(in: family.id)[0], from: family, people))
-        case "shared-history": SharedHistoryScreen(people: people, group: family)
-        case "account": AccountScreen(people: people)
         case "sign-in", "code":
             SignInScreen(form: AuthScreenState(step: name == "code" ? .code : .email, email: name == "code" ? "hana@example.com" : ""),
                          sendCode: { _ in }, check: { _ in }, useAnotherEmail: {})
         case "name": NameScreen(name: "", isNew: true) { _ in }
         default: GroupPageView(page: .start, people: people, group: family)
         }
+    }
+}
+
+/// Settings over the map, on any of their pages.
+private struct DemoSettings: View {
+    let name: String
+    let tracker: TrackingService
+    let activities: Activities
+    let pages: (Activities) -> [SettingsPage]
+    @State private var question: Question?
+
+    static func pages(_ name: String) -> ((Activities) -> [SettingsPage])? {
+        let family = { (activities: Activities) in activities.people.groups[0].id }, friends = { (activities: Activities) in activities.people.groups[1].id }
+        return switch name {
+        case "set", "set-open", "set-noaccess", "set-paused", "set-large", "set-one": { _ in [] }
+        case "sharing", "sharing-paused": { [.sharing(family($0))] }
+        case "history", "history-all", "history-off": { [.history(family($0))] }
+        case "group-owner": { [.group(family($0))] }
+        case "group-member", "leave": { [.group(friends($0))] }
+        case "members", "remove": { [.group(family($0)), .members(family($0))] }
+        case "account", "sign-out": { _ in [.account] }
+        case "access", "access-off", "access-rough", "access-fine": { _ in [.access] }
+        default: nil
+        }
+    }
+
+    var body: some View {
+        MapHome(tracker: tracker, activities: activities, settings: pages(activities).map { .settings($0) })
+            .overlay { QuestionCard.Place(question: $question) }
+            .onAppear {
+                let people = activities.people, groups = people.groups
+                if name == "leave" { question = groups[1].leaving(people) {} }
+                if name == "remove" { question = groups[0].removing(people.people(in: groups[0].id)[0], people) }
+            }
     }
 }
 
