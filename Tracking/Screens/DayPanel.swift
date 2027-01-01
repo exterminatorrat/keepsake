@@ -20,7 +20,7 @@ struct DayPanel: View {
         ZStack(alignment: .topLeading) {
             content.id(order).zIndex(order).transition(.covering)
             if open.isOlder {
-                DayCalendar(open: open, days: days, sentence: days.line(detail.person.name, group: group), name: detail.person.name, 
+                DayCalendar(open: open, days: days, sentence: days.line(detail.person.name, group: group), name: detail.person.name,
                             circle: detail.person.color.ink, band: detail.person.color.avatar, width: stage.size.width, scale: detail.plan.scale, choose: turn)
                     .zIndex(.infinity)
                     .transition(.opacity)
@@ -44,7 +44,7 @@ struct DayPanel: View {
 
 private extension AnyTransition {
     /// Comes in over what it takes the place of, which stays whole until it can't be seen anymore. So nothing that both have ever fades.
-    static let covering = AnyTransition.asymmetric(insertion: .opacity, removal: .opacity.animation(.linear(duration: 0.01).delay(0.25)))
+    static var covering: AnyTransition { AnyTransition.asymmetric(insertion: .opacity, removal: .opacity.animation(.linear(duration: 0.01).delay(0.25))) }
 }
 
 // MARK: The day
@@ -240,7 +240,7 @@ private struct DayHeading<Words: ViewModifier>: View {
 
 private extension AnyTransition {
     /// One set of words for another: the old ones first.
-    static let swap = AnyTransition.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.15).delay(0.1)), removal: .opacity.animation(.easeOut(duration: 0.1)))
+    static var swap: AnyTransition { AnyTransition.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.15).delay(0.1)), removal: .opacity.animation(.easeOut(duration: 0.1))) }
 }
 
 /// Everything under the ground, on white: how far or Earlier and Later at the usual height, and the whole list at full height.
