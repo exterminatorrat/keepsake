@@ -17,7 +17,7 @@ struct HomeTop: View {
     var body: some View {
         ZStack(alignment: .top) {
             HStack(spacing: 8) {
-                MapButton(icon: "gear.fill", label: "Settings", action: settings)
+                MapButton(icon: "gear", label: "Settings", action: settings)
                 Button { withAnimation(motion) { choosing.toggle() } } label: {
                     HStack(spacing: 6) {
                         Text(group.name).inter(17, 620, line: 22, tracking: -0.25)
