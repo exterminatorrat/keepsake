@@ -68,6 +68,7 @@
 		A1C0DE0000000000000054A2 /* PersonScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000054B2 /* PersonScene.swift */; };
 		A1C0DE0000000000000053A2 /* Address.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000053B2 /* Address.swift */; };
 		A1C0DE0000000000000052A2 /* DayGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000052B2 /* DayGround.swift */; };
+		A1C0DE0000000000000080A2 /* DayList.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000080B2 /* DayList.swift */; };
 		A1C0DE0000000000000051A2 /* Figure.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000051B2 /* Figure.swift */; };
 		A1C0DE0000000000000050A2 /* FigureOutlines.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000050B2 /* FigureOutlines.swift */; };
 		A1C0DE0000000000000012A2 /* PersonColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000012B2 /* PersonColor.swift */; };
@@ -98,6 +99,7 @@
 		0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B001219C5F9CCF5170625B /* DayJournalTests.swift */; };
 		A1C0DE0000000000000040A2 /* DayLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000040B2 /* DayLineTests.swift */; };
 		A1C0DE0000000000000099A2 /* DayGroundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000099B2 /* DayGroundTests.swift */; };
+		A1C0DE0000000000000081A2 /* DayListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000081B2 /* DayListTests.swift */; };
 		A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000041B2 /* GroupPanelTests.swift */; };
 		A1C0DE0000000000000070A2 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000070B2 /* SettingsTests.swift */; };
 		48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F0AF6986479A2803DE861F /* MapFitTests.swift */; };
@@ -209,6 +211,7 @@
 		A1C0DE0000000000000054B2 /* PersonScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonScene.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000053B2 /* Address.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Address.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000052B2 /* DayGround.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayGround.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000080B2 /* DayList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayList.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000051B2 /* Figure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Figure.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000050B2 /* FigureOutlines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FigureOutlines.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000012B2 /* PersonColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonColor.swift; sourceTree = "<group>"; };
@@ -239,6 +242,7 @@
 		59B001219C5F9CCF5170625B /* DayJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayJournalTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000040B2 /* DayLineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLineTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000099B2 /* DayGroundTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayGroundTests.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000081B2 /* DayListTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayListTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000041B2 /* GroupPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPanelTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000070B2 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		53F0AF6986479A2803DE861F /* MapFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFitTests.swift; sourceTree = "<group>"; };
@@ -343,6 +347,7 @@
 				59B001219C5F9CCF5170625B /* DayJournalTests.swift */,
 				A1C0DE0000000000000040B2 /* DayLineTests.swift */,
 				A1C0DE0000000000000099B2 /* DayGroundTests.swift */,
+				A1C0DE0000000000000081B2 /* DayListTests.swift */,
 				A1C0DE0000000000000041B2 /* GroupPanelTests.swift */,
 				A1C0DE0000000000000070B2 /* SettingsTests.swift */,
 				53F0AF6986479A2803DE861F /* MapFitTests.swift */,
@@ -481,6 +486,7 @@
 				A1C0DE0000000000000054B2 /* PersonScene.swift */,
 				A1C0DE0000000000000053B2 /* Address.swift */,
 				A1C0DE0000000000000052B2 /* DayGround.swift */,
+				A1C0DE0000000000000080B2 /* DayList.swift */,
 				A1C0DE0000000000000051B2 /* Figure.swift */,
 				A1C0DE0000000000000050B2 /* FigureOutlines.swift */,
 				A1C0DE0000000000000012B2 /* PersonColor.swift */,
@@ -668,6 +674,7 @@
 				0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */,
 				A1C0DE0000000000000040A2 /* DayLineTests.swift in Sources */,
 				A1C0DE0000000000000099A2 /* DayGroundTests.swift in Sources */,
+				A1C0DE0000000000000081A2 /* DayListTests.swift in Sources */,
 				A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */,
 				A1C0DE0000000000000070A2 /* SettingsTests.swift in Sources */,
 				48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */,
@@ -729,6 +736,7 @@
 				A1C0DE0000000000000054A2 /* PersonScene.swift in Sources */,
 				A1C0DE0000000000000053A2 /* Address.swift in Sources */,
 				A1C0DE0000000000000052A2 /* DayGround.swift in Sources */,
+				A1C0DE0000000000000080A2 /* DayList.swift in Sources */,
 				A1C0DE0000000000000051A2 /* Figure.swift in Sources */,
 				A1C0DE0000000000000050A2 /* FigureOutlines.swift in Sources */,
 				A1C0DE0000000000000012A2 /* PersonColor.swift in Sources */,
