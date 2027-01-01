@@ -143,7 +143,7 @@ private struct DemoRoot: View {
             case "no-activity-today": member(SampleFamily.vera, .full)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
             case "picker", "picker-one", "picker-many", "picker-loading", "picker-offline":
-                MapHome(tracker: tracker, activities: activities, choosing: true)
+                MapHome(tracker: tracker, activities: activities, stop: .low, choosing: true)
             case "style-standard", "style-satellite", "style-automatic": MapHome(tracker: tracker, activities: activities, styling: true)
             case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")
             default:

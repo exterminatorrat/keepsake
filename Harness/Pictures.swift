@@ -6,10 +6,10 @@ import UIKit
 enum Pictures {
     static func make() async {
         func save(_ image: UIImage?, _ name: String) { try? image?.pngData()?.write(to: URL.documentsDirectory.appending(path: "\(name).png")) }
-        let place = MKMapPoint(CLLocationCoordinate2D(latitude: 51.4875, longitude: -0.1690))
-        save(await MapScene.picture(of: place, unit: 5, size: CGSize(width: 116, height: 97), photos: false), "style.standard")
-        save(await MapScene.picture(of: place, unit: 5, size: CGSize(width: 116, height: 97), photos: true), "style.satellite")
-        save(await MapScene.picture(of: MKMapPoint(CLLocationCoordinate2D(latitude: 51.4878, longitude: -0.1686)), unit: 0.8, size: CGSize(width: 48, height: 48), photos: true), "style.near")
+        let place = MKMapPoint(CLLocationCoordinate2D(latitude: 51.4872, longitude: -0.1743))
+        save(await MapScene.picture(of: place, unit: 2.2, size: CGSize(width: 116, height: 97), photos: false), "style.standard")
+        save(await MapScene.picture(of: place, unit: 2.2, size: CGSize(width: 116, height: 97), photos: true), "style.satellite")
+        save(await MapScene.picture(of: MKMapPoint(CLLocationCoordinate2D(latitude: 51.4870, longitude: -0.1745)), unit: 1.2, size: CGSize(width: 48, height: 48), photos: true), "style.near")
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: 51.4846, longitude: -0.1772)))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: 51.4907, longitude: -0.1623)))
@@ -39,7 +39,7 @@ enum Pictures {
             return all.last!
         }
         let ink = UIColor(red: 0x1F / 255, green: 0x5F / 255, blue: 0x6E / 255, alpha: 1), amber = UIColor(red: 0x9A / 255, green: 0x56 / 255, blue: 0x09 / 255, alpha: 1)
-        let track = (0...1000).map { at(CGFloat($0) / 1000) }
+        let track = (0...1000).map { at(0.1 + CGFloat($0) / 1111.2) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
         format.opaque = true

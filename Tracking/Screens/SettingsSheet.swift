@@ -109,13 +109,15 @@ struct SettingsSheet: View {
             }
             .environment(\.openRoute) { path.append($0) }
             .environment(\.ask) { question = $0 }
+            .environment(\.settingsTop, top)
             .environment(\.settingsBottom, max(20, insets.bottom))
-            .frame(height: height)
-            .overlay(alignment: .top) { Capsule().fill(Color(hex: 0xD3D5DE)).frame(width: 36, height: 5).padding(.top, 7).allowsHitTesting(false) }
+            // The pages fill the whole screen and only the sheet's part of them shows, so that they stay put while it slides.
+            .frame(height: screen)
+            .overlay(alignment: .top) { Capsule().fill(Color(hex: 0xD3D5DE)).frame(width: 36, height: 5).padding(.top, top + 7).allowsHitTesting(false) }
             .background(.white)
-            .clipShape(.rect(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
+            .clipShape(Edge(top: top))
+            .overlay(alignment: .top) { Color.clear.contentShape(.rect).frame(height: top).onTapGesture { slide.close() }.accessibilityHidden(true) }
             .gesture(SheetPull { slide.pull($0, height: height) } ended: { slide.letGo(speed: $0, height: height) })
-            .padding(.top, top)
             .modifier(SheetSlide.Place(progress: slide.progress, slide: slide, height: height, fades: slide.fades))
             .ignoresSafeArea()
             .overlay { QuestionCard.Place(question: $question) }
@@ -125,6 +127,15 @@ struct SettingsSheet: View {
         .onAppear { slide.rise() }
         .sensoryFeedback(.impact(weight: .light), trigger: slide.isShown, condition: { _, shown in shown })
         .task { await sharing.people.lookAround() }
+    }
+
+    private struct Edge: Shape {
+        let top: CGFloat
+
+        nonisolated func path(in rect: CGRect) -> Path {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+                .path(in: CGRect(x: rect.minX, y: rect.minY + top, width: rect.width, height: rect.height - top))
+        }
     }
 
     @ViewBuilder private func destination(_ route: Route) -> some View {
@@ -148,6 +159,8 @@ struct SettingsSheet: View {
 extension EnvironmentValues {
     /// Asks something that can't be taken back, in a card at the bottom of the screen.
     @Entry var ask: @MainActor (Question) -> Void = { _ in }
+    /// How far below the top of the screen the sheet begins.
+    @Entry var settingsTop: CGFloat = 62
     /// What the home indicator needs at the end of a page in settings.
     @Entry var settingsBottom: CGFloat = 34
 }

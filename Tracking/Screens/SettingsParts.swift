@@ -24,7 +24,7 @@ struct SettingsPageView<Content: View, Footer: View>: View {
     @ViewBuilder let content: Content
     @ViewBuilder let footer: Footer
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.settingsBottom) private var bottom
+    @Environment(\.settingsTop) private var top
     @State private var hasLeft = false
     @State private var isScrolled = false
 
@@ -44,6 +44,7 @@ struct SettingsPageView<Content: View, Footer: View>: View {
             }
             footer
         }
+        .padding(.top, top)
         .ignoresSafeArea()
         .page(.white)
     }
@@ -244,6 +245,28 @@ struct SettingsButton: View {
     }
 }
 
+/// The switch as the boards draw it. iOS 26 makes its own a good deal wider.
+struct SwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+            Capsule().fill(configuration.isOn ? Color.teal : Color(hex: 0xC7C9D6))
+                .frame(width: 51, height: 31)
+                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                    Circle().fill(.white).shadow(color: .ink.opacity(0.16), radius: 3, y: 1.5).padding(2)
+                }
+                .animation(.spring(duration: 0.25, bounce: 0), value: configuration.isOn)
+        }
+        .contentShape(.rect)
+        .onTapGesture { configuration.isOn.toggle() }
+        .gesture(DragGesture(minimumDistance: 12).onEnded { drag in
+            let move = drag.translation
+            if abs(move.width) > abs(move.height), (move.width > 0) != configuration.isOn { configuration.isOn.toggle() }
+        })
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+}
+
 /// A question that has to be answered before something can't be taken back.
 struct Question: Identifiable {
     let title: String
@@ -267,7 +290,7 @@ struct QuestionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(question.title).inter(22, 700, line: 28, tracking: -0.4, wraps: true).accessibilityAddTraits(.isHeader)
-            Text(problem ?? question.text).inter(17, 400, problem == nil ? .second : .destructive, line: 24, tracking: -0.19, wraps: true).padding(.top, 6)
+            Text(problem ?? question.text).inter(17, 400, problem == nil ? .second : .destructive, line: 24, tracking: -0.19, wraps: true).padding(.top, 8)
             let isLarge = type > .xxLarge
             let layout = isLarge ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
@@ -276,7 +299,8 @@ struct QuestionCard: View {
             .padding(.top, 24)
         }
         .padding(.top, 28)
-        .padding([.horizontal, .bottom], 24)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 34)
         .background(.white, in: .rect(cornerRadius: 40, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)

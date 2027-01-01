@@ -104,7 +104,7 @@ struct MapStyleCard: View {
 
     private func cell(_ title: LocalizedStringKey, _ isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(title).inter(17, 500, line: 22, tracking: -0.19) }
-            .tint(.teal)
+            .toggleStyle(SwitchStyle())
             .padding(.leading, 18)
             .padding(.trailing, 12)
             .frame(maxWidth: .infinity, minHeight: 56)

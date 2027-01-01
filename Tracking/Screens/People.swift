@@ -179,7 +179,7 @@ extension PeopleSource {
     /// The one in a group that nobody else may be in yet is you.
     func facts(_ group: SharingGroup) -> GroupFacts {
         var time: String?
-        if case .offline = sync { time = refreshedAt.map { Words.time($0, .current) } }
+        if case .offline = sync { time = refreshedAt.map { Words.recent($0, now: now ?? .now, .current) } }
         return GroupFacts(memberCount: group.memberCount, others: knows(group.id) ? people(in: group.id) : nil, youShare: isSharing(with: group.id), lastAnswer: time)
     }
 }

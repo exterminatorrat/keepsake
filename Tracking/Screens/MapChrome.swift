@@ -49,8 +49,7 @@ struct GroupName: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(name).inter(17, 600, isDark ? .white : .ink, line: 22, tracking: -0.19)
-            Spacer(minLength: 0)
+            Text(name).inter(17, 600, isDark ? .white : .ink, line: 22, tracking: -0.19).frame(maxWidth: .infinity, alignment: .leading)
             Icon("fold", 16, isDark ? .white : .ink)
         }
         .padding(.leading, 20)

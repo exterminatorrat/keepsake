@@ -32,7 +32,7 @@ struct LocationSharingPage: View {
                     Text(isOn ? seen : "Paused").inter(15, 400, .second, line: 20, tracking: -0.17, wraps: true).contentTransition(.opacity)
                 }
             }
-            .tint(.teal)
+            .toggleStyle(SwitchStyle())
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
             .frame(minHeight: 72)
@@ -255,7 +255,7 @@ struct TodayRow: Identifiable, Equatable {
             switch entry.kind {
             case .stop(let stop):
                 TodayRow(id: index, title: near(stop.point),
-                         detail: index == 0 ? "Since \(Words.time(entry.start, zone))" : "Until \(Words.time(entry.end, zone))", isStop: true)
+                         detail: index == 0 ? "Since \(Words.recent(entry.start, now: now, zone))" : "Until \(Words.recent(entry.end, now: now, zone))", isStop: true)
             case .journey(let journey):
                 TodayRow(id: index, title: "\(verb(journey.movement)) \(Words.distance(journey.meters))", detail: Words.duration(entry.duration), isStop: false)
             case .gap: TodayRow(id: index, title: "", detail: "", isStop: false)

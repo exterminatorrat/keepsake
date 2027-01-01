@@ -35,7 +35,7 @@ struct GroupSettingsPage: View {
             }
             if group.isOwner {
                 SettingsNote(text: "You started this group. Leaving or deleting it isn’t possible yet. You can \(group.isTrip ? "end the trip" : "pause your sharing") instead.")
-                    .padding(.top, 16)
+                    .padding(.top, 26)
             }
             if let way = group.leaving(people, then: { showGroup(nil) }) {
                 SettingsButton(title: way.yes, look: .red) { ask(way) }.padding(.horizontal, 16).padding(.top, 28)
@@ -117,7 +117,7 @@ struct MembersPage: View {
                            hasLine: hasLine, hasChevron: false, action: nil) {
             Face(likeness: person.likeness, size: 48, ring: isPaused ? .inside : .none)
         }
-        .padding(.trailing, group.isOwner ? 36 : 0)
+        .padding(.trailing, group.isOwner ? 52 : 0)
         // The line goes on under the dots.
         .overlay(alignment: .bottomTrailing) { if group.isOwner, hasLine { Color.hairline.frame(width: 60, height: 1).padding(.trailing, 16) } }
         .overlay(alignment: .trailing) {
@@ -253,8 +253,7 @@ struct AccessPage: View {
     /// A walk in London that has a hole in it. Never your own.
     private var picture: some View {
         ZStack(alignment: .topLeading) {
-            Color(hex: 0xEDEEF1)
-            Image("access.gap").resizable().scaledToFill()
+            Color(hex: 0xEDEEF1).overlay { Image("access.gap").resizable().scaledToFill() }
             Text("Keepsake was closed").inter(13, 600, .warning, line: 18, tracking: -0.14)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(.white, in: .rect(cornerRadius: 12, style: .continuous))

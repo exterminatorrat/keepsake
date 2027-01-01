@@ -24,5 +24,13 @@
   "phone": "iPhone 17 Pro",
   "what": "look",
   "text": "extra-extra-extra-large"
+ },
+ {
+  "name": "reduce",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testPicker testStyles testSettings",
+  "reduce": "yes"
  }
 ]

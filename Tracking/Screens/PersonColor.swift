@@ -51,7 +51,4 @@ extension Person {
 
 extension PeopleSource {
     var yourLikeness: Likeness { Likeness(account?.name ?? "You", look: PersonColor.yours) }
-
-    /// Everyone in a group, you last.
-    func likenesses(in group: SharingGroup.ID) -> [Likeness] { people(in: group).map(\.likeness) + [yourLikeness] }
 }
