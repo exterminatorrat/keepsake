@@ -1,1 +1,1 @@
-map low person-nora person-car person-you person-still offline picker
+sign-in sign-in-wrong mail mail-old name alone create create-trip invite join join-refused joined ready before-asks explore camera friends memories map set account

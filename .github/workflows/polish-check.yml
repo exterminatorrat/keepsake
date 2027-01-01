@@ -55,6 +55,8 @@ jobs:
             device=$(xcrun simctl create phone "$kind")
           fi
           echo "DEVICE=$device" >> "$GITHUB_ENV"
+          # Typing shows the keyboard, as it does on a phone.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$device"
           xcodebuild build-for-testing -project Tracking/KeepsakeTracking.xcodeproj -scheme Touches -destination "id=$device" \
             -derivedDataPath build CODE_SIGN_IDENTITY=- KEEPSAKE_DEBUG_OPTIMIZATION=-O > build.log 2>&1 || failed=1
@@ -103,7 +105,7 @@ jobs:
           [ -z "${{ matrix.text }}" ] || xcrun simctl ui "$DEVICE" content_size "${{ matrix.text }}"
           xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
           xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map; sleep 30
-          for screen in $(if [ -n "${{ matrix.text }}" ]; then cat Harness/large.txt; else cat Harness/screens.txt; fi); do
+          for screen in $(if [ -n "${{ matrix.screens }}" ]; then echo "${{ matrix.screens }}"; elif [ -n "${{ matrix.text }}" ]; then cat Harness/large.txt; else cat Harness/screens.txt; fi); do
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
             SIMCTL_CHILD_TZ=Europe/London xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" -AppleLocale en_IE > /dev/null
             sleep 8
