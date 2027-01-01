@@ -11,9 +11,8 @@ struct PersonDetail: Equatable {
     let plan: ScenePlan
     let picture: GroundPicture
     let day: Day
-    /// Names and addresses for the day's list, by the number of the entry.
-    let places: [Int: String]
-    let now: Date
+    /// The day so far, in parts.
+    let list: DayList
 
     var hasDirections: Bool { !person.isYou && person.position != nil && person.sharing != .paused }
     /// Large text puts one button under the other.
@@ -30,7 +29,6 @@ struct PersonDetail: Equatable {
     @MainActor
     init(_ person: Person, members: [Person], activities: Activities, group: SharingGroup.ID, width: CGFloat, textScale: CGFloat, now: Date, status: RecordingStatus? = nil) {
         self.person = person
-        self.now = now
         let scale = min(1.3, max(0.9, textScale)), roads = activities.roads, saved = activities.people.places(in: group)
         let you = members.last { $0.isYou }?.position?.point
         let journal = activities.journal(person, in: group, on: now)
@@ -41,6 +39,7 @@ struct PersonDetail: Equatable {
         figure = person.sharing == .paused || person.position == nil ? nil : isLive ? Figure(DayLine.Way(person.movement)) : .standing
         let list = activities.list(person, in: group, on: now)
             ?? DayList(.empty, on: DaySpan(now, now: now, calendar: person.calendar), ending: person.ending(nil, now: now)), stander = figure ?? .standing
+        self.list = list
         func lay(_ frame: DayGround.Frame) -> DayGround { DayGround(list, figure: stander, in: frame) }
         // The same ground twice: first to see how high they stand, and then where the words leave room for it.
         let rise = ScenePlan.rise(isYou: person.isYou)
@@ -55,13 +54,6 @@ struct PersonDetail: Equatable {
         case .notShared: .notShared
         case .ready: journal.map { .ready($0) } ?? .loading
         }
-        var places: [Int: String] = [:]
-        for entry in journal?.entries ?? [] {
-            guard case .stop(let stop) = entry.kind else { continue }
-            let address = roads.address(near: stop.point)
-            places[entry.id] = name(stop.point) ?? (address?.second == nil ? nil : address?.title) ?? roads.near(stop.point)
-        }
-        self.places = places
     }
 
     /// Two stops in the same part of town say its name once, where there is more room for it.

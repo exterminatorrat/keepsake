@@ -53,6 +53,16 @@ struct DayPen {
     }
 }
 
+extension DayPen {
+    /// Beside a list, where a short piece of it has to be told apart at a glance, the dots stand a little farther apart.
+    func upright(over length: CGFloat) -> StrokeStyle {
+        guard let dash, dash.on == 0 else { return style(over: length) }
+        var style = style(over: length)
+        style.dash = [0.01, length / max(1, (length / 10).rounded()) - 0.011]
+        return style
+    }
+}
+
 /// A curve as short straight pieces, which can be measured and cut.
 struct DayThread {
     private(set) var points: [CGPoint]

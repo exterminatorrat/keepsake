@@ -1,1 +1,1 @@
-person-nora person-busy person-last person-paused person-large person-car
+person-nora-full person-busy person-busy-scrolled person-last-full person-large-full person-huge-full
