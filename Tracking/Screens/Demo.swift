@@ -221,13 +221,13 @@ private struct DemoEntry: View {
             defaults.set(Date.now.addingTimeInterval(name == "mail" ? -11 : -300), forKey: "signIn.askedAt")
         }
         let isOut = name.hasPrefix("sign-in") || name.hasPrefix("mail")
-        _account = State(initialValue: Account(service: DemoSignIn(isIn: !isOut), defaults: defaults))
+        _account = State(initialValue: Account(service: DemoSignIn(isIn: !isOut, person: AccountIdentity(id: AccountID(rawValue: SampleFamily.hannah), email: Self.mail)), defaults: defaults))
         UserDefaults.standard.removeObject(forKey: "sharesAsked.\(Self.mail)")
         // Something for Paste, which iOS dims when there is nothing.
         UIPasteboard.general.string = name.hasPrefix("join") || name == "alone" ? "Join Sample Family on Keepsake. Tap Join with a code and type KEEP 2468." : "123456"
 
         let group = activities.people.groups.first?.id
-        let entry = Entry(path: switch (name, group) {
+        let path: [EntryStep] = switch (name, group) {
         case ("create", _), ("create-trip", _): [.create]
         case ("join", _), ("join-refused", _): [.join]
         case ("invite", let group?): [.invite(group, isNew: true)]
@@ -235,7 +235,8 @@ private struct DemoEntry: View {
         case ("ready", let group?): [.question(group, .made)]
         case ("before-asks", let group?): [.asks(group, .joined)]
         default: []
-        })
+        }
+        let entry = Entry(path: path)
         switch name {
         case "sign-in-wrong":
             entry.email = "hannah@example"
@@ -269,7 +270,7 @@ private struct DemoEntry: View {
 /// A server that sends no email, and takes 123456 as the code from it.
 private struct DemoSignIn: SignInService {
     let isIn: Bool
-    private var person: AccountIdentity { AccountIdentity(id: AccountID(rawValue: SampleFamily.hannah), email: "hannah@example.com") }
+    let person: AccountIdentity
 
     func storedAccount() async throws -> AccountIdentity? { isIn ? person : nil }
     func restore() async throws -> AccountIdentity? { isIn ? person : nil }
