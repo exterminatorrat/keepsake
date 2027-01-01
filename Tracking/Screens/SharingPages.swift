@@ -99,10 +99,17 @@ private struct SharingPicture: View {
                 .padding(.top, Self.tip - 34)
             ZStack(alignment: .top) {
                 MapPin(likeness: you, size: .chosen, isLive: true, badge: nil).opacity(isLive ? 1 : 0)
-                Circle().fill(.white).frame(width: 90, height: 90).shade(0x17172F, 0.16, y: 2, blur: 6)
-                    .overlay { Face(likeness: you, size: 80, isDashed: true, badge: badge) }
-                    .padding(.top, -3)
-                    .opacity(isLive ? 0 : 1)
+                ZStack {
+                    Circle().fill(.white).shade(0x17172F, 0.16, y: 2, blur: 6)
+                    Circle().fill(you.color.ink).opacity(isLive ? 1 : 0)
+                    Face(likeness: you, size: 84)
+                    // Twenty-five whole dashes go around.
+                    Circle().stroke(you.color.ink, style: StrokeStyle(lineWidth: 1.5, dash: [6.4, 4.156]))
+                        .frame(width: 84, height: 84).opacity(isLive ? 0 : 1)
+                    BadgeView(badge: badge, color: you.color.ink).scaleEffect(30 / 26).offset(x: 30, y: 30).opacity(isLive ? 0 : 1)
+                }
+                .frame(width: 90, height: 90)
+                .padding(.top, -3)
             }
             .padding(.top, Self.face - 42)
             .opacity(hasPlace || !isLive ? 1 : 0)

@@ -259,7 +259,7 @@ struct AccessPage: View {
                 .background(.white, in: .rect(cornerRadius: 12, style: .continuous))
                 .shade(0x17172F, 0.12, y: 2, blur: 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(.top, 92).padding(.trailing, 23)
+                .padding(.top, 92).padding(.trailing, 33)
         }
         .frame(height: 220)
         .frame(maxWidth: .infinity)

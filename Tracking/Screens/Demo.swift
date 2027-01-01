@@ -29,7 +29,7 @@ enum Demo {
     static var isPrecise: Bool { screen != "access" && screen != "access-rough" }
 
     /// A picture never takes over how you like your own map.
-    static var look: MapLook? { screen.map { MapLook(style: $0 == "style-satellite" ? .satellite : $0 == "style-automatic" ? .automatic : .standard) } }
+    static var look: MapLook? { screen.map { MapLook(style: $0 == "style-satellite" ? .satellite : $0 == "style-automatic" ? .automatic : .standard, traffic: $0 == "style-satellite") } }
 
     /// The one in the design, whatever the iPhone is set to.
     static var calendar: Calendar? {

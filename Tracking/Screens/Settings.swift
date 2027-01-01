@@ -14,13 +14,14 @@ struct SettingsHome: View {
         let reach = sharing.reach
         SettingsPageView(title: "Settings", scrolledTitle: reach.sentence, close: close) {
             head(reach)
+            let gap: CGFloat = hasButton(reach) ? 24 : 28
             if isAlone {
-                SettingsSection(title: "Your groups") {
+                SettingsSection(title: "Your groups", top: gap) {
                     SettingsRow("set.invite", "New group") { open(.page(.create)) }
                     SettingsRow("hash", "Join with a code", hasLine: false) { open(.page(.join)) }
                 }
             } else {
-                SettingsSection(title: group.name, top: hasButton(reach) ? 24 : 28) {
+                SettingsSection(title: group.name, top: gap) {
                     SettingsRow("set.sharing", "Location sharing", value: sharing.value(group.id)) { open(.settings(.sharing(group.id))) }
                     SettingsRow("set.history", "Activity and history", value: SettingsValue(SharedDays.title(group.historyDays))) {
                         open(.settings(.history(group.id)))
@@ -32,7 +33,7 @@ struct SettingsHome: View {
             }
             let others = people.groups.filter { $0.id != group.id }
             if !others.isEmpty {
-                SettingsSection(title: "Other groups") {
+                SettingsSection(title: "Other groups", top: gap) {
                     ForEach(others) { other in
                         SettingsRow(title: other.name, value: SettingsValue(sharing.isOn(other.id) ? "Sharing" : "Paused"), inset: 16, hasLine: other.id != others.last?.id,
                                     action: { open(.settings(.group(other.id))) }) { EmptyView() } extra: {
@@ -41,7 +42,7 @@ struct SettingsHome: View {
                     }
                 }
             }
-            SettingsSection(title: "You") {
+            SettingsSection(title: "You", top: gap) {
                 if let you = people.account {
                     SettingsRow(title: you.name, detail: Self.breaking(you.email), height: 64, action: { open(.settings(.account)) }) { Face(likeness: people.yourLikeness, size: 32) }
                 }
