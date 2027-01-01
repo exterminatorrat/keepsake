@@ -62,6 +62,11 @@ final class Entry {
 
     init(path: [EntryStep] = []) { self.path = path }
 
+    /// A code or a group that said no. Everything else can simply be sent again.
+    var isRefused: Bool { if case .notAsked = answer { false } else { answer?.group == nil && answer != nil } }
+    /// The way a page makes room for what went wrong. The code under the finger turns red first.
+    var makesRoom: Animation { .easeOut(duration: 0.2).delay(isRefused ? 0.12 : 0) }
+
     var step: EntryStep? { path.last }
     /// Something of it still lies over the app.
     var isShown: Bool { !path.isEmpty }
@@ -159,6 +164,18 @@ extension EntryWorld {
     }
 }
 
+/// Waits until the app has had nothing else to do for a moment, or for two seconds.
+@MainActor
+private func breath() async {
+    let clock = ContinuousClock(), end = clock.now + .seconds(2)
+    var calm = 0
+    while calm < 3, clock.now < end {
+        let start = clock.now
+        try? await Task.sleep(for: .milliseconds(25))
+        calm = clock.now - start < .milliseconds(60) ? calm + 1 : 0
+    }
+}
+
 /// Everything from the first launch to the map. The map itself is built as soon as nothing is missing anymore.
 struct EntryRoot: View {
     let tracker: TrackingService
@@ -220,9 +237,9 @@ struct EntryRoot: View {
     private var world: EntryWorld {
         EntryWorld(account: account, sharing: sharing) { group, starts in
             opened = (group, starts)
-            // The map under it gets a moment to be built, or the sheet would stand still on its way down.
+            // The map under it is built first, or the sheet would stand still on its way down.
             Task {
-                try? await Task.sleep(for: .milliseconds(80))
+                await breath()
                 entry.leave(calm: reduceMotion)
             }
         }

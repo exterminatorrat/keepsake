@@ -220,6 +220,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let pan = PanelFinger(target: self, action: #selector(drag))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
+        pan.missed = { [weak self] move, speed in self?.finish(move, speed) }
         sheet.addGestureRecognizer(pan)
     }
 
@@ -349,7 +350,8 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
 
     // MARK: The finger
 
-    @objc private func drag(_ pan: UIPanGestureRecognizer) {
+    @objc private func drag(_ pan: PanelFinger) {
+        pan.isHeard = true
         let move = pan.translation(in: view), speed = pan.velocity(in: view)
         if isSideways {
             switch pan.state {
@@ -374,6 +376,13 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         case .cancelled, .failed: settle()
         default: break
         }
+    }
+
+    /// A finger that came and went without a word still gets where it was going.
+    private func finish(_ move: CGPoint, _ speed: CGPoint) {
+        if isSideways { sideways?.ended(move.x, speed.x); return }
+        held = (catchIt(), panel.stop)
+        release(move.y, speed.y)
     }
 
     private func carry(_ move: CGFloat) {
@@ -422,11 +431,15 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
     /// Gives way to the list inside at full height, and takes over when that is at its start and the finger pulls down.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-        let speed = pan.velocity(in: view)
-        let point = pan.location(in: content.view)
+        let move = pan.translation(in: view)
+        var speed = pan.velocity(in: view)
+        // A finger that is first heard of when it is already far away has no speed yet.
+        if speed == .zero { speed = move }
+        // Where it was put down, which can be above a list that it has reached by now.
+        let now = pan.location(in: content.view), point = CGPoint(x: now.x - move.x, y: now.y - move.y)
         isSideways = abs(speed.x) > abs(speed.y)
         if isSideways {
-            if let sideways, sideways.band?.contains(point.y - pan.translation(in: view).y) ?? true { return true }
+            if let sideways, sideways.band?.contains(point.y) ?? true { return true }
             guard panel.stop != .full else { return false }
             isSideways = false
             // A row of faces that goes on past the edge takes this finger itself.
@@ -462,6 +475,25 @@ struct ScrollsWhenOpen: ViewModifier {
 
 /// Once a finger moves the sheet, no button under it can take that finger back.
 private final class PanelFinger: UIPanGestureRecognizer {
+    /// Called with how far and how fast, when a whole move was over before any of it was told.
+    var missed: (CGPoint, CGPoint) -> Void = { _, _ in }
+    var isHeard = false
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if numberOfTouches == 0 { isHeard = false }
+        super.touchesBegan(touches, with: event)
+    }
+
+    /// With so few words from a finger that it has begun and ended by the second, the system can leave out both.
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        guard state == .ended, !isHeard else { return }
+        let move = translation(in: nil), speed = velocity(in: nil)
+        DispatchQueue.main.async { [self] in
+            if !isHeard { missed(move, speed) }
+        }
+    }
+
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { other is UIPanGestureRecognizer && super.canBePrevented(by: other) }
 }
 

@@ -64,6 +64,13 @@ private struct DayBoard: View {
         // With Reduce Motion nothing travels. One height fades into the other.
         let isFlat = panel.nearest == .full && !detail.isQuiet, fixed: CGFloat? = reduceMotion ? isFlat ? 1 : 0 : nil
         ZStack(alignment: .topLeading) {
+            // While one height fades into the other, the person's own panel under both must not show through.
+            if reduceMotion {
+                VStack(spacing: 0) {
+                    detail.person.color.sky.frame(height: detail.plan.flatHeight)
+                    Color.white
+                }
+            }
             ZStack(alignment: .topLeading) {
                 DayScene(panel: panel, stage: stage, open: open, detail: detail, isFlat: isFlat, fixed: fixed)
                 DayUnder(panel: panel, stage: stage, open: open, detail: detail, isOpen: isFlat, isBuilt: isBuilt || isFlat, fixed: fixed)

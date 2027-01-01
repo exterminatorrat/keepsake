@@ -68,6 +68,7 @@ struct EntryView: View {
                 .frame(width: stage.width, height: stage.size.height)
                 .offset(y: reduceMotion ? 0 : entry.slide * (height + stage.foot + 90))
                 .opacity(reduceMotion ? 1 - entry.slide : 1)
+                .zIndex(1)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }
         }
@@ -129,8 +130,13 @@ struct EntryView: View {
         .clipShape(SheetEdge())
         .background { SheetEdge().fill(.white).shadow(color: .ink.opacity(0.12), radius: 8, y: -2) }
         .background(alignment: .topLeading) { standing(stage) }
+        // The sheet grows together with the words on it, or its edge would be there before them.
+        .animation(reduceMotion ? .easeOut(duration: 0.2) : entry.makesRoom, value: trouble)
         .accessibilityElement(children: .contain)
     }
+
+    /// Whatever a page has to say about what went wrong.
+    private var trouble: String { [entry.problem, entry.answer?.sentence(), world.account?.form.errorMessage].compactMap { $0 }.joined() }
 
     /// The old words go first, and the new ones come up a little.
     private var turn: AnyTransition {

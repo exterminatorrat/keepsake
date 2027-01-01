@@ -144,6 +144,7 @@ struct EveryoneScreen: View {
                                 open.turnMonth(by: PageTurn.step(drag.translation.width, drag.velocity.width), of: DayCalendar.months(days))
                             }
                         })
+                        .zIndex(1)
                         .transition(.opacity)
                 }
             }

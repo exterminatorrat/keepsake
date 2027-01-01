@@ -561,8 +561,6 @@ struct JoinPage: View {
         if case .alreadyIn = entry.answer { return nil }
         return entry.answer?.sentence() ?? entry.problem
     }
-    /// A code or a group that says no. Everything else can simply be sent again.
-    private var isRefused: Bool { if case .notAsked = entry.answer { false } else { entry.answer?.group == nil && entry.answer != nil } }
     /// The one you are in already.
     private var known: SharingGroup? { if case .alreadyIn(let id) = entry.answer { world.group(id) } else { nil } }
 
@@ -591,10 +589,10 @@ struct JoinPage: View {
                 EntryButton(title: "Join", look: canSend ? .main : .off, isWorking: entry.isWorking, action: send)
             }
         }
-        .animation(.easeOut(duration: 0.2).delay(isRefused ? 0.12 : 0), value: problem)
+        .animation(entry.makesRoom, value: problem)
     }
 
-    private var canSend: Bool { entry.code.isComplete && !isRefused }
+    private var canSend: Bool { entry.code.isComplete && !entry.isRefused }
 
     // MARK: The code
 
@@ -619,8 +617,8 @@ struct JoinPage: View {
     }
 
     private func place(_ index: Int, piece: CGFloat) -> some View {
-        let letter = entry.code.places[index], isNext = entry.caret == index && !isRefused
-        let color: Color = isRefused ? .destructive : isNext ? .teal : letter == nil ? .land : .edge
+        let letter = entry.code.places[index], isNext = entry.caret == index && !entry.isRefused
+        let color: Color = entry.isRefused ? .destructive : isNext ? .teal : letter == nil ? .land : .edge
         return ZStack(alignment: .top) {
             Color.clear
             if let letter {

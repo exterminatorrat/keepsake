@@ -335,9 +335,10 @@ struct QuestionCard: View {
         var body: some View {
             ZStack(alignment: .bottom) {
                 if let asked = question {
-                    Color.ink.opacity(0.38).contentShape(.rect).onTapGesture { if !isWorking { question = nil } }.transition(.opacity).accessibilityHidden(true)
+                    Color.ink.opacity(0.38).contentShape(.rect).onTapGesture { if !isWorking { question = nil } }.zIndex(1).transition(.opacity).accessibilityHidden(true)
                     QuestionCard(question: asked, isWorking: $isWorking) { question = nil }
                         .padding(8)
+                        .zIndex(2)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 }
             }

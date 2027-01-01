@@ -17,6 +17,33 @@ enum HomeTab: String, CaseIterable {
     }
 }
 
+/// The tabs beside the map. The next one comes up over the last, so the map never shows between them.
+struct TabPages: View {
+    let tab: HomeTab
+    let size: CGSize
+    let top: CGFloat
+    let you: Likeness
+    @State private var seen: Set<HomeTab> = []
+
+    var body: some View {
+        ZStack {
+            Color.white
+            ForEach(HomeTab.allCases.filter { $0 != .groups && ($0 == tab || seen.contains($0)) }, id: \.self) { page in
+                let isOn = page == tab
+                TabPage(tab: page, size: size, top: top, you: you)
+                    .opacity(isOn ? 1 : 0)
+                    .animation(isOn ? .easeOut(duration: 0.2) : .linear(duration: 0.01).delay(0.2), value: isOn)
+                    .zIndex(isOn ? 1 : 0)
+                    .allowsHitTesting(isOn)
+                    .accessibilityHidden(!isOn)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .onChange(of: tab, initial: true) { seen.insert(tab) }
+    }
+}
+
 /// A tab that isn't built yet: what it will be for, and a picture of it that stands on the tab bar.
 struct TabPage: View {
     let tab: HomeTab
