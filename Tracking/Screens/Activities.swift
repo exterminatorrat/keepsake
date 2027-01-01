@@ -50,8 +50,10 @@ final class Activities {
         lines[key(person, group, date)]
     }
 
-    func load(_ person: Person, in group: SharingGroup.ID, on date: Date) async {
+    /// `again` is for a day that couldn't be read. Until it is there, it is being waited for.
+    func load(_ person: Person, in group: SharingGroup.ID, on date: Date, again: Bool = false) async {
         let key = key(person, group, date)
+        if again { days[key] = nil }
         guard let history = person.isYou ? yours : people.history(of: person.id, in: group) else {
             days[key] = .notShared
             return

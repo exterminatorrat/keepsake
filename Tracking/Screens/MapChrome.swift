@@ -7,6 +7,8 @@ struct HomeTop: View {
     let isDark: Bool
     /// The card with all groups grows out of the name, and for as long as it is there it stands in for it.
     let choosing: Growth
+    /// While a day is open only the way back is up here.
+    var isAway = false
     let settings: () -> Void
     let choose: () -> Void
     @Environment(\.comesLater) private var comesLater
@@ -29,6 +31,9 @@ struct HomeTop: View {
         }
         .frame(maxWidth: .infinity)
         .offset(y: stage.controls)
+        .opacity(isAway ? 0 : 1)
+        .allowsHitTesting(!isAway)
+        .accessibilityHidden(isAway)
     }
 }
 
@@ -66,7 +71,10 @@ struct MapButtons: View {
     let isDark: Bool
     /// The card for the map's style grows out of the lower button.
     let styling: Growth
-    let locate: () -> Void
+    /// Back to the whole day, while one leg of it is chosen. Its place is there for as long as a day is open.
+    var whole: (isShown: Bool, go: () -> Void)?
+    /// Nil where whoever the map is about never leaves it.
+    let locate: (() -> Void)?
     let change: () -> Void
 
     /// Where the lower button is over a sheet whose upper edge is at `top`.
@@ -75,13 +83,34 @@ struct MapButtons: View {
     }
 
     var body: some View {
-        VStack(spacing: Self.gap) {
-            MapButton(icon: "locate", label: "Show where you are", isDark: isDark, action: locate)
-                .opacity(styling.isOpen ? 0 : 1)
-            MapButton(icon: "map.fold", label: "Map style, \(style.rawValue.capitalized)", size: 22, isDark: isDark, action: change)
-                .opacity(styling.hidesButton ? 0 : 1)
+        VStack(alignment: .trailing, spacing: Self.gap) {
+            if let locate {
+                MapButton(icon: "locate", label: "Show where you are", isDark: isDark, action: locate)
+                    .opacity(styling.isOpen ? 0 : 1)
+            }
+            HStack(spacing: Self.gap) {
+                if let whole { wholeDay(whole.isShown, whole.go) }
+                MapButton(icon: "map.fold", label: "Map style, \(style.rawValue.capitalized)", size: 22, isDark: isDark, action: change)
+                    .opacity(styling.hidesButton ? 0 : 1)
+            }
         }
         .padding(.trailing, 16)
         .padding(.bottom, Self.gap)
+    }
+
+    private func wholeDay(_ isShown: Bool, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            Text("Whole day").inter(17, 600, isDark ? .white : .ink, line: 22)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 116, minHeight: Stage.control)
+                .background(isDark ? Color.night : .white, in: .capsule)
+                .floats()
+        }
+        .buttonStyle(PressStyle())
+        .opacity(isShown && !styling.isOpen ? 1 : 0)
+        .animation(.easeOut(duration: 0.2), value: isShown)
+        .allowsHitTesting(isShown)
+        .accessibilityHidden(!isShown)
+        .accessibilityIdentifier("whole-day")
     }
 }

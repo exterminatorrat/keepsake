@@ -6,6 +6,8 @@ struct DayRows: View {
     let list: DayList
     let color: PersonColor
     let scale: CGFloat
+    /// The leg that is on the map.
+    var chosen: Int?
     /// Nil where a row leads nowhere.
     var choose: ((DayList.Row) -> Void)?
 
@@ -15,7 +17,9 @@ struct DayRows: View {
                 if let choose {
                     Button { choose(row) } label: { DayRow(row: row, list: list, color: color, scale: scale) }
                         .buttonStyle(PressStyle())
+                        .background(row.leg == chosen ? color.sky : .clear)
                         .accessibilityLabel(row.spoken)
+                        .accessibilityAddTraits(row.leg == chosen ? .isSelected : [])
                         .accessibilityHint("Shows it on the map")
                         .accessibilityIdentifier("leg-\(row.leg)")
                 } else {

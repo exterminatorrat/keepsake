@@ -35,7 +35,10 @@ final class Panel {
 
     /// What a finger that moves sideways does, like going to the next person.
     struct Sideways {
-        let changed: (CGFloat) -> Void
+        /// Only a finger that lands here, counted from the sheet's edge. Nil is anywhere on it.
+        var band: ClosedRange<CGFloat>?
+        /// How far it has moved, and where it is across the sheet.
+        let changed: (CGFloat, CGFloat) -> Void
         /// How far it moved, and how fast.
         let ended: (CGFloat, CGFloat) -> Void
     }
@@ -350,7 +353,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let move = pan.translation(in: view), speed = pan.velocity(in: view)
         if isSideways {
             switch pan.state {
-            case .began, .changed: sideways?.changed(move.x)
+            case .began, .changed: sideways?.changed(move.x, pan.location(in: view).x)
             case .ended: sideways?.ended(move.x, speed.x)
             default: sideways?.ended(0, 0)
             }
@@ -423,7 +426,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let point = pan.location(in: content.view)
         isSideways = abs(speed.x) > abs(speed.y)
         if isSideways {
-            if sideways != nil { return true }
+            if let sideways, sideways.band?.contains(point.y - pan.translation(in: view).y) ?? true { return true }
             guard panel.stop != .full else { return false }
             isSideways = false
             // A row of faces that goes on past the edge takes this finger itself.

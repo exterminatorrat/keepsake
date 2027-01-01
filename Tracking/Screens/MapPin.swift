@@ -6,11 +6,13 @@ struct MapPin: View {
         case usual = 52, chosen = 84
         /// Everyone else while one person is open.
         case others = 36
+        /// On the route of a whole day, which matters more there than the face.
+        case day = 44
 
         /// Every size is the same drawing.
         var scale: CGFloat { rawValue / 52 }
         /// From the middle of the circle down to the tip.
-        var rise: CGFloat { 33.2 * scale }
+        var rise: CGFloat { self == .day ? 30 : 33.2 * scale }
     }
 
     let likeness: Likeness
@@ -19,23 +21,23 @@ struct MapPin: View {
     let badge: Badge?
 
     var body: some View {
-        let scale = size.scale, isChosen = size == .chosen
-        let ring: CGFloat = 3, isBroken = isChosen && !isLive
+        let scale = size.scale, isChosen = size == .chosen || size == .day
+        let ring: CGFloat = size == .day ? 2.5 : 3, gap: CGFloat = size == .day ? 1.5 : 3, isBroken = isChosen && !isLive
         ZStack(alignment: .top) {
             Outline().fill(isChosen ? likeness.color.ink : .white)
             if isChosen {
                 Circle().fill(.white).padding(isBroken ? 0 : ring)
                     // Twenty whole dashes go around.
-                    .overlay { if isBroken { Circle().inset(by: ring / 2).stroke(likeness.color.ink, style: StrokeStyle(lineWidth: ring, dash: [7.5, 5.2235])) } }
+                    .overlay { if isBroken { Circle().inset(by: ring / 2).stroke(likeness.color.ink, style: StrokeStyle(lineWidth: ring, dash: size == .day ? [3.9, 2.617] : [7.5, 5.2235])) } }
                     .frame(height: size.rawValue)
             }
-            Face(likeness: likeness, size: size.rawValue - ring * (isChosen ? 4 : 2), isDashed: !isLive && !isChosen, isFlat: size == .others)
+            Face(likeness: likeness, size: size.rawValue - 2 * (ring + (isChosen ? gap : 0)), isDashed: !isLive && !isChosen, isFlat: size == .others)
                 .frame(width: size.rawValue, height: size.rawValue)
         }
         .frame(width: size.rawValue, height: size.rawValue / 2 + size.rise)
         .shade(0x17172F, 0.22, y: 2, blur: 5)
         .overlay(alignment: .topLeading) {
-            if let badge, size != .others {
+            if let badge, size != .others, size != .day {
                 BadgeView(badge: badge, color: likeness.color.ink).position(x: 46 * scale, y: 46 * scale)
             }
         }

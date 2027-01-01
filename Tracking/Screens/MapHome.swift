@@ -4,7 +4,6 @@ import UIKit
 
 enum Route: Hashable {
     case activity
-    case day(Person, Date)
     case groupDay(Date)
     case item(ActivityItem)
     case settings(SettingsPage)
@@ -38,16 +37,20 @@ struct MapHome: View {
     @State private var look: MapLook
     @State private var scene: MapScene
     @State private var turn = PageTurn()
-    @State private var shelf = DetailShelf()
+    @State private var shelf = DetailShelf<PersonDetail.Key, PersonDetail>()
     @State private var rehearsal = Rehearsal.waits
     /// The height the group's panel goes back to.
     @State private var former = Panel.Stop.middle
     @State private var question: Question?
     @ScaledMetric private var textScale: CGFloat = 1
     @State private var wantsStart = false
+    /// The day that is open over the same map and in the same panel.
+    @State private var open: OpenDay?
+    @State private var everyone: EveryoneSlide
+    @State private var dayShelf = DetailShelf<DayDetail.Key, DayDetail>()
 
     init(tracker: TrackingService, activities: Activities, path: [Route] = [], choosing: Bool = false, memberID: Person.ID? = nil,
-         stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, later: String? = nil, styling: Bool = false, settings: [Route]? = nil) {
+         stop: Panel.Stop? = nil, groupID: SharingGroup.ID? = nil, later: String? = nil, styling: Bool = false, settings: [Route]? = nil, open: OpenDay? = nil, everyone: Date? = nil) {
         self.tracker = tracker
         self.activities = activities
         _path = State(initialValue: path)
@@ -61,6 +64,8 @@ struct MapHome: View {
         _memberID = State(initialValue: memberID)
         _groupID = State(initialValue: groupID)
         _later = State(initialValue: later)
+        _open = State(initialValue: open)
+        _everyone = State(initialValue: EveryoneSlide(date: everyone))
         _panel = State(initialValue: Panel(stop ?? .middle))
     }
 
@@ -77,7 +82,7 @@ struct MapHome: View {
     private var isConnected: Bool { if case .offline = people.sync { false } else { true } }
     /// Without a connection everyone stays where they were, and the heading says when that was.
     private var offline: GroupPanel.Offline? {
-        isConnected || isAlone ? nil : GroupPanel.Offline(since: people.refreshedAt ?? everyone.filter { !$0.isYou }.compactMap(\.lastConnected).max())
+        isConnected || isAlone ? nil : GroupPanel.Offline(since: people.refreshedAt ?? everyoneHere.filter { !$0.isYou }.compactMap(\.lastConnected).max())
     }
     private var motion: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.36, bounce: 0.06) }
 
@@ -88,10 +93,16 @@ struct MapHome: View {
                     let stage = Self.stage(proxy)
                     // The very first pass has no size yet, and Apple's map never recovers from a camera made for one.
                     if proxy.size.width > 0, proxy.size.height > 0 {
-                        screen(stage, members: members, now: activities.now)
-                            .frame(width: stage.size.width, height: stage.size.height)
-                            .ignoresSafeArea()
-                            .environment(\.topShift, stage.top)
+                        ZStack {
+                            screen(stage, members: members, now: activities.now)
+                                .modifier(EveryoneSlide.Place(slide: everyone, isMap: true, width: stage.size.width))
+                                .accessibilityHidden(everyone.isFront)
+                                .zIndex(everyone.isUnder ? 1 : 0)
+                            if let date = everyone.date { everyonesDay(stage, date).zIndex(0.5) }
+                        }
+                        .frame(width: stage.size.width, height: stage.size.height)
+                        .ignoresSafeArea()
+                        .environment(\.topShift, stage.top)
                     }
                 }
             }
@@ -113,6 +124,8 @@ struct MapHome: View {
             slide.close()
             choosing.close()
             path = []
+            everyone.drop()
+            open = nil
             memberID = nil
             groupID = id
             panel.move(to: .middle, animated: false)
@@ -124,16 +137,23 @@ struct MapHome: View {
         .task(id: Refresh(state: tracker.state, onScreen: isOnScreen, group: group.id)) { await refresh() }
         .task(id: Watch(onScreen: isOnScreen, group: group.id)) { if isOnScreen { await people.watch(group.id) } }
         .task(id: members.contains { $0.position != nil }) { await rehearse() }
+        .task(id: Reading(day: open.map(ObjectIdentifier.init), isConnected: isConnected)) { await readOpenDay() }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: look) { if !Demo.isOn { look.save() } }
         // Only the clock and the battery above all this turn white.
-        .preferredColorScheme(scene.isDark || slide.isOpen ? .dark : .light)
+        .preferredColorScheme(scene.isDark && !everyone.isFront || slide.isOpen ? .dark : .light)
         .onChange(of: phase) { continueStart() }
     }
 
     /// Pages about the map go over it, and everything about sharing opens in settings.
     private func go(_ route: Route) {
-        if case .settings = route { openSettings([route]) } else { path.append(route) }
+        switch route {
+        case .settings: openSettings([route])
+        case .groupDay(let date):
+            path = []
+            everyone.open(date, calm: reduceMotion)
+        default: path.append(route)
+        }
     }
 
     private func openSettings(_ path: [Route] = []) {
@@ -149,13 +169,9 @@ struct MapHome: View {
 
     @ViewBuilder private func destination(_ route: Route) -> some View {
         switch route {
-        case .activity: GroupActivity(activities: activities, group: group, members: members) { path.append($0) }
-        case .day(let person, let date):
-            DayHistoryScreen(activities: activities, group: group, person: person, date: date) { path.append($0) }
-        case .groupDay(let date):
-            GroupDayScreen(activities: activities, group: group, you: you, date: date) { path.append($0) }
+        case .activity: GroupActivity(activities: activities, group: group, members: members) { go($0) }
         case .item(let item): ItemScreen(item: item, roads: activities.roads)
-        case .settings: EmptyView()
+        case .settings, .groupDay: EmptyView()
         case .page(let page): GroupPageView(page: page, people: people, group: group)
         }
     }
@@ -163,9 +179,9 @@ struct MapHome: View {
     // MARK: People
 
     /// The group with you as one of its people, whoever is on the move first.
-    private var members: [Person] { order.arrange(everyone, now: activities.now, isHeld: panel.isHeld) }
+    private var members: [Person] { order.arrange(everyoneHere, now: activities.now, isHeld: panel.isHeld) }
     /// The same people in the group's own order, which never changes by itself.
-    private var everyone: [Person] { people.people(in: group.id) + [you] }
+    private var everyoneHere: [Person] { people.people(in: group.id) + [you] }
 
     private var you: Person {
         // The tracker knows its newest place without reading a whole day. Pictures of the design have only days.
@@ -194,7 +210,7 @@ struct MapHome: View {
             let status = status(now: now)
             if status.tone != .good { problem = status }
         }
-        let key = DetailShelf.Key(person: person, you: members.last { $0.isYou }?.position?.point, group: group.id, width: width, scale: textScale,
+        let key = PersonDetail.Key(person: person, you: members.last { $0.isYou }?.position?.point, group: group.id, width: width, scale: textScale,
                                   time: Int(now.timeIntervalSinceReferenceDate / 30), status: [problem?.title, problem?.detail])
         return shelf.detail(key) {
             PersonDetail(person, members: members, activities: activities, group: group.id, width: width, textScale: textScale, now: now, status: problem)
@@ -218,15 +234,16 @@ struct MapHome: View {
     private func screen(_ stage: Stage, members: [Person], now: Date) -> some View {
         let person = members.first { $0.id == memberID }
         let detail = person.map { self.detail($0, members: members, width: stage.size.width, now: now) }
+        let day = open.flatMap { open in detail.map { self.day(open, $0, members: members, width: stage.size.width, now: now) } }
         return ZStack(alignment: .topLeading) {
-            map(stage, detail: detail, members: members, now: now)
-            overMap(stage, detail: detail, members: members, now: now)
-            TabBar(height: stage.tabs) { if memberID == nil { panel.move(to: .middle) } else { showGroup() } }
+            map(stage, detail: detail, day: day, members: members, now: now)
+            overMap(stage, detail: detail, day: day, members: members, now: now)
+            bottom(stage, day: day, now: now)
                 .offset(y: stage.tabBar)
                 .leaves(styling.isOpen, by: stage.tabs + 40)
-            top(stage)
+            top(stage, members)
             if styling.isShown {
-                MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - heights(stage, detail)[panel.stop], width: stage.size.width),
+                MapStyleCard(stage: stage, button: MapButtons.lower(stage.size.height - heights(stage, detail, day)[panel.stop], width: stage.size.width),
                              growth: styling, scene: scene, look: $look)
             }
             if choosing.isShown {
@@ -243,10 +260,11 @@ struct MapHome: View {
         }
         .onAppear {
             if let memberID, turn.order.isEmpty { turn.open(memberID, in: members) }
-            if target == nil { target = aim(stage, detail, members) }
+            if target == nil { target = open == nil ? aim(stage, detail, members) : day?.target(open?.aimed, stage: stage, isWhole: open?.aimed == nil) ?? aim(stage, detail, members) }
         }
         .onChange(of: chosen(members).map { Chosen(id: $0.id, point: $0.position?.point) }) { old, new in
             // Someone else is not the same person in a new place.
+            if open != nil { return }
             if old?.id == new?.id {
                 follow(stage, detail, members, from: old?.point)
             } else if let memberID, new?.id == memberID, !hand.hasMoved {
@@ -255,6 +273,7 @@ struct MapHome: View {
             }
         }
         .onChange(of: Aim(person: memberID, group: group.id, stage: stage, placed: Set(members.filter { $0.position != nil }.map(\.id)))) { old, new in
+            if open != nil { return }
             // A screen that gets its real size or margins only now was never seen with the others.
             let isSameScreen = old.stage == new.stage
             if old.isSameView(as: new), !old.placed.isEmpty {
@@ -265,13 +284,27 @@ struct MapHome: View {
                 if person?.position != nil { go(to: aim(stage, detail, members)) }
             } else if isSameScreen || !hand.hasMoved { go(to: aim(stage, detail, members), glides: isSameScreen) }
         }
-        .onChange(of: everyone.compactMap { $0.position?.point }) { _, points in makeRoom(for: points, stage, members) }
+        .onChange(of: everyoneHere.compactMap { $0.position?.point }) { _, points in makeRoom(for: points, stage, members) }
     }
 
-    private func top(_ stage: Stage) -> some View {
-        HomeTop(stage: stage, group: group, isDark: scene.isDark, choosing: choosing, settings: { openSettings() }) {
-            choosing.open(calm: reduceMotion)
-            Task { await people.lookAround() }
+    private func top(_ stage: Stage, _ members: [Person]) -> some View {
+        ZStack(alignment: .topLeading) {
+            HomeTop(stage: stage, group: group, isDark: scene.isDark, choosing: choosing, isAway: open != nil, settings: { openSettings() }) {
+                choosing.open(calm: reduceMotion)
+                Task { await people.lookAround() }
+            }
+            .animation(.easeOut(duration: open == nil ? 0.2 : 0.12), value: open == nil)
+            ZStack {
+                if open != nil {
+                    MapButton(icon: "back.day", label: "Back", isDark: scene.isDark) { closeDay(stage, members) }
+                        .accessibilityIdentifier("back-day")
+                        .accessibilitySortPriority(3)
+                        .background { EdgeSwipe { closeDay(stage, members) } }
+                        .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.12))))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: open == nil)
+            .offset(x: 16, y: stage.controls)
         }
     }
 
@@ -291,7 +324,7 @@ struct MapHome: View {
 
     /// Who the map is about. Without a place for the one you picked, it still shows where the others are.
     private func chosen(_ members: [Person]) -> Person? {
-        members.first { $0.id == memberID && $0.position != nil } ?? everyone.first { $0.position != nil }
+        members.first { $0.id == memberID && $0.position != nil } ?? everyoneHere.first { $0.position != nil }
     }
 
     private struct Chosen: Equatable {
@@ -335,16 +368,20 @@ struct MapHome: View {
         go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? .usual : .chosen, stage))))
     }
 
-    private func map(_ stage: Stage, detail: PersonDetail?, members: [Person], now: Date) -> some View {
+    private func map(_ stage: Stage, detail: PersonDetail?, day: DayDetail?, members: [Person], now: Date) -> some View {
+        // On the map of someone's day nobody else is in the way. Of someone with private days it shows only where they are.
+        let isDay = day != nil && day?.state != .closed
         let marks = members.compactMap { person in
             person.position.map {
                 MapMark(person: person, point: $0.point, isLive: person.isLive(now: now),
-                        size: memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
+                        size: day != nil ? .day : memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
             }
-        }
-        return PeopleMap(marks: marks, route: detail.flatMap(route), target: target ?? aim(stage, detail, members), look: look, scene: scene,
-                         // Apple's words stay above the card with the styles too, so that nothing shifts when it opens.
-                         bottom: max(stage.size.height - stage.home.low, 8 + MapStyleCard.usualHeight), hand: hand, select: select) { if memberID != nil { showGroup() } }
+        }.filter { day == nil || $0.id == memberID }
+        return HomeMap(marks: isDay ? [] : marks, route: isDay ? nil : detail.flatMap(route), target: target ?? aim(stage, detail, members), look: look, scene: scene,
+                       // Apple's words stay above the card with the styles too, so that nothing shifts when it opens.
+                       bottom: max(stage.size.height - stage.home.low, 8 + MapStyleCard.usualHeight), hand: hand, stage: stage,
+                       day: isDay ? open.flatMap { open in day.map { (open, $0) } } : nil, select: { if day == nil { select($0) } },
+                       tapped: { if day == nil, memberID != nil { showGroup() } }, go: { go(to: $0) })
             .onAppear { scene.spot = CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + stage.home.middle) / 2) }
     }
 
@@ -357,22 +394,23 @@ struct MapHome: View {
     // MARK: Panel
 
     /// What someone's panel needs, which is the same for everyone at the usual size of text.
-    private func heights(_ stage: Stage, _ detail: PersonDetail?) -> Panel.Heights {
+    private func heights(_ stage: Stage, _ detail: PersonDetail?, _ day: DayDetail? = nil) -> Panel.Heights {
+        if let open, let day { return open.isOlder ? calendarHeights(stage, day) : day.heights(stage, isWhole: open.isWhole) }
         guard let detail else { return stage.home }
         let middle = max(stage.home.full, stage.tabBar - detail.needed)
         return Panel.Heights(low: middle, middle: middle, full: stage.home.full)
     }
 
-    private func overMap(_ stage: Stage, detail: PersonDetail?, members: [Person], now: Date) -> some View {
-        let isHome = detail == nil, notice = self.notice(now: now), offline = self.offline, width = stage.size.width
+    private func overMap(_ stage: Stage, detail: PersonDetail?, day: DayDetail?, members: [Person], now: Date) -> some View {
+        let isHome = detail == nil, heights = heights(stage, detail, day), notice = self.notice(now: now), offline = self.offline, width = stage.size.width
         return PanelHost(
-            panel: panel, heights: heights(stage, detail),
-            sideways: detail.flatMap { detail in
-                turn.order.count < 2 ? nil : Panel.Sideways {
-                    turn.carry($0, from: turn.index(of: detail.person.id) ?? 0, width: width)
+            panel: panel, heights: heights,
+            sideways: day.map { along($0, now: now) } ?? detail.flatMap { detail in
+                turn.order.count < 2 ? nil : Panel.Sideways { move, _ in
+                    turn.carry(move, from: turn.index(of: detail.person.id) ?? 0, width: width)
                 } ended: { turnPage(by: PageTurn.step($0, $1)) }
             },
-            putAway: detail == nil ? nil : { showGroup() },
+            putAway: detail == nil || day != nil ? nil : { showGroup() },
             grabber: detail?.person.color.mid ?? .grabber
         ) {
             ZStack(alignment: .top) {
@@ -382,7 +420,7 @@ struct MapHome: View {
                 // Stays where it is under a person, so that going back has nothing to build.
                 Kept(key: GroupPanel.Key(stage: stage, group: group, members: members, now: now, offline: offline, notice: notice)) {
                     GroupPanel(panel: panel, stage: stage, group: group, members: members, activities: activities, now: now, offline: offline, notice: notice,
-                               select: select, open: { path.append($0) })
+                               select: select, open: { go($0) })
                 }
                 .equatable()
                 .opacity(isHome ? 1 : 0)
@@ -392,14 +430,19 @@ struct MapHome: View {
                     PersonPanel(panel: panel, stage: stage, turn: turn, detail: detail, other: { id in
                         members.first { $0.id == id }.map { self.detail($0, members: members, width: width, now: now) }
                     }, group: group, isSharing: people.isSharing(with: group.id), actions: actions(for: detail.person, now: now))
+                    .accessibilityHidden(day != nil)
                     .transition(.opacity)
                 }
+                if let open, let day { dayPanel(stage, open, day, now: now) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
             .animation(.easeOut(duration: 0.2), value: detail == nil)
+            .animation(.easeOut(duration: 0.2), value: day == nil)
         } floating: {
-            MapButtons(style: look.style, isDark: scene.isDark, styling: styling, locate: { locate(stage) }, change: { styling.open(calm: reduceMotion) })
+            MapButtons(style: look.style, isDark: scene.isDark, styling: styling, whole: open.map { open in (!open.isWhole, { open.chooseWhole() }) },
+                       locate: day == nil ? { locate(stage) } : nil, change: { styling.open(calm: reduceMotion) })
         }
+        .onChange(of: heights.low == heights.full) { _, isOne in if isOne, day != nil { panel.move(to: .middle) } }
         .leaves(styling.isOpen, by: stage.size.height)
     }
 
@@ -416,7 +459,7 @@ struct MapHome: View {
 
     private func actions(for person: Person, now: Date) -> PersonActions {
         PersonActions(
-            close: showGroup, directions: { directions(to: person) }, openDay: { path.append(.day(person, now)) }, openSharing: { openSettings([.settings(.sharing(group.id))]) },
+            close: showGroup, directions: { directions(to: person) }, openDay: { openDay(of: person, on: now) }, openSharing: { openSettings([.settings(.sharing(group.id))]) },
             reload: { Task { await activities.load(person, in: group.id, on: activities.now) } },
             share: { share(!people.isSharing(with: group.id)) }, turn: { turnPage(by: $0) }
         )
@@ -470,6 +513,141 @@ struct MapHome: View {
         let item = MKMapItem(placemark: MKPlacemark(coordinate: point.coordinate))
         item.name = person.name
         item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault])
+    }
+
+    // MARK: Someone's day
+
+    private struct Reading: Equatable {
+        let day: ObjectIdentifier?
+        let isConnected: Bool
+    }
+
+    private func day(_ open: OpenDay, _ detail: PersonDetail, members: [Person], width: CGFloat, now: Date) -> DayDetail {
+        let person = detail.person, date = open.shown, isToday = person.calendar.isDate(date, inSameDayAs: now)
+        let key = DayDetail.Key(person: person, day: person.calendar.startOfDay(for: date), you: members.last { $0.isYou }?.position?.point, group: group.id, width: width, scale: textScale,
+                                time: isToday ? Int(now.timeIntervalSinceReferenceDate / 30) : 0, words: isToday ? [detail.words.title, detail.words.second, detail.words.state] : [], offline: offline)
+        let day = dayShelf.detail(key) {
+            DayDetail(person, on: date, today: isToday ? detail : nil, members: members, activities: activities, group: group, width: width, textScale: textScale, now: now, offline: offline, after: open.last)
+        }
+        if day.isReady { open.last = day }
+        return day
+    }
+
+    private func openDay(of person: Person, on date: Date) {
+        guard open == nil else { return }
+        let day = OpenDay(person.id, on: date)
+        day.spread = hand.spread
+        styling.close()
+        withAnimation(.easeOut(duration: 0.26)) { open = day }
+        panel.move(to: panel.stop == .full ? .full : .middle)
+    }
+
+    /// Always one step, also from a leg that is chosen: to the person's panel, or to everyone's day.
+    private func closeDay(_ stage: Stage, _ members: [Person]) {
+        guard let day = open else { return }
+        guard !everyone.isUnder else { return closeDayOfEveryone(stage, members) }
+        withAnimation(.easeOut(duration: 0.2)) { open = nil }
+        panel.move(to: .middle)
+        let detail = members.first { $0.id == day.person }.map { self.detail($0, members: members, width: stage.size.width, now: activities.now) }
+        guard detail?.person.position != nil, var back = aim(stage, detail, members) else { return }
+        // As near as the map was before the day was opened.
+        if let spread = day.spread { (back.fit.spread, back.keepsZoom) = (spread, false) }
+        back.pace = 0.4
+        go(to: back)
+    }
+
+    private func everyonesDay(_ stage: Stage, _ date: Date) -> some View {
+        let members = everyoneHere
+        return EveryoneScreen(stage: stage, group: group, members: members, activities: activities, date: date, isFront: everyone.isFront,
+                              back: { everyone.close(calm: reduceMotion) }) { person, date in
+            everyone.openDay(calm: reduceMotion) {
+                former = panel.stop
+                turn.open(person.id, in: members)
+                target = nil
+                withoutAnimation {
+                    memberID = person.id
+                    open = OpenDay(person.id, on: date)
+                }
+                panel.move(to: .middle, animated: false)
+            }
+        }
+        .modifier(EveryoneSlide.Place(slide: everyone, isMap: false, width: stage.size.width))
+        .accessibilityHidden(!everyone.isFront)
+    }
+
+    private func closeDayOfEveryone(_ stage: Stage, _ members: [Person]) {
+        everyone.closeDay(calm: reduceMotion) {
+            withoutAnimation {
+                open = nil
+                memberID = nil
+            }
+            panel.move(to: former, animated: false)
+            go(to: aim(stage, nil, members), glides: false)
+        }
+    }
+
+    private func withoutAnimation(_ change: () -> Void) {
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still, change)
+    }
+
+    private func dayPanel(_ stage: Stage, _ open: OpenDay, _ day: DayDetail, now: Date) -> some View {
+        DayPanel(panel: panel, stage: stage, open: open, detail: day, days: DaysOpen(day.person, now: now), group: group.name, number: open.turns,
+                 retry: { Task { await activities.load(day.person, in: group.id, on: open.date, again: true) } }, turn: { turn(open, to: $0, day.person) })
+            .transition(.asymmetric(insertion: .opacity.animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.26).delay(reduceMotion ? 0 : 0.06)), removal: .opacity.animation(.easeOut(duration: 0.2))))
+    }
+
+    private func turn(_ open: OpenDay, to date: Date, _ person: Person) {
+        open.turn(to: date, calendar: person.calendar) { await read(person, on: date) }
+    }
+
+    private func read(_ person: Person, on date: Date) async {
+        switch activities.day(person, in: group.id, on: date) {
+        // Today is read again and again as long as the map is there, and a day that is over stays as it was.
+        case .ready, .notShared: break
+        case .loading: await activities.load(person, in: group.id, on: date)
+        case .failed: await activities.load(person, in: group.id, on: date, again: true)
+        }
+    }
+
+    /// When a day opens, and by itself when the connection is back.
+    private func readOpenDay() async {
+        guard let open, let person = members.first(where: { $0.id == open.person }) else { return }
+        await read(person, on: open.date)
+    }
+
+    private func calendarHeights(_ stage: Stage, _ day: DayDetail) -> Panel.Heights {
+        let days = DaysOpen(day.person, now: activities.now)
+        let top = max(stage.home.full, stage.tabBar - DayCalendar.height(days.line(day.person.name, group: group.name), width: stage.size.width, scale: day.plan.scale))
+        return Panel.Heights(low: top, middle: top, full: top)
+    }
+
+    /// A finger that goes along the ground, or turns the months of the calendar.
+    private func along(_ day: DayDetail, now: Date) -> Panel.Sideways? {
+        guard let open else { return nil }
+        if open.isOlder {
+            let count = DayCalendar.months(DaysOpen(day.person, now: now))
+            return count < 2 ? nil : Panel.Sideways { _, _ in } ended: { open.turnMonth(by: PageTurn.step($0, $1), of: count) }
+        }
+        guard day.isReady, !day.isQuiet, panel.stop == .middle else { return nil }
+        let ground = day.picture.ground, list = day.list
+        return Panel.Sideways(band: day.band) { _, x in open.pass(ground.leg(at: x, chosen: open.leg), in: list) } ended: { _, _ in open.rest() }
+    }
+
+    /// The tabs, and while a day is open the days of its week, in the same white bar.
+    private func bottom(_ stage: Stage, day: DayDetail?, now: Date) -> some View {
+        let isWeek = day != nil && day?.state != .closed
+        let change = AnyTransition.asymmetric(insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 6)), removal: .opacity.combined(with: .offset(y: reduceMotion ? 0 : -6)))
+        return BottomBar(height: stage.tabs) {
+            if isWeek, let open, let day {
+                WeekBar(days: DaysOpen(day.person, now: now), date: open.date, color: day.person.color.ink, name: day.person.name, isOlder: open.isOlder, older: open.toggleOlder) { turn(open, to: $0, day.person) }
+                    .transition(change)
+            } else {
+                TabBar { if memberID == nil { panel.move(to: .middle) } else { showGroup() } }.transition(change)
+            }
+        }
+        .animation(.easeInOut(duration: 0.26).delay(isWeek && !reduceMotion ? 0.06 : 0), value: isWeek)
     }
 
     // MARK: Work
@@ -546,5 +724,69 @@ struct MapHome: View {
         case .notDetermined, .whileInUse: break
         case .denied, .restricted: wantsStart = false
         }
+    }
+}
+
+/// The one map, with everyone on it or with someone's whole day. On its own, so that a finger going along
+/// the ground draws only this again and not the screen around it.
+private struct HomeMap: View {
+    let marks: [MapMark]
+    let route: MapRoute?
+    let target: MapTarget?
+    let look: MapLook
+    let scene: MapScene
+    let bottom: CGFloat
+    let hand: MapHand
+    let stage: Stage
+    let day: (open: OpenDay, detail: DayDetail)?
+    let select: (Person) -> Void
+    /// A tap on nobody, while no day is open.
+    let tapped: () -> Void
+    let go: (MapTarget?) -> Void
+
+    /// What moves the map while a day is open: another day, another leg, and nothing else.
+    private struct Aim: Equatable {
+        let day: ObjectIdentifier
+        let turns: Int
+        let state: DayDetail.State
+        let leg: Int?
+        let stage: Stage
+    }
+
+    var body: some View {
+        let aim = day.map { Aim(day: ObjectIdentifier($0.open), turns: $0.open.turns, state: $0.detail.state, leg: $0.open.aimed, stage: stage) }
+        PeopleMap(marks: day.map { mark($0.detail, $0.open.leg) } ?? marks, route: route, day: day.flatMap { dress($0.detail, $0.open) },
+                  title: day.map { $0.detail.person.isYou ? "Map of your day" : "Map of \($0.detail.person.name)’s day" },
+                  target: target, look: look, scene: scene, bottom: bottom, hand: hand, select: select) { leg in
+            guard let day else { return tapped() }
+            // A tap on the map is seen on the map, so nothing has to be felt.
+            if day.detail.isReady, leg != nil || day.open.leg != nil { day.open.choose(leg, in: day.detail.list, isFelt: false) }
+        }
+        .onChange(of: aim) { old, new in
+            guard let day, let new, var next = day.detail.target(new.leg, stage: stage, isWhole: new.leg == nil) else { return }
+            next.pace = old?.day == new.day && old?.state == .ready ? 0.35 : 0.5
+            go(next)
+        }
+        .onChange(of: day?.detail.list) { _, list in if let list { day?.open.keep(list) } }
+        // Someone who is on their way right now stays in view, as long as the map is where it was put.
+        .onChange(of: day?.detail.map.face) { old, new in
+            guard let day, old != nil, let new, aim?.leg == nil, !hand.hasMoved, day.detail.isReady, !day.detail.span.isFinished,
+                  let target, let next = day.detail.fit(nil, stage: stage, isWhole: true) else { return }
+            let unit = MKMapPointsPerMeterAtLatitude(target.place.coordinate.latitude) * MapTarget.scale * target.fit.spread, there = MKMapPoint(new.coordinate)
+            let tip = CGPoint(x: target.fit.spot.x + (there.x - target.place.x) / unit, y: target.fit.spot.y + (there.y - target.place.y) / unit)
+            if !DayDetail.free(stage, edge: day.detail.heights(stage, isWhole: true).middle).insetBy(dx: -8, dy: -8).contains(tip) { go(next.target()) }
+        }
+    }
+
+    private func mark(_ detail: DayDetail, _ leg: Int?) -> [MapMark] {
+        guard detail.isReady, let point = detail.map.face(on: leg) else { return [] }
+        let isLast = leg == nil || leg == detail.list.rows.first?.leg
+        return [MapMark(person: detail.person, point: point, isLive: !(detail.isOld && isLast), size: .day)]
+    }
+
+    private func dress(_ detail: DayDetail, _ open: OpenDay) -> MapDayLook? {
+        guard detail.isReady else { return nil }
+        // The names come with the view they were placed for.
+        return MapDayLook(day: detail.map, leg: open.leg, names: open.aimed == open.leg ? detail.names(open.leg, stage: stage, isWhole: false) : [])
     }
 }

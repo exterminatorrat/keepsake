@@ -47,7 +47,8 @@ struct PersonWords: Equatable {
         }
         isLive = true
         let address = roads.address(of: person, at: position.point, you: you)
-        title = saved ?? address?.title ?? roads.near(position.point)
+        // A single line is a street at best, as in a list of a day.
+        title = saved ?? address.map { $0.second == nil ? "Near \($0.title)" : $0.title } ?? roads.near(position.point)
         second = saved == nil ? address?.second : address?.title
         let last = journal?.entries.last
         if let word = person.movement.now {
@@ -157,10 +158,7 @@ struct PersonScene: View, Equatable {
 
     @ViewBuilder private func stander(_ color: PersonColor) -> some View {
         if case .paused = picture.ground.end {
-            HStack(spacing: 7) {
-                ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 3.5).fill(color.ink).frame(width: 7, height: 24) }
-            }
-            .position(x: picture.ground.frame.now, y: picture.ground.level - 21)
+            PauseSign(color: color).position(x: picture.ground.frame.now, y: picture.ground.level - 21)
         } else if let figure, let stand = picture.stand(figure, on: nil) {
             // Where someone was last is a pale shape, because they may be anywhere by now.
             let isPale = words.isOld
@@ -174,6 +172,17 @@ struct PersonScene: View, Equatable {
         let place = words.isLive || words.isOld ? [words.spoken, words.title, words.second] : [words.title, words.second]
         return ([name] + place + [words.battery.map { "battery \($0) percent\(words.isOld ? " then" : "")" }])
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// Stands at Now in place of someone who doesn't share where they are.
+struct PauseSign: View {
+    let color: PersonColor
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 3.5).fill(color.ink).frame(width: 7, height: 24) }
+        }
     }
 }
 

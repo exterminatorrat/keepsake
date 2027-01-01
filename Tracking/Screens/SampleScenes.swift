@@ -216,7 +216,7 @@ private final class NeverRead: PagedHistory {
     }
 }
 
-private extension DayJournal.Point {
+extension DayJournal.Point {
     /// This many kilometers away.
     func moved(east: Double, north: Double) -> DayJournal.Point {
         DayJournal.Point(latitude: latitude + north / 110.57, longitude: longitude + east / (111.32 * cos(latitude * .pi / 180)))

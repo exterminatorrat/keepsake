@@ -32,6 +32,9 @@ struct DayPen {
         }
     }
 
+    /// Finer, where many days are under each other.
+    func times(_ size: CGFloat) -> DayPen { DayPen(width * size, dash.map { ($0.on * size, $0.off * size) }) }
+
     /// The gaps give a little, so that a dot or a dash stands at both ends.
     func style(over length: CGFloat) -> StrokeStyle {
         var style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
