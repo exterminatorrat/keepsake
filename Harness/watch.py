@@ -22,8 +22,9 @@ for _ in range(600):
 if pid is None: sys.exit("never started")
 print(time.time(), "started", pid, flush=True)
 if always:
-    time.sleep(11)
-    sample(pid, 16, "sample")
+    wait, long = ([int(n) for n in sys.argv[3:5]] + [16])[:2] if len(sys.argv) > 4 else (11, 16)
+    time.sleep(wait)
+    sample(pid, long, "sample")
     sys.exit()
 time.sleep(8)
 data = subprocess.run(["xcrun", "simctl", "get_app_container", device, "org.keepsake.local-tracking", "data"], capture_output=True, text=True).stdout.strip()

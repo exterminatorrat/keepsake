@@ -1,30 +1,53 @@
 [
  {
-  "name": "after-tests",
+  "name": "touch-panel",
   "ref": "",
   "phone": "iPhone 17 Pro",
-  "what": "test"
+  "what": "touch",
+  "tests": "testPanel testOpen testPerson"
  },
  {
-  "name": "look-pro",
+  "name": "touch-set",
   "ref": "",
   "phone": "iPhone 17 Pro",
-  "what": "look",
-  "screens": "map expanded low person-nora person-you picker style-standard set-home set sharing sign-in join joined ready before-asks invite explore camera friends memories day day-full day-private day-quiet day-nothing day-older everyone-day"
+  "what": "touch",
+  "tests": "testSettings testPicker testStyles"
  },
  {
-  "name": "look-huge",
+  "name": "touch-day",
   "ref": "",
   "phone": "iPhone 17 Pro",
-  "what": "look",
-  "text": "accessibility-large",
-  "screens": "joined before-asks ready join-refused mail-old alone day day-full day-journey day-quiet day-older day-nothing everyone-day"
+  "what": "touch",
+  "tests": "testDay testEveryone"
  },
  {
-  "name": "look-se",
+  "name": "touch-enter",
   "ref": "",
-  "phone": "iPhone SE (3rd generation)",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testEnter testJoin"
+ },
+ {
+  "name": "sample-day",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "sample": "14 60",
+  "tests": "testDay"
+ },
+ {
+  "name": "touch-calm",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "reduce": "yes",
+  "tests": "testDay testPanel"
+ },
+ {
+  "name": "look-max",
+  "ref": "",
+  "phone": "iPhone 17 Pro Max",
   "what": "look",
-  "screens": "joined before-asks ready join-refused map person-nora day day-journey day-quiet day-older day-nothing everyone-day"
+  "screens": "map expanded person-nora picker set style-standard sign-in join ready before-asks explore friends memories day day-full day-journey day-older everyone-day"
  }
 ]
