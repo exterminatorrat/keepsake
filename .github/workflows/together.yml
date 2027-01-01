@@ -1,6 +1,8 @@
 name: Together
 
 on:
+  push:
+    branches: ["check/polish"]
   pull_request:
     paths: ["Tracking/**", "Keepsake/**", "Keepsake.xcodeproj/**", "KeepsakeTests/**", "RecorderPilot/**", "Sync/**", "supabase/**", "Configuration/**", ".github/workflows/together.yml"]
 

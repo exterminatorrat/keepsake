@@ -30,7 +30,8 @@ struct PersonWords: Equatable {
             return
         }
         battery = person.batteryPercent
-        let saved = places.first { $0.contains(position.point) }?.name
+        // Someone passing through a saved place is on its road, as the list says too.
+        let saved = person.movement.now != nil && person.isLive(now: now) ? nil : places.first { $0.contains(position.point) }?.name
         let away = person.isYou ? nil : you.map { position.point.meters(to: $0) }
         func place(_ words: String, _ spoken: String) {
             state = [words, away.map(Self.away)].compactMap { $0 }.joined(separator: ", ")
@@ -140,14 +141,17 @@ struct PersonScene: View, Equatable {
     /// False for a moment while the scene opens, when the figure is still small.
     var isUp = true
 
+    /// How high the ground is when the scene begins to open. The figure's feet are on it all the way up.
+    private static let low: CGFloat = 0.5
+
     var body: some View {
         let color = PersonColor.all[look % PersonColor.all.count]
         ZStack(alignment: .topLeading) {
             color.sky
             GroundView(ground: ground, color: color, bottom: plan.height)
-                .scaleEffect(x: 1, y: isUp ? 1 : 0.3, anchor: UnitPoint(x: 0.5, y: ground.frame.base / plan.height))
+                .scaleEffect(x: 1, y: isUp ? 1 : Self.low, anchor: .bottom)
             groundWords.opacity(isUp ? 1 : 0)
-            stander(color)
+            stander(color).offset(y: isUp ? 0 : (1 - Self.low) * (plan.height - ground.level))
             SceneWords(name: name, words: words, plan: plan)
         }
         .frame(width: plan.width, height: plan.height, alignment: .topLeading)
@@ -167,7 +171,7 @@ struct PersonScene: View, Equatable {
             // Where someone was last is a pale shape, because they may be anywhere by now.
             let (left, isPale): (CGFloat, Bool) = if case .lastSeen(let point) = ground.end { (point.x - 35, true) } else { (plan.width - figure.inset, false) }
             FigureView(figure: figure, person: isPale ? color.mid : color.ink, ink: isPale ? color.mid : .ink)
-                .scaleEffect(isUp ? 1 : 0.4, anchor: .bottom)
+                .scaleEffect(isUp ? 1 : 0.6, anchor: .bottom)
                 .offset(x: left, y: ground.level - figure.size.height - figure.lift)
         }
     }

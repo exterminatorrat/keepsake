@@ -199,6 +199,8 @@ struct PersonPanel: View {
     var body: some View {
         let isOpen = panel.nearest == .full, index = turn.index(of: detail.person.id) ?? 0
         ZStack(alignment: .topLeading) {
+            // Covers the group's list while one fades into the other.
+            Color.white
             ScrollView {
                 ZStack(alignment: .topLeading) {
                     PersonPage(detail: detail, group: group, isSharing: isSharing, isOpen: isOpen, isReady: dayOf == detail.person.id || isOpen, actions: actions)

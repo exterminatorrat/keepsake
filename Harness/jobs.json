@@ -1,28 +1,7 @@
 [
- {
-  "name": "after-touch",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testOpen testPanel testPerson testSlow"
- },
- {
-  "name": "after-cards",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testSettings testPicker testStyles"
- },
- {
-  "name": "after-look",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "look"
- },
- {
-  "name": "after-tests",
-  "ref": "",
-  "phone": "iPhone 17 Pro",
-  "what": "test"
- }
+ {"name":"after-touch","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testPerson testOpen"},
+ {"name":"after-sample","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testOpen","sample":"yes"},
+ {"name":"look-small","ref":"","phone":"iPhone 16e","what":"look"},
+ {"name":"look-big","ref":"","phone":"iPhone 17 Pro Max","what":"look"},
+ {"name":"look-large-text","ref":"","phone":"iPhone 17 Pro","what":"look","text":"extra-extra-extra-large"}
 ]
