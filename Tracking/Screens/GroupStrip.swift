@@ -87,7 +87,6 @@ struct FaceLayer: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        // Names lie over every face, because some cross on the way.
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
             Text(row.person.name).inter(17, 600, line: 22, tracking: -0.2).fixedSize()
                 .modifier(NameInStrip(plan: plan, index: index, hand: hand, ride: ride))
@@ -124,7 +123,7 @@ struct FaceLayer: View {
     private func name(_ index: Int) -> Riding {
         let width = names[index]
         return Riding(ride: ride, low: plan.name(index, .low, width: width), middle: plan.name(index, .middle, width: width),
-                      full: plan.name(index, .full, width: width), scale: (plan.nameScale(width), 1), strip: hand, reach: plan.stripPitch, width: plan.width + 30)
+                      full: plan.name(index, .full, width: width), scale: (plan.nameScale(width), 1), strip: hand, reach: plan.stripPitch, width: plan.width + 30, fade: .name)
     }
 
     /// In the list everyone is named, in the strip only who can be seen.

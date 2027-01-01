@@ -24,6 +24,8 @@ enum PanelFade {
     case day
     /// Only around the middle.
     case middle
+    /// A name on its way between the strip and its row. Halfway it would lie over the next face.
+    case name
     case always
 
     func opacity(_ phase: PanelPhase) -> Double {
@@ -32,6 +34,7 @@ enum PanelFade {
         case .list: (phase.value - 0.88) / 0.12
         case .day: phase.value * 2 - 3
         case .middle: 1 - abs(phase.value - 1) * 3
+        case .name: max(1 - phase.value / 0.14, (phase.value - 0.78) / 0.14)
         case .always: 1.0
         }
         return min(1, max(0, value))
@@ -62,12 +65,13 @@ struct Riding: ViewModifier {
     /// How wide it is in the strip. Further out than that it only shows up in the list.
     var reach: CGFloat = 0
     var width: CGFloat = 0
+    var fade = PanelFade.always
 
     func body(content: Content) -> some View {
         let x = low.x - (strip?.x ?? 0)
         let isAway = strip != nil && (x + reach < 0 || x > width)
         content
-            .modifier(FadingWith(top: ride.top, heights: ride.heights, fade: isAway ? .list : .always))
+            .modifier(FadingWith(top: ride.top, heights: ride.heights, fade: isAway ? .list : fade))
             .modifier(Travel(top: ride.top, low: isAway ? middle : CGPoint(x: x, y: low.y), middle: middle, full: full, heights: ride.heights,
                              scale: (isAway ? scale.list : scale.low, scale.list)))
     }
@@ -124,7 +128,7 @@ struct Fading: ViewModifier {
         case .list: stop != .low
         case .day: stop == .full
         case .middle: stop == .middle
-        case .always: true
+        case .name, .always: true
         }
         content
             .modifier(FadingWith(top: ride.top, heights: ride.heights, fade: fade))

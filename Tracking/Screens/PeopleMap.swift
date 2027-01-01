@@ -52,8 +52,8 @@ struct MapTarget {
 
     /// Everyone near the person in view, between the controls and the panel at its usual height.
     static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage) -> MapTarget {
-        let place = MKMapPoint(point.coordinate), size = MapPin.Size.usual
-        var fit = MapFit.around(pin(point, from: place), others: others.map { pin($0, from: place) }, spot: middle(stage), room: room(stage))
+        let place = MKMapPoint(point.coordinate), size = stage.pin
+        var fit = MapFit.around(pin(point, from: place, size: size), others: others.map { pin($0, from: place, size: size) }, spot: middle(stage), room: room(stage))
         fit.spot.y += size.rise
         return MapTarget(place: place, fit: fit)
     }
@@ -61,13 +61,12 @@ struct MapTarget {
     /// How many of these people can be seen from here without anything over them.
     func clear(_ points: [DayJournal.Point], stage: Stage) -> Int {
         var fit = fit
-        fit.spot.y -= MapPin.Size.usual.rise
-        return fit.clear(points.map { Self.pin($0, from: place) }, in: Self.room(stage))
+        fit.spot.y -= stage.pin.rise
+        return fit.clear(points.map { Self.pin($0, from: place, size: stage.pin) }, in: Self.room(stage))
     }
 
     /// Someone's whole pin, from its circle to its tip, with room for a badge that may come.
-    static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
-        let size = MapPin.Size.usual
+    static func pin(_ point: DayJournal.Point, from place: MKMapPoint, size: MapPin.Size = .usual) -> MapFit.Pin {
         let there = MKMapPoint(point.coordinate), unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
         return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit),
                           radius: size.rawValue / 2, below: size.rise, right: size.reach)

@@ -20,6 +20,8 @@ struct Stage: Equatable {
     }
 
     static let control: CGFloat = 44
+    /// How large everyone's face on the map is.
+    var pin: MapPin.Size { size.height < 700 ? .snug : .usual }
     /// The tabs, with what the home indicator needs.
     var tabs: CGFloat { max(49 + bottom, 64) }
     var tabBar: CGFloat { size.height - tabs }

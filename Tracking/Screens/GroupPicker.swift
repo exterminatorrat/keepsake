@@ -131,7 +131,10 @@ struct GroupPicker: View {
     private var faces: some View {
         let all = PickerPerson.inOrder(people.people(in: group.id), you: people.yourLikeness, youShare: people.isSharing(with: group.id), now: now)
         let shown = all.count > 6 ? Array(all.prefix(5)) : all
-        return HStack(alignment: .top, spacing: 10) {
+        let discs = CGFloat(all.count > shown.count ? shown.count + 1 : shown.count)
+        // On a narrow phone they stand a little closer, so that the row ends where the lines under it do.
+        let room = (stage.size.width - 64 - 48 * discs) / max(1, discs - 1)
+        return HStack(alignment: .top, spacing: min(10, room)) {
             ForEach(shown) { person in
                 VStack(spacing: 6) {
                     Face(likeness: person.likeness, size: 48, ring: person.isPaused ? .inside : .none)

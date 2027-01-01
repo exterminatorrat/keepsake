@@ -118,6 +118,11 @@ jobs:
             sleep 8
             xcrun simctl io "$DEVICE" screenshot --type=png shot.png 2>/dev/null
             sips -s format jpeg -s formatOptions 88 shot.png --out "out/$screen.jpg" > /dev/null
+            # An app that was slow to come up is still white.
+            if [ "$(stat -f %z "out/$screen.jpg")" -lt 60000 ]; then
+              sleep 10; xcrun simctl io "$DEVICE" screenshot --type=png shot.png 2>/dev/null
+              sips -s format jpeg -s formatOptions 88 shot.png --out "out/$screen.jpg" > /dev/null
+            fi
           done
           cp ~/Library/Logs/DiagnosticReports/*Keepsake* out/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4

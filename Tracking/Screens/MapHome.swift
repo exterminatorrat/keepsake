@@ -407,7 +407,7 @@ struct MapHome: View {
 
     private func locate(_ stage: Stage) {
         guard let point = you.position?.point else { openSettings([.settings(.sharing(group.id))]); return }
-        go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? .usual : .chosen, stage))))
+        go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? stage.pin : .chosen, stage))))
     }
 
     private func map(_ stage: Stage, detail: PersonDetail?, day: DayDetail?, members: [Person], now: Date) -> some View {
@@ -416,7 +416,7 @@ struct MapHome: View {
         let marks = members.compactMap { person in
             person.position.map {
                 MapMark(person: person, point: $0.point, isLive: person.isLive(now: now),
-                        size: memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
+                        size: memberID == nil ? stage.pin : person.id == memberID ? .chosen : .others)
             }
         }
         let covers = memberID == nil || shown != nil ? [] : MapTarget.covers(stage, edge: heights(stage, detail).middle, name: GroupName.width(group.name, scale: textScale))

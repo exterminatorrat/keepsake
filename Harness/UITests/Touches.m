@@ -517,6 +517,19 @@
     [self shot:@"day-after-back"];
 }
 
+// The first thing done with a day is pulling it up, quickly. The list has to be there every time.
+- (void)testFirstFold {
+    for (int i = 0; i < 4; i++) {
+        XCUIApplication *app = [self open:@"map"];
+        CGFloat w = app.frame.size.width;
+        [self hit:@"person-Nora" as:@"open a person" in:app rest:2];
+        [self press2:@"View day" in:app rest:1.5];
+        CGFloat edge = [self edge:app old:432];
+        [self drag:@"day up" points:@[P(w / 2, edge + 30), P(w / 2, edge - 250)] times:@[i % 2 ? @0.12 : @0.5] hold:i % 2 ? 0 : 0.1 rest:2];
+        [self shot:[NSString stringWithFormat:@"first-up-%d", i]];
+    }
+}
+
 // A day up and down again and again. The ground has to fold every time.
 - (void)testFold {
     XCUIApplication *app = [self open:@"map"];
@@ -526,9 +539,9 @@
     for (int i = 0; i < 6; i++) {
         CGFloat edge = [self edge:app old:432];
         [self drag:@"day up" points:@[P(w / 2, edge + 30), P(w / 2, edge - 250)] times:@[@0.5] hold:0.1 rest:1.5];
-        [self shot:@"fold-up"];
+        [self shot:[NSString stringWithFormat:@"fold-up-%d", i]];
         [self drag:@"day down" points:@[P(w / 2, 118 + 30), P(w / 2, 118 + 250)] times:@[@0.5] hold:0.1 rest:1.5];
-        [self shot:@"fold-down"];
+        [self shot:[NSString stringWithFormat:@"fold-down-%d", i]];
     }
 }
 
