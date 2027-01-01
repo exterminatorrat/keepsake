@@ -365,6 +365,8 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
 
     @objc private func drag(_ pan: PanelFinger) {
         pan.isHeard = true
+        // Word of it can still come after it was answered.
+        guard !pan.isAnswered else { return }
         let move = pan.move, speed = pan.speed
         if isSideways {
             switch pan.state {
@@ -394,6 +396,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
     /// A finger that came and went without a word still gets where it was going.
     private func finish(_ pan: PanelFinger) {
         guard wants(pan) else { return }
+        pan.isAnswered = true
         let move = pan.move, speed = pan.speed
         if isSideways { sideways?.ended(move.x, speed.x); return }
         held = (catchIt(), panel.stop)
@@ -500,6 +503,7 @@ private final class PanelFinger: UIPanGestureRecognizer {
     var missed: () -> Void = {}
     var isHeard = false
     var isRefused = false
+    var isAnswered = false
 
     private weak var finger: UITouch?
     private var turn = 0
@@ -524,6 +528,7 @@ private final class PanelFinger: UIPanGestureRecognizer {
             spots = [(touch.timestamp, start)]
             isHeard = false
             isRefused = false
+            isAnswered = false
         }
         super.touchesBegan(touches, with: event)
     }
