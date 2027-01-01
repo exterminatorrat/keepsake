@@ -97,7 +97,7 @@
 		0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */; };
 		0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B001219C5F9CCF5170625B /* DayJournalTests.swift */; };
 		A1C0DE0000000000000040A2 /* DayLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000040B2 /* DayLineTests.swift */; };
-		A1C0DE0000000000000060A2 /* DayGroundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000060B2 /* DayGroundTests.swift */; };
+		A1C0DE0000000000000099A2 /* DayGroundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000099B2 /* DayGroundTests.swift */; };
 		A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000041B2 /* GroupPanelTests.swift */; };
 		A1C0DE0000000000000070A2 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000070B2 /* SettingsTests.swift */; };
 		48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F0AF6986479A2803DE861F /* MapFitTests.swift */; };
@@ -238,7 +238,7 @@
 		39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStatus.swift; sourceTree = "<group>"; };
 		59B001219C5F9CCF5170625B /* DayJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayJournalTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000040B2 /* DayLineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLineTests.swift; sourceTree = "<group>"; };
-		A1C0DE0000000000000060B2 /* DayGroundTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayGroundTests.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000099B2 /* DayGroundTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayGroundTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000041B2 /* GroupPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPanelTests.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000070B2 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		53F0AF6986479A2803DE861F /* MapFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFitTests.swift; sourceTree = "<group>"; };
@@ -342,7 +342,7 @@
 				91FA27A85F5A945686B0578F /* Simulation */,
 				59B001219C5F9CCF5170625B /* DayJournalTests.swift */,
 				A1C0DE0000000000000040B2 /* DayLineTests.swift */,
-				A1C0DE0000000000000060B2 /* DayGroundTests.swift */,
+				A1C0DE0000000000000099B2 /* DayGroundTests.swift */,
 				A1C0DE0000000000000041B2 /* GroupPanelTests.swift */,
 				A1C0DE0000000000000070B2 /* SettingsTests.swift */,
 				53F0AF6986479A2803DE861F /* MapFitTests.swift */,
@@ -667,7 +667,7 @@
 				7A36576FA6CEBF3172F9860A /* PhoneTestTests.swift in Sources */,
 				0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */,
 				A1C0DE0000000000000040A2 /* DayLineTests.swift in Sources */,
-				A1C0DE0000000000000060A2 /* DayGroundTests.swift in Sources */,
+				A1C0DE0000000000000099A2 /* DayGroundTests.swift in Sources */,
 				A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */,
 				A1C0DE0000000000000070A2 /* SettingsTests.swift in Sources */,
 				48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */,

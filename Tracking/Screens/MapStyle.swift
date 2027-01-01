@@ -63,7 +63,7 @@ final class MapScene {
         let satellite: UIImage
         let near: UIImage
 
-        /// One place in London, until there are pictures of yours.
+        /// Drawn streets, until there are pictures of yours.
         static let bundled = Pictures(standard: UIImage(named: "style.standard") ?? UIImage(), satellite: UIImage(named: "style.satellite") ?? UIImage(),
                                       near: UIImage(named: "style.near") ?? UIImage())
     }
