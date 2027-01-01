@@ -39,22 +39,23 @@ enum Pictures {
             return all.last!
         }
         let ink = UIColor(red: 0x1F / 255, green: 0x5F / 255, blue: 0x6E / 255, alpha: 1), amber = UIColor(red: 0x9A / 255, green: 0x56 / 255, blue: 0x09 / 255, alpha: 1)
+        let track = (0...1000).map { at(CGFloat($0) / 1000) }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
         format.opaque = true
         save(shot.image, "access.plain")
         save(UIGraphicsImageRenderer(size: size, format: format).image { _ in
             shot.image.draw(at: .zero)
-            for (from, to) in [(CGFloat(0), CGFloat(0.43)), (0.6, 1)] {
+            for part in [track[0...430], track[600...1000]] {
                 let path = UIBezierPath()
-                path.move(to: at(from))
-                for step in 1...200 { path.addLine(to: at(from + (to - from) * CGFloat(step) / 200)) }
+                path.move(to: part.first!)
+                for point in part.dropFirst() { path.addLine(to: point) }
                 path.lineCapStyle = .round
                 path.lineJoinStyle = .round
                 for (width, color) in [(CGFloat(9), UIColor.white), (5, ink)] { path.lineWidth = width; color.setStroke(); path.stroke() }
             }
-            func dot(_ part: CGFloat, _ color: UIColor, filled: Bool) {
-                let center = at(part)
+            func dot(_ part: Int, _ color: UIColor, filled: Bool) {
+                let center = track[part]
                 func circle(_ radius: CGFloat, _ fill: UIColor) {
                     fill.setFill()
                     UIBezierPath(ovalIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)).fill()
@@ -62,7 +63,7 @@ enum Pictures {
                 circle(9.5, .white); circle(7.5, color)
                 if !filled { circle(4.5, .white) }
             }
-            dot(0, ink, filled: false); dot(0.43, amber, filled: false); dot(0.6, amber, filled: false); dot(1, ink, filled: true)
+            dot(0, ink, filled: false); dot(430, amber, filled: false); dot(600, amber, filled: false); dot(1000, ink, filled: true)
         }, "access.gap")
     }
 }
