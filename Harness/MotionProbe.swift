@@ -108,7 +108,8 @@ private final class TouchLog: UIGestureRecognizer {
     private func note(_ kind: String, _ touches: Set<UITouch>) {
         guard let touch = touches.first else { return }
         let point = touch.location(in: nil)
-        MotionProbe.touch = "\(kind)\(Int(point.x))/\(Int(point.y))"
+        let busy = (touch.gestureRecognizers ?? []).filter { $0.state == .began || $0.state == .changed }.map { String(describing: type(of: $0)) }
+        MotionProbe.touch = "\(kind)\(Int(point.x))/\(Int(point.y)) " + busy.joined(separator: " ")
     }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { note("down", touches) }
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { note("move", touches) }

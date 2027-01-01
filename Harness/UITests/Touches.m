@@ -176,6 +176,8 @@
         [self slow:@"back from a page" in:app from:CGPointMake(2, 400) to:CGPointMake(w - 30, 400) speed:600];
     }
     [self shot:@"after a page"];
+    if (app.staticTexts[@"Invite with a code"].exists) [self drag:@"flick back from a page" points:@[P(2, 400), P(w - 120, 400)] times:@[@0.3] hold:0 rest:2.5];
+    [self shot:@"after a second try"];
     [self tap:@"heading to middle" at:CGPointMake(120, [self edge:app old:260] + 32) rest:2.5];
     XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
     CGPoint second = CGPointMake(125, h - 400 + 72);
