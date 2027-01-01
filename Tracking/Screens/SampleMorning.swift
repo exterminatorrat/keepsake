@@ -39,6 +39,10 @@ enum SampleMorning {
              .rest(Streets.otto, at(7, 58), at(9, 1)),
              .move([Streets.otto, Streets.kingsRoad], at(9, 1), at(9, 18), .walking),
              .rest(Streets.kingsRoad, at(9, 18), 1440)]
+        case SampleFamily.hannah:
+            [.rest(Streets.kingsRoad, 0, at(8, 34)),
+             .move([Streets.kingsRoad, Streets.home] + Streets.round + [Streets.toSchool.first!], at(8, 34), at(8, 50), .walking),
+             .rest(Streets.toSchool.first!, at(8, 50), 1440)]
         default: nil
         }
     }

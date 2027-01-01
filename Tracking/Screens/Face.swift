@@ -9,6 +9,10 @@ struct Face: View {
     var badge: Badge?
     /// Only a disc and a letter.
     var isFlat = false
+    /// In lists, where faces stand close together, the dashes go inside the face instead.
+    var ring = Ring.none
+
+    enum Ring { case none, inside }
 
     var body: some View {
         let color = likeness.color
@@ -24,7 +28,12 @@ struct Face: View {
         }
         .frame(width: size, height: size)
         .clipShape(.circle)
-        .overlay { if isDashed { DashedRing(size: size, color: color.ink) } }
+        .overlay {
+            if isDashed { DashedRing(size: size, color: color.ink) }
+            if ring == .inside {
+                Circle().inset(by: 0.75).stroke(color.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4.5, 3.6]))
+            }
+        }
         .overlay(alignment: .topLeading) {
             if let badge { BadgeView(badge: badge, color: color.ink).position(Self.badge(size)) }
         }
@@ -54,7 +63,7 @@ private struct DashedRing: View {
 
 /// What someone is doing, in the corner of their face.
 enum Badge: Hashable, Sendable {
-    case walking, running, cycling, driving, paused, lowBattery
+    case walking, running, cycling, driving, paused, lowBattery, needsAccess
 
     init?(_ movement: Movement) {
         switch movement {
@@ -74,6 +83,7 @@ enum Badge: Hashable, Sendable {
         case .driving: ("car.fill", 10.5)
         case .paused: ("pause.fill", 9.5)
         case .lowBattery: ("battery.25percent", 11)
+        case .needsAccess: ("exclamationmark", 11)
         }
     }
 }
@@ -86,7 +96,7 @@ struct BadgeView: View {
         let symbol = badge.symbol
         Image(systemName: symbol.name).font(.system(size: symbol.size, weight: .semibold)).foregroundStyle(.white)
             .frame(width: 22, height: 22)
-            .background(badge == .lowBattery ? .warning : color, in: .circle)
+            .background(badge == .lowBattery || badge == .needsAccess ? .warning : color, in: .circle)
             .padding(2)
             .background(.white, in: .circle)
     }

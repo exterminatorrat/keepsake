@@ -3,60 +3,83 @@ import SwiftUI
 /// Settings, the group and the bell, over the group's map.
 struct HomeTop: View {
     let stage: Stage
-    let groups: [SharingGroup]
-    /// A few of each group, in the same order.
-    let people: [[Likeness]]
     let group: SharingGroup
-    @Binding var choosing: Bool
-    let motion: Animation
+    let isDark: Bool
+    /// The card with all groups grows out of the name, and for as long as it is there it stands in for it.
+    let choosing: Growth
     let settings: () -> Void
-    let open: (GroupPage) -> Void
-    let choose: (SharingGroup.ID) -> Void
+    let choose: () -> Void
     @Environment(\.comesLater) private var comesLater
 
     var body: some View {
-        ZStack(alignment: .top) {
-            HStack(spacing: 8) {
-                MapButton(icon: "gear", label: "Settings", action: settings)
-                Button { withAnimation(motion) { choosing.toggle() } } label: {
-                    HStack(spacing: 6) {
-                        Text(group.name).inter(17, 620, line: 22, tracking: -0.25)
-                        Icon("chevron.down", 16, .second).rotationEffect(.degrees(choosing ? 180 : 0))
-                    }
-                    .padding(.leading, 18)
-                    .padding(.trailing, 14)
-                    .frame(height: Stage.control)
-                    .background(.white, in: .capsule)
-                    .floats()
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("\(group.name), choose a group")
-                .frame(maxWidth: .infinity)
-                MapButton(icon: "bell", label: "Notifications") { comesLater("Notifications") }
+        ZStack {
+            HStack {
+                MapButton(icon: "gear", label: "Settings", isDark: isDark, action: settings)
+                Spacer()
+                MapButton(icon: "bell", label: "Notifications", isDark: isDark) { comesLater("Notifications") }
             }
             .padding(.horizontal, 16)
-            if choosing {
-                GroupPicker(groups: groups, people: people, selected: group.id, open: open, choose: choose)
-                    .padding(.top, Stage.control + 10)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-            }
+            .opacity(choosing.isOpen ? 0 : 1)
+            .animation(.easeOut(duration: choosing.isOpen ? 0.08 : 0.2), value: choosing.isOpen)
+            Button(action: choose) { GroupName(name: group.name, isDark: isDark).floats() }
+                .buttonStyle(PressStyle())
+                .opacity(choosing.hidesButton ? 0 : 1)
+                .accessibilityLabel("\(group.name), group")
+                .accessibilityHint("Double tap to change")
         }
         .frame(maxWidth: .infinity)
         .offset(y: stage.controls)
     }
 }
 
+/// The group you are looking at, as wide as its name needs up to a limit.
+struct GroupName: View {
+    let name: String
+    var isDark = false
+    @ScaledMetric(relativeTo: .body) private var scale = 1.0
+
+    /// Padding, the room before the arrow, and the arrow.
+    private static let around: CGFloat = 20 + 8 + 16 + 16
+
+    static func width(_ name: String, scale: CGFloat) -> CGFloat {
+        let scale = min(1.3, max(0.9, scale))
+        let text = (name as NSString).size(withAttributes: [.font: Inter.font(17 * scale, 600), .kern: -0.19 * scale]).width
+        return min(250, text.rounded(.up) + around)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(name).inter(17, 600, isDark ? .white : .ink, line: 22, tracking: -0.19).frame(maxWidth: .infinity, alignment: .leading)
+            Icon("fold", 16, isDark ? .white : .ink)
+        }
+        .padding(.leading, 20)
+        .padding(.trailing, 16)
+        .frame(width: Self.width(name, scale: scale), height: Stage.control)
+        .background(isDark ? Color.night : .white, in: .capsule)
+    }
+}
+
 /// The two buttons that ride above the panel's edge: where you are, and what the map looks like.
 struct MapButtons: View {
     nonisolated static let gap: CGFloat = 12
-    let satellite: Bool
+    let style: MapLook.Style
+    let isDark: Bool
+    /// The card for the map's style grows out of the lower button.
+    let styling: Growth
     let locate: () -> Void
     let change: () -> Void
 
+    /// Where the lower button is over a sheet whose upper edge is at `top`.
+    static func lower(_ top: CGFloat, width: CGFloat) -> CGRect {
+        CGRect(x: width - 16 - Stage.control, y: top - gap - Stage.control, width: Stage.control, height: Stage.control)
+    }
+
     var body: some View {
         VStack(spacing: Self.gap) {
-            MapButton(icon: "locate", label: "Show where you are", action: locate)
-            MapButton(icon: "map", label: satellite ? "Show the street map" : "Show satellite pictures", action: change)
+            MapButton(icon: "locate", label: "Show where you are", isDark: isDark, action: locate)
+                .opacity(styling.isOpen ? 0 : 1)
+            MapButton(icon: "map.fold", label: "Map style, \(style.rawValue.capitalized)", size: 22, isDark: isDark, action: change)
+                .opacity(styling.hidesButton ? 0 : 1)
         }
         .padding(.trailing, 16)
         .padding(.bottom, Self.gap)

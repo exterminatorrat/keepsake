@@ -168,6 +168,10 @@ struct PersonActions {
     let share: () -> Void
     /// Goes on to the next person or the one before, without a finger.
     let turn: (Int) -> Void
+
+    static var none: PersonActions {
+        PersonActions(close: {}, directions: {}, openDay: {}, openSharing: {}, reload: {}, share: {}, turn: { _ in })
+    }
 }
 
 /// Someone in the one panel over the map. Their scene follows a finger to the next person, and the words under it change.
@@ -258,6 +262,24 @@ struct PersonPanel: View {
         let page: Int
         let width: CGFloat
         func body(content: Content) -> some View { content.offset(x: (CGFloat(page) - turn.at) * width) }
+    }
+}
+
+/// Draws someone's panel once where nobody sees it, because the very first time takes several times as long as every other.
+struct PersonRehearsal: View {
+    let detail: PersonDetail
+    let group: SharingGroup
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            PersonPage(detail: detail, group: group, isSharing: true, isOpen: false, isReady: false, actions: .none)
+                .padding(.top, detail.plan.height)
+            PersonScene(name: detail.person.name, look: detail.person.look, words: detail.words, plan: detail.plan, ground: detail.ground,
+                        figure: detail.figure, names: detail.names, calendar: detail.person.calendar, now: detail.now, isSparse: detail.isSparse, isUp: true)
+        }
+        .opacity(0.01)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -415,7 +437,7 @@ struct Switch: View {
 
     var body: some View {
         Button(action: action) {
-            Capsule().fill(isOn ? Color(hex: 0x31AD69) : Color(hex: 0xC4C9D1)).frame(width: 51, height: 31)
+            Capsule().fill(isOn ? Color.teal : Color(hex: 0xC7C9D6)).frame(width: 51, height: 31)
                 .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(.white).frame(width: 27, height: 27).padding(2) }
                 .padding(.vertical, 7)
         }

@@ -10,28 +10,10 @@ extension EnvironmentValues {
     @Entry var startRecording: @MainActor () -> Void = {}
 }
 
-/// The boards draw the top of a page in three ways.
-enum PageHeader {
-    case form, manage, account
-
-    var height: CGFloat { self == .manage ? 96 : 80 }
-    var button: CGPoint { self == .form ? CGPoint(x: 20, y: 23) : CGPoint(x: 18, y: self == .manage ? 28 : 24) }
-    var icon: String { self == .form ? "back.day" : self == .manage ? "back.manage" : "back.settings" }
-
-    @MainActor @ViewBuilder func name(_ title: String) -> some View {
-        switch self {
-        case .form: Text(title).inter(19, 650, line: 27).padding(.top, 33)
-        case .manage: Text(title).inter(19, 700, line: 25, tracking: -0.475).padding(.top, 39.5)
-        case .account: Text(title).inter(21, 650, line: 29, tracking: -0.4).padding(.top, 34)
-        }
-    }
-}
-
 /// A page under a round back button and its name.
 struct TitledPage<Content: View, Footer: View>: View {
     var title = ""
     var fill = Color(hex: 0xF8F9FB)
-    var header = PageHeader.form
     /// The space the board leaves under what stands at the end of the page.
     var end: CGFloat = 27
     var back: (() -> Void)?
@@ -44,11 +26,11 @@ struct TitledPage<Content: View, Footer: View>: View {
             let stage = MapHome.stage(proxy)
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    header.name(title).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-                    RoundButton(icon: header.icon, label: "Back", iconSize: header == .form ? 20 : 22, fill: .white) { if let back { back() } else { dismiss() } }
-                        .offset(x: header.button.x, y: header.button.y)
+                    Text(title).inter(19, 650, line: 27).padding(.top, 33).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+                    RoundButton(icon: "back.day", label: "Back", iconSize: 20, fill: .white) { if let back { back() } else { dismiss() } }
+                        .offset(x: 20, y: 23)
                 }
-                .frame(height: header.height, alignment: .top)
+                .frame(height: 80, alignment: .top)
                 ScrollView {
                     content.frame(maxWidth: .infinity, alignment: .top).padding(.bottom, 20)
                 }
@@ -165,75 +147,6 @@ struct BigField: View {
         .padding(.trailing, pastes && text.isEmpty ? 11 : 17)
         .frame(height: 60)
         .card(15, fill: Color(hex: isWrong ? 0xFAEEF0 : 0xEFF2F5), border: Color(hex: isWrong ? 0xA23F49 : 0xCDD8DA), width: 1.5)
-    }
-}
-
-/// A question that has to be answered before something can't be taken back.
-struct Question: Identifiable {
-    let icon: String
-    var isRed = false
-    let title: String
-    let text: String
-    let yes: String
-    let act: @MainActor () async throws -> Void
-
-    var id: String { title }
-}
-
-struct QuestionDialog: View {
-    let question: Question
-    let close: () -> Void
-    @State private var isWorking = false
-    @State private var problem: String?
-
-    var body: some View {
-        ZStack {
-            Color(hex: 0x17172F, 0.38).ignoresSafeArea().onTapGesture { if !isWorking { close() } }
-            VStack(spacing: 12) {
-                Icon(question.icon, 23, question.isRed ? Color(hex: 0xBA2637) : .ink).frame(width: 47, height: 47)
-                    .background(question.isRed ? Color(hex: 0xFDECEE) : .mint, in: .circle)
-                Text(question.title).inter(20, 720, line: 26, tracking: -0.36, wraps: true).multilineTextAlignment(.center)
-                Text(problem ?? question.text).inter(14, 460, Color(hex: problem == nil ? 0x656C80 : 0xA23F49), line: 18, wraps: true)
-                    .multilineTextAlignment(.center)
-                VStack(spacing: 8) {
-                    button(question.yes, .white, question.isRed ? Color(hex: 0xBA2637) : .ink) {
-                        isWorking = true
-                        Task {
-                            do {
-                                try await question.act()
-                                close()
-                            } catch { problem = GroupProblem(any: error).message }
-                            isWorking = false
-                        }
-                    }
-                    button("Cancel", .ink, Color(hex: 0xEDF0F4), action: close)
-                }
-                .padding(.top, 5)
-                .disabled(isWorking)
-                .opacity(isWorking ? 0.6 : 1)
-            }
-            .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
-            .frame(width: 330)
-            .background(.white, in: .rect(cornerRadius: 23, style: .circular))
-            .dialogCard()
-            .accessibilityAddTraits(.isModal)
-        }
-        // In the middle of the screen, not of what the bars leave free.
-        .ignoresSafeArea()
-    }
-
-    private func button(_ title: String, _ color: Color, _ fill: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).inter(15, 650, color, line: 20).frame(maxWidth: .infinity).frame(height: 48)
-                .background(fill, in: .rect(cornerRadius: 14, style: .circular))
-        }
-        .buttonStyle(PressStyle())
-    }
-}
-
-extension View {
-    func asks(_ question: Binding<Question?>) -> some View {
-        dialog(question.wrappedValue) { QuestionDialog(question: $0) { question.wrappedValue = nil } }
     }
 }
 

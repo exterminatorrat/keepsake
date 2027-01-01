@@ -14,24 +14,37 @@ final class SampleFamily: PeopleSource {
     static let ines = UUID(uuidString: "00000000-0000-4000-8000-000000000005")!
     static let paul = UUID(uuidString: "00000000-0000-4000-8000-000000000006")!
     static let you = UUID(uuidString: "00000000-0000-4000-8000-000000000007")!
+    /// You again, on a morning that ended at one place.
+    static let hannah = UUID(uuidString: "00000000-0000-4000-8000-000000000008")!
 
     let now: Date?
     let sync: SyncStatus
-    let groups: [SharingGroup]
+    private let usual: [SharingGroup]
     private var hidden: Set<UUID> = []
     private let isBusy: Bool
+    /// The groups some pictures need instead.
+    private var more: SampleGroups?
 
     /// A busy morning has six people in the family, and something else to say about each of them.
-    init(now: Date? = nil, sync: SyncStatus = .localOnly, isBusy: Bool = false) {
+    init(now: Date? = nil, sync: SyncStatus = .localOnly, isBusy: Bool = false, more: SampleGroups? = nil) {
         self.now = now
         self.sync = sync
         self.isBusy = isBusy
-        groups = [("Sample Family", isBusy ? 6 : 5), ("Close Friends", 4), ("School", 8), ("Basketball", 6), ("London Trip", 4)]
+        self.more = more
+        hidden = more?.hidden ?? []
+        usual = [("Sample Family", isBusy ? 6 : 5), ("Close Friends", 4), ("School", 8), ("Basketball", 6), ("London Trip", 4)]
             .enumerated().map { index, group in
                 SharingGroup(id: UUID(uuidString: "00000000-0000-4000-9000-00000000000\(index)")!, name: group.0, memberCount: group.1,
                              isTrip: index == 4, isOwner: index == 0)
             }
     }
+
+    var groups: [SharingGroup] { more?.groups ?? usual }
+    var refreshedAt: Date? {
+        if case .offline = sync { clock.addingTimeInterval(-29 * 60) } else { nil }
+    }
+
+    func knows(_ group: SharingGroup.ID) -> Bool { more?.isLoading != true || group == groups[0].id }
 
     private var clock: Date { now ?? .now }
     /// On a day that stands still, working everyone's place out once is enough.
@@ -45,6 +58,8 @@ final class SampleFamily: PeopleSource {
     }
 
     private func gather(_ group: SharingGroup.ID) -> [Person] {
+        if !knows(group) { return [] }
+        if let people = more?.people[group] { return people }
         func person(_ id: UUID, _ name: String, _ look: Int, battery: Int, sharing: Person.Sharing = .on, seen minutes: Double = 1) -> Person {
             let seen = clock.addingTimeInterval(-minutes * 60)
             let last = SampleDay(person: id, now: seen, isBusy: isBusy).samples(on: seen).last?.sample
@@ -60,6 +75,9 @@ final class SampleFamily: PeopleSource {
         let otto = person(Self.otto, "Otto", 3, battery: isBusy ? 9 : 37)
         let ines = person(Self.ines, "Ines", 4, battery: 0, sharing: .paused)
         return switch groups.firstIndex(where: { $0.id == group }) {
+        case 0 where more != nil: [nora, leon, vera, otto, ines] + (0..<max(0, groups[0].memberCount - 6)).map {
+            Person(id: UUID(uuidString: String(format: "00000000-0000-4000-b000-%012d", $0))!, name: "P\($0)", sharing: .on, look: $0 % 5)
+        }
         case 0: isBusy ? [nora, vera, leon, otto, ines] : [nora, leon, vera, otto]
         case 1: [ines, person(Self.paul, "Paul", 0, battery: 9, seen: 18), leon]
         case 2: [vera, leon, otto]
@@ -76,7 +94,7 @@ final class SampleFamily: PeopleSource {
         return calendar.startOfDay(for: now).addingTimeInterval(8.5 * 3600)
     }
 
-    let account: YourAccount? = YourAccount(email: "hana@example.com", name: "Hana")
+    var account: YourAccount? { more?.account ?? YourAccount(email: "hana@example.com", name: "Hana") }
 
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite {
         GroupInvite(code: "KEEP2468", expiresAt: clock.addingTimeInterval(48 * 3600))
@@ -100,6 +118,8 @@ final class SampleFamily: PeopleSource {
     let yourBattery: Int? = 76
 
     func isSharing(with group: SharingGroup.ID) -> Bool { !hidden.contains(group) }
+
+    func shareHistory(days: Int?, with group: SharingGroup.ID) async throws { more?.share(days: days, with: group) }
 
     func setSharing(_ sharing: Bool, with group: SharingGroup.ID) {
         if sharing { hidden.remove(group) } else { hidden.insert(group) }
