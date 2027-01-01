@@ -57,4 +57,14 @@ import Testing
         #expect(after.clear([person] + others, in: room) == 3)
         #expect(after.spread < 1.3)
     }
+
+    /// The sample family on a small iPhone. Stepping back alone never brings the one by the buttons out from behind them.
+    @Test func movesTheMapPastTheButtonsBeforeLettingAnyoneGo() {
+        let person = MapFit.Pin(radius: 26, below: 33.2), spot = CGPoint(x: 195, y: 246.5)
+        let others = [(19, -89), (64, 181), (220, 113), (179, 55)].map { MapFit.Pin(offset: CGSize(width: $0.0, height: $0.1), radius: 26) }
+        let room = MapFit.Room(free: CGRect(x: 8, y: 95, width: 374, height: 303), taken: [CGRect(x: 326, y: 286, width: 52, height: 112)])
+        let fit = MapFit.around(person, others: others, spot: spot, room: room)
+        for pin in [person] + others { #expect(holds(room, pin, fit)) }
+        #expect(fit.spread < 1.3)
+    }
 }
