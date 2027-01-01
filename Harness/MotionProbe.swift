@@ -16,11 +16,15 @@ final class MotionProbe: NSObject {
     private var ticks = 0
     private var file = URL.documentsDirectory.appending(path: "probe.csv")
 
+    /// Every touch the app is given, and what the panel's finger follower makes of it.
+    private let touches = TouchLog(target: nil, action: nil)
+    fileprivate static var touch = ""
+
     static func start() {
         guard UserDefaults.standard.bool(forKey: "probe"), shared == nil else { return }
         let probe = MotionProbe()
         shared = probe
-        try? "t,busy,mapx,mapy,altitude,lat,lon,margin,sheet,far\n".write(to: probe.file, atomically: true, encoding: .utf8)
+        try? "t,busy,mapx,mapy,altitude,lat,lon,margin,sheet,far,touch,pan\n".write(to: probe.file, atomically: true, encoding: .utf8)
         probe.awake = CACurrentMediaTime()
         let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { _, activity in
             MainActor.assumeIsolated {
@@ -73,6 +77,10 @@ final class MotionProbe: NSObject {
             if let sheet { row += String(format: ",%.2f", onScreen(sheet.bounds.origin, in: sheet).y) } else { row += "," }
             row += String(format: ",%.2f", spot.y - far.y)
         } else { row += ",,,,,,,," }
+        if touches.view !== window { window.addGestureRecognizer(touches) }
+        let pan = sheet?.gestureRecognizers?.compactMap { $0 as? UIPanGestureRecognizer }.first
+        row += ",\(Self.touch),\(pan.map { String($0.state.rawValue) } ?? "")"
+        Self.touch = ""
         rows += row + "\n"
         ticks += 1
         // Often, so that an app that ends leaves its last moments behind.
@@ -88,4 +96,24 @@ final class MotionProbe: NSObject {
             }
         }
     }
+}
+
+/// Sees touches and takes none.
+private final class TouchLog: UIGestureRecognizer {
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        cancelsTouchesInView = false
+        delaysTouchesEnded = false
+    }
+    private func note(_ kind: String, _ touches: Set<UITouch>) {
+        guard let touch = touches.first else { return }
+        let point = touch.location(in: nil)
+        MotionProbe.touch = "\(kind)\(Int(point.x))/\(Int(point.y))"
+    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { note("down", touches) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { note("move", touches) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { note("up", touches); state = .failed }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { note("lost", touches); state = .failed }
+    override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
 }

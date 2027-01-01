@@ -1,12 +1,5 @@
 [
  {
-  "name": "before-touch",
-  "ref": "feature/keepsake-joined",
-  "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testPanel testPerson testSlow"
- },
- {
   "name": "after-touch",
   "ref": "",
   "phone": "iPhone 17 Pro",
@@ -26,11 +19,10 @@
   "what": "test"
  },
  {
-  "name": "after-sample",
+  "name": "after-look-large",
   "ref": "",
   "phone": "iPhone 17 Pro",
-  "what": "touch",
-  "tests": "testPerson",
-  "sample": "yes"
+  "what": "look",
+  "text": "accessibility-large"
  }
 ]

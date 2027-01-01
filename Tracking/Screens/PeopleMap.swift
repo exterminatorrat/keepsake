@@ -7,13 +7,11 @@ struct MapMark: Identifiable, Equatable {
     let person: Person
     let point: DayJournal.Point
     let isLive: Bool
-    /// The one the map is about. Drawn over the others.
-    let isChosen: Bool
-    /// While one person's sheet is open, everyone's picture is a little smaller.
-    let isClose: Bool
+    let size: MapPin.Size
 
     var id: Person.ID { person.id }
-    fileprivate var style: Pin.Style { isClose ? (isChosen ? .memberSelected : .member) : isChosen ? .homeSelected : .home }
+    /// What they are doing, while that is known to be true now.
+    fileprivate var badge: Badge? { isLive ? Badge(person.movement) : nil }
 }
 
 /// A place to show, and where on screen it goes. Only a new `number` moves the map.
@@ -26,26 +24,33 @@ struct MapTarget {
     /// Meters shown by one point of the design's maps.
     static let scale: CGFloat = 1.92
 
-    /// Where the person in view stands: the middle of what the buttons and the sheet at its usual height leave free.
-    static func spot(_ stage: Stage, isMember: Bool) -> CGPoint {
-        CGPoint(x: stage.size.width / 2, y: isMember ? (104 + stage.person.low) / 2 : (stage.home.middle - 4) / 2)
+    /// Where a pin points to when its face is in the middle of what the controls and the panel at its usual height leave free.
+    static func tip(_ size: MapPin.Size, _ stage: Stage) -> CGPoint {
+        CGPoint(x: middle(stage).x, y: middle(stage).y + size.rise)
     }
 
-    /// Everyone near the person in view, between the top buttons and the sheet at its usual height.
-    static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage, isMember: Bool) -> MapTarget {
+    private static func middle(_ stage: Stage) -> CGPoint {
+        CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + stage.home.middle) / 2)
+    }
+
+    /// Everyone near the person in view, between the controls and the panel at its usual height.
+    static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage, isOne: Bool) -> MapTarget {
         let place = MKMapPoint(point.coordinate)
-        let sheet = isMember ? stage.person.low : stage.home.middle
+        let sheet = stage.home.middle
         let unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
-        let person = isMember ? MapFit.Pin(radius: 32.5, below: 59.5) : MapFit.Pin(radius: 36.5, below: 66.5)
-        let around = others.map { other in
-            let other = MKMapPoint(other.coordinate)
-            return MapFit.Pin(offset: CGSize(width: (other.x - place.x) / unit, height: (other.y - place.y) / unit), radius: isMember ? 22.5 : 24.5)
+        let size = isOne ? MapPin.Size.chosen : .usual, other = isOne ? MapPin.Size.others : .usual
+        let around = others.map { point in
+            let there = MKMapPoint(point.coordinate)
+            // Faces are fitted, and each stands above its place on its own pointer.
+            let lift = size.rise - other.rise
+            return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit + lift), radius: other.rawValue / 2)
         }
-        let top = stage.top + 84
-        let fit = MapFit.around(person, others: around, spot: spot(stage, isMember: isMember), room: MapFit.Room(
+        let top = stage.controls + Stage.control + 4, buttons = Stage.control * 2 + MapButtons.gap * 2
+        var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: around, spot: middle(stage), room: MapFit.Room(
             free: CGRect(x: 8, y: top, width: stage.size.width - 16, height: sheet - 4 - top),
-            taken: [CGRect(x: stage.size.width - 68, y: sheet - 123, width: 52, height: 113)]
+            taken: [CGRect(x: stage.size.width - 20 - Stage.control, y: sheet - buttons - 4, width: Stage.control + 8, height: buttons)]
         ))
+        fit.spot.y += size.rise
         return MapTarget(place: place, fit: fit)
     }
 }
@@ -54,7 +59,7 @@ struct MapTarget {
 @MainActor final class MapHand { var hasMoved = false }
 
 /// Apple's map with people on it. Its size and margins never change, so nothing but a new target moves it.
-struct PeopleMap<Face: View>: UIViewRepresentable {
+struct PeopleMap: UIViewRepresentable {
     let marks: [MapMark]
     let target: MapTarget?
     let satellite: Bool
@@ -62,7 +67,6 @@ struct PeopleMap<Face: View>: UIViewRepresentable {
     let bottom: CGFloat
     let hand: MapHand
     let select: (Person) -> Void
-    @ViewBuilder let face: (MapMark) -> Face
 
     func makeCoordinator() -> MapDriver { MapDriver(hand: hand) }
 
@@ -85,7 +89,6 @@ struct PeopleMap<Face: View>: UIViewRepresentable {
 
     private func update(_ map: SteadyMap, _ driver: MapDriver, animated: Bool) {
         driver.select = select
-        driver.face = { AnyView(face($0)) }
         driver.dress(map, satellite: satellite)
         driver.show(marks, on: map, animated: animated)
         if let target { driver.go(to: target, on: map, animated: animated) }
@@ -107,7 +110,6 @@ final class SteadyMap: MKMapView {
 @MainActor
 final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
     var select: (Person) -> Void = { _ in }
-    var face: (MapMark) -> AnyView = { _ in AnyView(EmptyView()) }
 
     private let hand: MapHand
     private var pins: [Person.ID: PersonPin] = [:]
@@ -219,7 +221,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
                     if animated { UIView.animate(withDuration: 0.6, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { pin.coordinate = mark.point.coordinate } }
                     else { pin.coordinate = mark.point.coordinate }
                 }
-                if let view = map.view(for: pin) as? PersonPinView { view.show(mark, animated: animated) { face(mark) } }
+                if let view = map.view(for: pin) as? PersonPinView { view.show(mark, animated: animated) }
             } else {
                 let pin = PersonPin(mark)
                 pins[mark.id] = pin
@@ -251,7 +253,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         guard let pin = annotation as? PersonPin else { return nil }
         let view = PersonPinView(annotation: pin, reuseIdentifier: nil)
         view.tapped = { [weak self, weak pin] in if let pin { self?.select(pin.mark.person) } }
-        view.show(pin.mark, animated: false) { face(pin.mark) }
+        view.show(pin.mark, animated: false)
         return view
     }
 
@@ -278,28 +280,24 @@ private final class PersonPin: NSObject, MKAnnotation {
     }
 }
 
-/// Holds a SwiftUI picture on the map, and answers a tap at once.
+/// Holds someone's pin on the map, and answers a tap at once.
 private final class PersonPinView: MKAnnotationView {
     var tapped: () -> Void = {}
-    private let host = UIHostingController(rootView: AnyView(EmptyView()))
-    private var drawn: Look?
-
-    /// Everything the picture shows of a mark.
-    private struct Look: Equatable {
-        let name: String
-        let look: Int
-        let isLive: Bool
-        let style: Pin.Style
-    }
+    private let host = UIHostingController(rootView: PinPicture(look: nil))
+    private var drawn: PinPicture.Look?
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        // Big enough for the glow and the name, so a picture can grow without a new layout.
-        frame.size = CGSize(width: 56, height: 56)
+        // The lower edge's middle is the place itself.
+        frame.size = CGSize(width: 56, height: 64)
+        centerOffset = CGPoint(x: 0, y: -32)
         host.safeAreaRegions = []
         host.view.backgroundColor = .clear
         host.view.isUserInteractionEnabled = false
-        host.view.frame = CGRect(x: 28 - 100, y: 28 - 80, width: 200, height: 160)
+        // Has room for every size and its shadow, so a pin can grow without a new layout, and grows from its tip.
+        host.view.bounds = CGRect(origin: .zero, size: PinPicture.size)
+        host.view.layer.anchorPoint = CGPoint(x: 0.5, y: PinPicture.tip / PinPicture.size.height)
+        host.view.layer.position = CGPoint(x: 28, y: 64)
         addSubview(host.view)
         canShowCallout = false
         displayPriority = .required
@@ -312,19 +310,26 @@ private final class PersonPinView: MKAnnotationView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     /// The picture is drawn once in its new size, and grows or shrinks to it on the system's animation server.
-    func show(_ mark: MapMark, animated: Bool, face: () -> AnyView) {
-        let look = Look(name: mark.person.name, look: mark.person.look, isLive: mark.isLive, style: mark.style), old = drawn
+    func show(_ mark: MapMark, animated: Bool) {
+        let look = PinPicture.Look(likeness: mark.person.likeness, size: mark.size, isLive: mark.isLive, badge: mark.badge), old = drawn
         if look != old {
             drawn = look
-            host.rootView = face()
+            host.rootView = PinPicture(look: look)
         }
-        if animated, let old, old.style != look.style, !UIAccessibility.isReduceMotionEnabled {
-            let scale = old.style.size / look.style.size
+        if animated, let old, old.size != look.size, !UIAccessibility.isReduceMotionEnabled {
+            let scale = old.size.rawValue / look.size.rawValue
             host.view.transform = CGAffineTransform(scaleX: scale, y: scale)
-            UIView.animate(springDuration: 0.35, bounce: 0.15, options: .allowUserInteraction) { self.host.view.transform = .identity }
+            UIView.animate(springDuration: 0.38, bounce: 0.12, options: .allowUserInteraction) { self.host.view.transform = .identity }
         }
-        zPriority = mark.isChosen ? .max : .defaultUnselected
+        zPriority = mark.size == .chosen ? .max : .defaultUnselected
         accessibilityLabel = "\(mark.person.name), \(mark.isLive ? "live" : "last known location")"
+    }
+
+    /// The face answers, never less than 44 wide.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let size = drawn?.size ?? .usual
+        let reach = max(44, size.rawValue) / 2
+        return hypot(point.x - 28, point.y - (64 - size.rise)) <= reach
     }
 
     @objc private func tap() { tapped() }
@@ -357,26 +362,25 @@ private final class PersonPinView: MKAnnotationView {
     }
 }
 
-/// The picture of someone on the map, with their name under it when the map is about them.
-struct PersonFace: View {
-    let mark: MapMark
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+private struct PinPicture: View {
+    struct Look: Equatable {
+        let likeness: Likeness
+        let size: MapPin.Size
+        let isLive: Bool
+        let badge: Badge?
+    }
+
+    static let size = CGSize(width: 120, height: 130)
+    /// How far down the tip is.
+    static let tip: CGFloat = 110
+    let look: Look?
 
     var body: some View {
-        Pin(person: mark.person, style: mark.style, isLive: mark.isLive)
-            .transaction { $0.animation = nil }
-            .overlay(alignment: .bottom) {
-                if mark.isChosen {
-                    Text(mark.person.name).inter(14, 680)
-                        .padding(.horizontal, 10)
-                        .frame(height: 31)
-                        .background(Color.surface, in: .capsule)
-                        .shade(0x1A1D2F, 0.1, y: 5, blur: 17)
-                        .fixedSize()
-                        .offset(y: 28)
-                        .transition(.opacity)
-                }
-            }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: mark.isChosen)
+        if let look {
+            MapPin(likeness: look.likeness, size: look.size, isLive: look.isLive, badge: look.badge)
+                .frame(width: Self.size.width, height: Self.tip, alignment: .bottom)
+                .frame(height: Self.size.height, alignment: .top)
+                .transaction { $0.animation = nil }
+        }
     }
 }

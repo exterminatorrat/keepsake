@@ -24,7 +24,7 @@ struct AccountScreen: View {
         VStack(spacing: 0) {
             Button { open(.page(.name)) } label: {
                 HStack(spacing: 14) {
-                    Avatar(look: 4, size: 82)
+                    Face(likeness: people.yourLikeness, size: 82)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(you.name).inter(21, 650, line: 27, tracking: -0.44)
                         Text(you.email).inter(14, 450, quiet, line: 20)

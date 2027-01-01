@@ -13,16 +13,20 @@ final class SampleFamily: PeopleSource {
     static let otto = UUID(uuidString: "00000000-0000-4000-8000-000000000004")!
     static let ines = UUID(uuidString: "00000000-0000-4000-8000-000000000005")!
     static let paul = UUID(uuidString: "00000000-0000-4000-8000-000000000006")!
+    static let you = UUID(uuidString: "00000000-0000-4000-8000-000000000007")!
 
     let now: Date?
     let sync: SyncStatus
     let groups: [SharingGroup]
     private var hidden: Set<UUID> = []
+    private let isBusy: Bool
 
-    init(now: Date? = nil, sync: SyncStatus = .localOnly) {
+    /// A busy morning has six people in the family, and something else to say about each of them.
+    init(now: Date? = nil, sync: SyncStatus = .localOnly, isBusy: Bool = false) {
         self.now = now
         self.sync = sync
-        groups = [("Sample Family", 5), ("Close Friends", 4), ("School", 8), ("Basketball", 6), ("London Trip", 4)]
+        self.isBusy = isBusy
+        groups = [("Sample Family", isBusy ? 6 : 5), ("Close Friends", 4), ("School", 8), ("Basketball", 6), ("London Trip", 4)]
             .enumerated().map { index, group in
                 SharingGroup(id: UUID(uuidString: "00000000-0000-4000-9000-00000000000\(index)")!, name: group.0, memberCount: group.1,
                              isTrip: index == 4, isOwner: index == 0)
@@ -43,9 +47,9 @@ final class SampleFamily: PeopleSource {
     private func gather(_ group: SharingGroup.ID) -> [Person] {
         func person(_ id: UUID, _ name: String, _ look: Int, battery: Int, sharing: Person.Sharing = .on, seen minutes: Double = 1) -> Person {
             let seen = clock.addingTimeInterval(-minutes * 60)
-            let last = SampleDay(person: id, now: seen).samples(on: seen).last?.sample
+            let last = SampleDay(person: id, now: seen, isBusy: isBusy).samples(on: seen).last?.sample
             return Person(
-                id: id, name: name, sharing: sharing, movement: last?.tracking?.movement ?? .unknown,
+                id: id, name: name, sharing: sharing, pausedAt: sharing == .paused && isBusy ? Self.pause(before: clock) : nil, movement: last?.tracking?.movement ?? .unknown,
                 position: sharing == .on ? last.map { .init(point: $0.point, accuracy: 12, seenAt: seen) } : nil,
                 batteryPercent: sharing == .on ? battery : nil, lastConnected: seen, timeZone: Self.zone, look: look
             )
@@ -53,10 +57,11 @@ final class SampleFamily: PeopleSource {
         let nora = person(Self.nora, "Nora", 0, battery: 68)
         let leon = person(Self.leon, "Leon", 1, battery: 54)
         let vera = person(Self.vera, "Vera", 2, battery: 81)
-        let otto = person(Self.otto, "Otto", 3, battery: 37)
+        let otto = person(Self.otto, "Otto", 3, battery: isBusy ? 9 : 37)
+        let ines = person(Self.ines, "Ines", 4, battery: 0, sharing: .paused)
         return switch groups.firstIndex(where: { $0.id == group }) {
-        case 0: [nora, leon, vera, otto]
-        case 1: [person(Self.ines, "Ines", 4, battery: 0, sharing: .paused), person(Self.paul, "Paul", 5, battery: 9, seen: 18), leon]
+        case 0: isBusy ? [nora, vera, leon, otto, ines] : [nora, leon, vera, otto]
+        case 1: [ines, person(Self.paul, "Paul", 0, battery: 9, seen: 18), leon]
         case 2: [vera, leon, otto]
         case 3: [otto, leon]
         case 4: [nora, vera, otto]
@@ -64,7 +69,14 @@ final class SampleFamily: PeopleSource {
         }
     }
 
-    let account: YourAccount? = YourAccount(email: "alex@example.com", name: "Alex")
+    /// Half past eight.
+    private static func pause(before now: Date) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar.startOfDay(for: now).addingTimeInterval(8.5 * 3600)
+    }
+
+    let account: YourAccount? = YourAccount(email: "hana@example.com", name: "Hana")
 
     func invite(to group: SharingGroup.ID, renew: Bool) async throws -> GroupInvite {
         GroupInvite(code: "KEEP2468", expiresAt: clock.addingTimeInterval(48 * 3600))
@@ -77,7 +89,8 @@ final class SampleFamily: PeopleSource {
 
     func history(of person: Person.ID, in group: SharingGroup.ID) -> (any SavedHistory)? {
         // Pausing hides the live place. Someone can also keep their days to themselves.
-        person == Self.ines ? nil : SampleDay(person: person, now: now)
+        if person == Self.ines, !(isBusy && group == groups[0].id) { return nil }
+        return SampleDay(person: person, now: now, isBusy: isBusy)
     }
 
     func road(near point: Point) -> String? {
@@ -97,18 +110,20 @@ final class SampleDay: PagedHistory {
     let hasNoStore = false
     private let person: UUID
     private let now: Date?
+    private let isBusy: Bool
     private let recording = UUID()
 
-    init(person: UUID, now: Date?) {
+    init(person: UUID, now: Date?, isBusy: Bool = false) {
         self.person = person
         self.now = now
+        self.isBusy = isBusy
     }
 
     func history(from: Date, to: Date, cursor: CapturePageCursor?) async throws -> CapturePage {
         CapturePage(items: samples(on: from).filter { $0.sample.observedAt < to }, encodedPayloadBytes: 0, nextCursor: nil)
     }
 
-    private enum Leg {
+    enum Leg {
         case rest(DayJournal.Point, Double, Double)
         case move([DayJournal.Point], Double, Double, Movement)
     }
@@ -116,6 +131,7 @@ final class SampleDay: PagedHistory {
     private func legs(daysAgo: Int) -> [Leg] {
         typealias Streets = SampleStreets
         func minute(_ hour: Double, _ minute: Double) -> Double { hour * 60 + minute }
+        if isBusy, daysAgo == 0, let legs = SampleMorning.legs(person) { return legs }
         switch person {
         case SampleFamily.nora where daysAgo != 1:
             return [

@@ -10,7 +10,7 @@ struct SettingsScreen: View {
     @State private var later: String?
 
     private var members: [Person] {
-        activities.people.people(in: group.id) + [Person(id: Activities.you, name: "You", isYou: true, sharing: .on, look: 4)]
+        activities.people.people(in: group.id) + [Person(id: Activities.you, name: "You", isYou: true, ownName: activities.people.account?.name, sharing: .on, look: PersonColor.yours)]
     }
 
     var body: some View {
@@ -73,7 +73,7 @@ struct SettingsScreen: View {
                     ForEach([1, 2, 0], id: \.self) { index in
                         if index < members.count {
                             let size: CGFloat = index == 1 ? 47 : 41
-                            Avatar(look: members[index].look, size: size - 4).padding(2).background(.white, in: .circle)
+                            Face(likeness: members[index].likeness, size: size - 4).padding(2).background(.white, in: .circle)
                                 .offset(x: [0, 22, 47][index], y: [6, 3, 6][index])
                         }
                     }
@@ -147,7 +147,7 @@ struct SharingScreen: View {
                                 .offset(x: -5)
                         }
                         .frame(maxWidth: .infinity)
-                        AvatarStack(looks: (people.people(in: group.id) + [you]).prefix(4).map(\.look), size: 36, step: 28, border: 2, borderColor: Color(hex: 0xFCFCFD))
+                        FaceStack(people: Array(people.likenesses(in: group.id).prefix(4)), size: 36, step: 28, border: 2, borderColor: Color(hex: 0xFCFCFD))
                     }
                     .padding(.top, 35)
                 }

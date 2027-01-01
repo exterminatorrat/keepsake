@@ -425,7 +425,7 @@ struct ManageGroupScreen: View {
                     }
                     divider
                     row("people", "Group members", subtitle: group.members) { open(.page(.members)) } trailing: {
-                        AvatarStack(looks: (people.people(in: group.id).map(\.look) + [4]).prefix(3).map(\.self), size: 23, step: 21)
+                        FaceStack(people: Array(people.likenesses(in: group.id).prefix(3)), size: 23, step: 21)
                     }
                     if group.isOwner {
                         divider
@@ -542,13 +542,13 @@ struct MembersScreen: View {
     }
 
     private func list(_ others: [Person]) -> some View {
-        let you = Person(id: Activities.you, name: "You", isYou: true, sharing: .on, look: 4, isOwner: group.isOwner)
+        let you = Person(id: Activities.you, name: "You", isYou: true, ownName: people.account?.name, sharing: .on, look: PersonColor.yours, isOwner: group.isOwner)
         // Whoever started the group comes first.
         let everyone = [you].filter(\.isOwner) + others.filter(\.isOwner) + [you].filter { !$0.isOwner } + others.filter { !$0.isOwner }
         return VStack(spacing: 0) {
             ForEach(everyone) { person in
                 Button { tap(person) } label: {
-                    row(person.name, isLast: !group.isOwner && person.id == everyone.last?.id) { Avatar(look: person.look, size: 38) } trailing: {
+                    row(person.name, isLast: !group.isOwner && person.id == everyone.last?.id) { Face(likeness: person.likeness, size: 38) } trailing: {
                         if person.isOwner { Text("Owner").inter(13, 600, .teal, line: 18) }
                         Icon("chevron.settings", 14, Color(hex: 0x81869A))
                     }
@@ -628,8 +628,8 @@ struct GroupSettingsPage<Content: View>: View {
                     RoundButton(icon: "back.settings", label: "Back", iconSize: 22, fill: .white) { dismiss() }.offset(x: 18, y: 24)
                     VStack(spacing: 21) {
                         Text(group.name).inter(18, 650, line: 25).frame(maxWidth: .infinity)
-                        AvatarStack(looks: (people.people(in: group.id).map(\.look) + [4]).prefix(4).map(\.self), size: 36, step: 28, border: 2,
-                                    borderColor: Color(hex: 0xFCFCFD))
+                        FaceStack(people: Array(people.likenesses(in: group.id).prefix(4)), size: 36, step: 28, border: 2,
+                                  borderColor: Color(hex: 0xFCFCFD))
                     }
                     .padding(.top, 35)
                 }

@@ -26,8 +26,10 @@ enum Demo {
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
         let isLate = ["day", "group-day"].contains(name)
-        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly)
-        let yours = SampleDay(person: SampleFamily.otto, now: isLate ? night : morning)
+        // The pages about one day were drawn from a quieter one.
+        let isBusy = !isLate && !["activity", "activity-scrolled", "no-activity-today", "journey", "visit"].contains(name)
+        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly, isBusy: isBusy)
+        let yours = SampleDay(person: isBusy ? SampleFamily.you : SampleFamily.otto, now: isLate ? night : morning, isBusy: isBusy)
         DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
     }
 
@@ -82,8 +84,8 @@ private struct DemoRoot: View {
             case "expanded": MapHome(tracker: tracker, activities: activities, stop: .full)
             case "low": MapHome(tracker: tracker, activities: activities, stop: .low)
             case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
-            case "member-card": member(nora.id, .low)
-            case "mid-swipe": member(nora.id, .middle)
+            case "member-card": member(nora.id, .middle)
+            case "member-low": member(nora.id, .low)
             case "detail": member(nora.id, .full)
             case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
             case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
@@ -143,7 +145,7 @@ private struct DemoPage: View {
         case "shared-history": SharedHistoryScreen(people: people, group: family)
         case "account": AccountScreen(people: people)
         case "sign-in", "code":
-            SignInScreen(form: AuthScreenState(step: name == "code" ? .code : .email, email: name == "code" ? "alex@example.com" : ""),
+            SignInScreen(form: AuthScreenState(step: name == "code" ? .code : .email, email: name == "code" ? "hana@example.com" : ""),
                          sendCode: { _ in }, check: { _ in }, useAnotherEmail: {})
         case "name": NameScreen(name: "", isNew: true) { _ in }
         default: GroupPageView(page: .start, people: people, group: family)

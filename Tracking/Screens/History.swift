@@ -33,7 +33,7 @@ struct GroupActivity: View {
                         } else {
                             LoadBlock(what: "activity", retry: nil).padding(.vertical, 80)
                         }
-                        YesterdayRows(activities: activities, group: group, members: members, now: now, showsAll: false, open: open)
+                        YesterdayRows(activities: activities, group: group, members: members, now: now, open: open)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 14)
@@ -147,7 +147,7 @@ struct DayHistoryScreen: View {
                 ZStack(alignment: .topLeading) {
                     RoundButton(icon: "back.day", label: "Back", color: Color(hex: 0x19242D)) { dismiss() }.offset(x: 16, y: 28)
                     HStack(spacing: 12) {
-                        Avatar(look: person.look, size: 53)
+                        Face(likeness: person.likeness, size: 53)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(person.isYou ? "Your day" : person.name).inter(20, 725, Color(hex: 0x19242D), line: 26, tracking: -0.3)
                                 .accessibilityAddTraits(.isHeader)
@@ -338,7 +338,7 @@ struct GroupDayScreen: View {
                         }
                         DateButton(date: $date, now: activities.now, person: members[0], weight: 500, hasChevron: false).padding(.top, 4)
                         HStack(spacing: -5) {
-                            AvatarStack(looks: members.prefix(4).map(\.look), size: 36, step: 27, border: 2)
+                            FaceStack(people: members.prefix(4).map(\.likeness), size: 36, step: 27, border: 2)
                             if members.count > 4 {
                                 Text("+\(members.count - 4)").inter(12, 650, Color(hex: 0x526162)).frame(width: 36, height: 36)
                                     .background(Color(hex: 0xF0F3F2), in: .circle)
@@ -387,7 +387,7 @@ struct GroupDayScreen: View {
         }
         return Button(action: action) {
             HStack(spacing: 12) {
-                Avatar(look: item.person.look, size: 36)
+                Face(likeness: item.person.likeness, size: 36)
                 TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 77)
                 Icon(icon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
                     .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
@@ -403,5 +403,31 @@ struct GroupDayScreen: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Yesterday's comings and goings under today's list.
+struct YesterdayRows: View {
+    let activities: Activities
+    let group: SharingGroup
+    let members: [Person]
+    let now: Date
+    let open: (Route) -> Void
+
+    var body: some View {
+        let date = MapHome.day(-1, now, members[0])
+        let items = activities.feed(members, in: group.id, on: date)?.highlights ?? []
+        if !items.isEmpty {
+            Button { open(.groupDay(date)) } label: { Text("Yesterday").inter(15.5, 680, Color(hex: 0x686C82)) }
+                .buttonStyle(PressStyle())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+            .frame(height: 31)
+            VStack(spacing: 8) {
+                ForEach(items) { item in
+                    PastRow(title: item.sentence(activities.roads), time: Words.time(item.start, item.person.timeZone),) { open(.item(item)) }
+                }
+            }
+        }
     }
 }

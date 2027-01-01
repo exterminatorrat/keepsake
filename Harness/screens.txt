@@ -1,2 +1,2 @@
-map expanded selector member-card mid-swipe detail paused last-known activity activity-scrolled day group-day not-shared no-activity-today journey visit offline later settings location-sharing location-access start create join join-expired joined invite manage leave members no-members could-not-load remove shared-history account sign-in code name
+map expanded selector member-card member-low detail paused last-known activity activity-scrolled day group-day not-shared no-activity-today journey visit offline later settings location-sharing location-access start create join join-expired joined invite manage leave members no-members could-not-load remove shared-history account sign-in code name
 low

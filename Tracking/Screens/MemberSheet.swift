@@ -24,7 +24,7 @@ struct MemberSheet: View {
             VStack(spacing: 0) {
                 MemberHead(person: person, presence: presence, message: { comesLater("Messages") }, openDay: openDay)
                 if showsDay { days.padding(.horizontal, 16).padding(.top, 24) }
-                Color.clear.frame(height: stage.size.height - stage.memberBar + 24)
+                Color.clear.frame(height: stage.size.height - stage.tabBar + 24)
             }
         }
         .scrollIndicators(.hidden)
@@ -107,7 +107,7 @@ struct MemberBar: View {
     var body: some View {
         VStack(spacing: 0) {
             // The list fades out before the buttons.
-            LinearGradient(colors: [Color(hex: 0xF7F7F9, 0), Color(hex: 0xF7F7F9)], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false)
+            LinearGradient(colors: [.white.opacity(0), .white], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false)
             Group {
                 if isLive {
                     HStack(spacing: 14) {
@@ -125,10 +125,10 @@ struct MemberBar: View {
             .padding(.horizontal, 24)
             .padding(.top, 8)
             .frame(maxWidth: .infinity)
-            .frame(height: stage.size.height - stage.memberBar, alignment: .top)
-            .background(Color(hex: 0xF7F7F9))
+            .frame(height: stage.size.height - stage.tabBar, alignment: .top)
+            .background(.white)
         }
-        .offset(y: stage.memberBar - 24)
+        .offset(y: stage.tabBar - 24)
     }
 
     private func barButton(_ icon: String, _ name: String, action: @escaping () -> Void) -> some View {

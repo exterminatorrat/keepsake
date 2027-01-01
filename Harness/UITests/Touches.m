@@ -115,10 +115,14 @@
     open = [self edge:app old:260] + 45;
     [self tap:@"tap close" at:CGPointMake(120, open) rest:2.5];
     [self drag:@"slow drag open" points:@[P(w / 2, rest), P(w / 2, rest - 220)] times:@[@1.2] hold:0.15 rest:2.5];
+    open = [self edge:app old:260] + 45;
     [self drag:@"slow drag close" points:@[P(w / 2, open), P(w / 2, open + 220)] times:@[@1.2] hold:0.15 rest:2.5];
+    rest = [self edge:app old:h - 425] + 47;
     [self drag:@"drag and turn back" points:@[P(w / 2, rest), P(w / 2, rest - 170), P(w / 2, rest - 10)] times:@[@0.6, @0.6] hold:0.1 rest:2.5];
     [self drag:@"flick open" points:@[P(w / 2, rest), P(w / 2, rest - 90)] times:@[@0.09] hold:0 rest:2.5];
+    open = [self edge:app old:260] + 45;
     [self drag:@"flick close" points:@[P(w / 2, open), P(w / 2, open + 90)] times:@[@0.09] hold:0 rest:2.5];
+    rest = [self edge:app old:h - 425] + 47;
     // Opens, is caught on the way, and is put back.
     XCPointerEventPath *tap = [self from:CGPointMake(120, rest) at:0];
     [tap liftUpAtOffset:0.06];
@@ -163,17 +167,21 @@
     [self slow:@"slow close" in:app from:CGPointMake(w / 2, open) to:CGPointMake(w / 2, open + 200) speed:160];
     rest = [self edge:app old:h - 425] + 47;
     // A page over the map and back must leave the map where it was.
-    XCUIElement *all = app.buttons[@"See all activity"];
+    [self tap:@"heading to full" at:CGPointMake(120, rest - 15) rest:2.5];
+    XCUIElement *all = app.buttons[@"Invite someone"].firstMatch;
     if (all.exists) {
         CGRect f = all.frame;
         [self tap:@"open a page" at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:2.5];
         [self slow:@"back from a page" in:app from:CGPointMake(2, 400) to:CGPointMake(w - 30, 400) speed:600];
     }
+    [self shot:@"after a page"];
+    [self tap:@"heading to middle" at:CGPointMake(120, [self edge:app old:260] + 32) rest:2.5];
     XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
     CGPoint second = CGPointMake(125, h - 400 + 72);
     if (people.count > 1) { CGRect f = [people elementBoundByIndex:1].frame; second = CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)); }
     [self tap:@"open a person" at:second rest:2.5];
     CGFloat card = [self edge:app old:h - 311] + 121;
+    [self shot:@"person"];
     [self slow:@"slow swipe to the next" in:app from:CGPointMake(330, card) to:CGPointMake(90, card) speed:240];
     [self shot:@"next"];
     [self slow:@"small swipe that returns" in:app from:CGPointMake(280, card) to:CGPointMake(220, card) speed:120];
@@ -212,9 +220,9 @@
     [self drag:@"past the low end" points:@[P(w / 2, low + 47), P(w / 2, low + 130)] times:@[@0.5] hold:0.2 rest:2.5];
     // The map behind still takes a finger, and the panel stays where it is.
     [self drag:@"move the map" points:@[P(w / 2, 500), P(w / 2 - 80, 420)] times:@[@0.4] hold:0.3 rest:2];
-    [self tap:@"locate" at:CGPointMake(w - 42, low - 97) rest:2.5];
-    [self tap:@"satellite" at:CGPointMake(w - 42, low - 36) rest:4];
+    [self tap:@"locate" at:CGPointMake(w - 38, low - 34) rest:2.5];
+    [self tap:@"satellite" at:CGPointMake(w - 38, low - 90) rest:4];
     [self shot:@"satellite"];
-    [self tap:@"street again" at:CGPointMake(w - 42, low - 36) rest:3];
+    [self tap:@"street again" at:CGPointMake(w - 38, low - 90) rest:3];
 }
 @end
