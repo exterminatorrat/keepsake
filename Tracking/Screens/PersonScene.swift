@@ -215,7 +215,7 @@ private struct SceneWords: View {
             // The close button is above the end of the line.
             .frame(maxWidth: plan.width - 64 - ScenePlan.margin, alignment: .leading)
             Text(words.title).inter(17, 600, line: 22, wraps: true).lineLimit(2).padding(.top, 4)
-            if let second = words.second { Text(second).inter(15, 400, .second, line: 20) }
+            if let second = words.second { Text(second).inter(15, 400, .second, line: 20).padding(.top, words.state.isEmpty ? 2 : 0) }
             if !words.state.isEmpty {
                 HStack(spacing: 7) {
                     if words.isLive { Circle().fill(Color(hex: 0x31AD69)).frame(width: 8 * min(1.25, plan.scale), height: 8 * min(1.25, plan.scale)) }
@@ -237,7 +237,7 @@ struct BatterySymbol: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 3.2).strokeBorder(color, lineWidth: 1.3).frame(width: 22, height: 12)
-            RoundedRectangle(cornerRadius: 1).fill(color).frame(width: max(2.2, 16 * CGFloat(percent) / 100 - 1), height: 6.4).offset(x: 2.8, y: 2.8)
+            RoundedRectangle(cornerRadius: 1).fill(color).frame(width: max(2.2, 16.4 * CGFloat(percent) / 100), height: 6.4).offset(x: 2.8, y: 2.8)
             UnevenRoundedRectangle(bottomTrailingRadius: 1.2, topTrailingRadius: 1.2).fill(color).frame(width: 1.5, height: 4).offset(x: 23.2, y: 4)
         }
         .frame(width: 25, height: 12, alignment: .topLeading)

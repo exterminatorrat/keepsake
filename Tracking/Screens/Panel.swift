@@ -385,7 +385,8 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let here = held.from + move
         // Where the same flick would bring a list to rest.
         let end = here + speed * 0.099
-        if let putAway, end > heights.low + 88 {
+        // From full height a flick comes back to where it opened, and only a finger that goes all the way puts it away.
+        if let putAway, (held.stop == .full ? here : end) > heights.low + 88 {
             self.held = nil
             haptic.impactOccurred()
             putAway()

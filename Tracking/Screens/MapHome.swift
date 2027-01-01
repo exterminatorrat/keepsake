@@ -33,6 +33,7 @@ struct MapHome: View {
     @State private var order = PeopleOrder()
     @State private var satellite = false
     @State private var turn = PageTurn()
+    @State private var shelf = DetailShelf()
     /// The height the group's panel goes back to.
     @State private var former = Panel.Stop.middle
     @State private var question: Question?
@@ -159,7 +160,11 @@ struct MapHome: View {
             let status = status(now: now)
             if status.tone != .good { problem = status }
         }
-        return PersonDetail(person, members: members, activities: activities, group: group.id, width: width, textScale: textScale, now: now, status: problem)
+        let key = DetailShelf.Key(person: person, you: members.last { $0.isYou }?.position?.point, group: group.id, width: width, scale: textScale,
+                                  time: Int(now.timeIntervalSinceReferenceDate / 30), status: [problem?.title, problem?.detail])
+        return shelf.detail(key) {
+            PersonDetail(person, members: members, activities: activities, group: group.id, width: width, textScale: textScale, now: now, status: problem)
+        }
     }
 
     private func status(now: Date) -> RecordingStatus {
@@ -192,7 +197,10 @@ struct MapHome: View {
             if let memberID, turn.order.isEmpty { turn.open(memberID, in: members) }
             if target == nil { target = aim(stage, detail, members) }
         }
-        .onChange(of: chosenPoint(members)) { old, _ in follow(stage, detail, members, from: old) }
+        .onChange(of: chosen(members).map { Chosen(id: $0.id, point: $0.position?.point) }) { old, new in
+            // Someone else is not the same person in a new place.
+            if old?.id == new?.id { follow(stage, detail, members, from: old?.point) }
+        }
         .onChange(of: Aim(person: memberID, group: group.id, stage: stage, hasPlace: members.contains { $0.position != nil })) { old, new in
             // A screen that gets its real size or margins only now was never seen with the others.
             let isSameScreen = old.stage == new.stage
@@ -230,6 +238,11 @@ struct MapHome: View {
     /// Who the map is about. Without a place for the one you picked, it still shows where the others are.
     private func chosen(_ members: [Person]) -> Person? {
         members.first { $0.id == memberID && $0.position != nil } ?? everyone.first { $0.position != nil }
+    }
+
+    private struct Chosen: Equatable {
+        let id: Person.ID
+        let point: DayJournal.Point?
     }
 
     private func chosenPoint(_ members: [Person]) -> DayJournal.Point? { chosen(members)?.position?.point }

@@ -111,4 +111,10 @@ struct DayGroundTests {
         turn.carry(201, from: 0, width: 402)
         #expect(abs(turn.at + 1 / 6) < 0.001)
     }
+
+    @Test @MainActor func oneNameIsSaidOnceForTwoStopsInARow() {
+        #expect(PersonDetail.once(["Chelsea", "Chelsea", "Home"], widths: [40, 90, 30]) == [nil, "Chelsea", "Home"])
+        #expect(PersonDetail.once(["Home", "Park", "Home"], widths: [40, 40, 40]) == ["Home", "Park", "Home"])
+        #expect(PersonDetail.once([nil, nil], widths: [40, 40]) == [nil, nil])
+    }
 }

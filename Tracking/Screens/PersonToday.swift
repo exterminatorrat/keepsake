@@ -13,7 +13,7 @@ struct PersonToday: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Today").inter(22, 700, line: 28, tracking: -0.22).accessibilityAddTraits(.isHeader)
                 Spacer()
-                if case .ready(let journal) = detail.day, journal.meters > 0 { Text(Words.distance(journal.meters)).inter(15, 400, .second, line: 20) }
+                if case .ready(let journal) = detail.day, journal.meters > 0 { Text(Words.trip(journal.meters)).inter(15, 400, .second, line: 20) }
             }
             .padding(.horizontal, ScenePlan.margin)
             if isReady { day }
@@ -126,7 +126,7 @@ private struct TodayRow: View {
         let startsDay = entry.start.timeIntervalSince(detail.person.calendar.startOfDay(for: detail.now)) < 60
         let times = isNow ? (startsDay ? "All day" : "Since \(time(entry.start))") : startsDay ? "Until \(time(entry.end))" : "\(time(entry.start)) to \(time(entry.end))"
         guard case .journey(let journey) = entry.kind, journey.meters > 0 else { return times }
-        return "\(times), \(Words.distance(journey.meters))\(isNow ? " so far" : "")"
+        return "\(times), \(Words.trip(journey.meters))\(isNow ? " so far" : "")"
     }
 
     private var length: String { Words.duration((isNow ? detail.now : entry.end).timeIntervalSince(entry.start)) }
@@ -152,11 +152,22 @@ private struct Rail: View {
                     .stroke(color, lineWidth: 2.5)
                 Circle().fill(.white).stroke(color, lineWidth: 2.5).frame(width: 11, height: 11).position(x: Self.x, y: ring)
             } else {
-                let pen = DayPen.full(way), inset = pen.width / 2 + (pen.dash == nil ? 0 : 1.5), first = isNewest ? 10 + inset : inset
-                Path { $0.addLines([CGPoint(x: Self.x, y: first), CGPoint(x: Self.x, y: height - inset)]) }
-                    .stroke(color, style: pen.style(over: height - inset - first))
+                let pen = DayPen.full(way), isWhole = pen.dash == nil
+                // A full line runs into the next piece. Dots and dashes keep a little air.
+                let first: CGFloat = isNewest ? (isWhole ? 12 : 16) + top : isWhole ? 0 : 7, last = height - (isWhole ? 0 : 7)
+                Path { $0.addLines([CGPoint(x: Self.x, y: first), CGPoint(x: Self.x, y: last)]) }
+                    .stroke(color, style: isWhole ? StrokeStyle(lineWidth: pen.width) : pen.style(over: last - first))
             }
         }
+    }
+}
+
+extension Words {
+    /// "0.8 km" beside "9.8 km", so that the journeys of a day can be compared.
+    static func trip(_ meters: Double) -> String {
+        guard Locale.current.measurementSystem == .metric, meters >= 100 else { return distance(meters) }
+        return Measurement(value: meters / 1000, unit: UnitLength.kilometers)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(meters < 9950 ? 1 : 0))))
     }
 }
 
@@ -201,15 +212,11 @@ struct DayPicture: View {
     @Environment(\.displayScale) private var scale
     @State private var picture: Picture?
 
-    private final class Picture {
+    private final class Picture: Sendable {
         let image: UIImage
-        let pieces: [(way: DayLine.Way, path: Path, length: CGFloat)]
-        let stops: [CGPoint]
         let end: CGPoint?
 
-        init(image: UIImage, pieces: [(way: DayLine.Way, path: Path, length: CGFloat)], stops: [CGPoint], end: CGPoint?) {
-            (self.image, self.pieces, self.stops, self.end) = (image, pieces, stops, end)
-        }
+        init(image: UIImage, end: CGPoint?) { (self.image, self.end) = (image, end) }
     }
 
     private struct Key: Hashable { let route: DayRoute; let size: CGSize }
@@ -239,19 +246,8 @@ struct DayPicture: View {
     }
 
     private func drawn(_ picture: Picture) -> some View {
-        let color = route.likeness.color.ink, isMany = picture.stops.count > 5
-        return ZStack(alignment: .topLeading) {
-            Image(uiImage: picture.image).resizable().saturation(0.7).overlay(.white.opacity(0.5))
-            Path { path in for piece in picture.pieces { path.addPath(piece.path) } }
-                .stroke(.white, style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
-            ForEach(picture.pieces.indices, id: \.self) { index in
-                let piece = picture.pieces[index]
-                piece.path.stroke(color, style: DayPen.full(piece.way).style(over: piece.length))
-            }
-            ForEach(picture.stops.indices, id: \.self) { index in
-                let radius: CGFloat = isMany ? 5 : 6
-                Circle().fill(.white).stroke(color, lineWidth: isMany ? 2.5 : 3).frame(width: radius * 2, height: radius * 2).position(picture.stops[index])
-            }
+        ZStack(alignment: .topLeading) {
+            Image(uiImage: picture.image).resizable()
             if let end = picture.end {
                 Face(likeness: route.likeness, size: 28).padding(3).background(.white, in: .circle).position(end)
             }
@@ -263,6 +259,15 @@ struct DayPicture: View {
         if let ready = Self.pictures.object(forKey: key) { picture = ready; return }
         let lines = route.pieces.map(\.points)
         guard size.width > 0, size.height > 0, let area = MKMapRect.around(lines, in: size, width: 0.8, height: 0.62, sink: 0) else { return }
+        // Offline there is no map to draw. The list still stands.
+        guard let ready = await Self.picture(area, size, scale, route.pieces, stops: route.stops, end: route.end, color: UIColor(route.likeness.color.ink)) else { return }
+        Self.pictures.setObject(ready, forKey: key)
+        picture = ready
+    }
+
+    /// Everything is drawn into one picture away from the main thread, so that nothing that moves has to wait for it.
+    private nonisolated static func picture(_ area: MKMapRect, _ size: CGSize, _ scale: CGFloat, _ pieces: [DayRoute.Piece], stops: [DayJournal.Point],
+                                            end: DayJournal.Point?, color: UIColor) async -> Picture? {
         let options = MKMapSnapshotter.Options()
         options.mapRect = area
         options.size = size
@@ -270,16 +275,42 @@ struct DayPicture: View {
         let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         style.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = style
-        // Offline there is no map to draw. The list still stands.
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return }
-        let pieces = route.pieces.map { piece in
+        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
+        let ways = pieces.map { piece in
             let points = piece.points.map { snapshot.point(for: $0.coordinate) }
             let length = zip(points, points.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
-            return (way: piece.way, path: Path { $0.addLines(points) }, length: length)
+            return (path: Path { $0.addLines(points) }, style: DayPen.full(piece.way).style(over: length))
         }
-        let ready = Picture(image: snapshot.image, pieces: pieces, stops: route.stops.map { snapshot.point(for: $0.coordinate) },
-                            end: route.end.map { snapshot.point(for: $0.coordinate) })
-        Self.pictures.setObject(ready, forKey: key)
-        picture = ready
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { drawing in
+            let context = drawing.cgContext, whole = CGRect(origin: .zero, size: size)
+            snapshot.image.draw(in: whole)
+            // Less color, and then paler.
+            context.setBlendMode(.saturation)
+            context.setFillColor(UIColor.gray.withAlphaComponent(0.3).cgColor)
+            context.fill(whole)
+            context.setBlendMode(.normal)
+            context.setFillColor(UIColor.white.withAlphaComponent(0.35).cgColor)
+            context.fill(whole)
+            func stroke(_ path: Path, _ color: UIColor, _ style: StrokeStyle) {
+                context.addPath(path.strokedPath(style).cgPath)
+                context.setFillColor(color.cgColor)
+                context.fillPath()
+            }
+            for way in ways { stroke(way.path, .white, StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round)) }
+            for way in ways { stroke(way.path, color, way.style) }
+            let isMany = stops.count > 5, radius: CGFloat = isMany ? 5 : 6
+            context.setLineWidth(isMany ? 2.5 : 3)
+            context.setFillColor(UIColor.white.cgColor)
+            context.setStrokeColor(color.cgColor)
+            for stop in stops {
+                let middle = snapshot.point(for: stop.coordinate), ring = CGRect(x: middle.x - radius, y: middle.y - radius, width: radius * 2, height: radius * 2)
+                context.fillEllipse(in: ring)
+                context.strokeEllipse(in: ring)
+            }
+        }
+        return Picture(image: image, end: end.map { snapshot.point(for: $0.coordinate) })
     }
 }

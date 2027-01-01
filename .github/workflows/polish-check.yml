@@ -103,7 +103,7 @@ jobs:
           xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo map; sleep 30
           for screen in $(if [ -n "${{ matrix.text }}" ]; then echo map expanded low member-card; else cat Harness/screens.txt; fi); do
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking 2>/dev/null || true
-            SIMCTL_CHILD_TZ=Europe/London xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" -AppleLocale en_AU > /dev/null
+            SIMCTL_CHILD_TZ=Europe/London xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$screen" -AppleLocale en_IE > /dev/null
             sleep 8
             xcrun simctl io "$DEVICE" screenshot --type=png shot.png 2>/dev/null
             sips -s format jpeg -s formatOptions 88 shot.png --out "out/$screen.jpg" > /dev/null

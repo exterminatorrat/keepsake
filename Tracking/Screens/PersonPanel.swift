@@ -47,7 +47,7 @@ struct PersonDetail: Equatable {
         let line = activities.line(person, in: group, on: now)
         ground = DayGround(line ?? DayLine(legs: []), now: now, ending: person.ending(line, now: now), figure: figure ?? .standing, in: plan.ground, calendar: person.calendar)
         func name(_ point: DayJournal.Point) -> String? { saved.first { $0.contains(point) }?.name }
-        names = ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }
+        names = Self.once(ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }, widths: ground.stops.map(\.width))
         day = switch activities.day(person, in: group, on: now) {
         case .loading: .loading
         case .failed: .failed
@@ -61,6 +61,49 @@ struct PersonDetail: Equatable {
             places[entry.id] = name(stop.point) ?? (address?.second == nil ? nil : address?.title) ?? roads.near(stop.point)
         }
         self.places = places
+    }
+
+    /// Two stops in the same part of town say its name once, where there is more room for it.
+    static func once(_ names: [String?], widths: [CGFloat]) -> [String?] {
+        var names = names
+        for index in names.indices.dropFirst() where names[index] != nil && names[index] == names[index - 1] {
+            if widths[index] >= widths[index - 1] { names[index - 1] = nil } else { names[index] = nil }
+        }
+        return names
+    }
+}
+
+/// Keeps what was worked out about people until something about them changes, so that a panel opens with work already done.
+@Observable @MainActor
+final class DetailShelf {
+    struct Key: Hashable {
+        let person: Person
+        let you: DayJournal.Point?
+        let group: SharingGroup.ID
+        let width: CGFloat
+        let scale: CGFloat
+        /// Words about time are right for half a minute.
+        let time: Int
+        let status: [String?]
+    }
+
+    @ObservationIgnored private var kept: [Key: PersonDetail] = [:]
+    /// Goes up when something that was read for these changes, which draws them again.
+    private var version = 0
+
+    func detail(_ key: Key, make: () -> PersonDetail) -> PersonDetail {
+        _ = version
+        if let ready = kept[key] { return ready }
+        let new = withObservationTracking(make) { [weak self] in Task { @MainActor in self?.clear() } }
+        if kept.count > 24 { kept = [:] }
+        kept[key] = new
+        return new
+    }
+
+    private func clear() {
+        guard !kept.isEmpty else { return }
+        kept = [:]
+        version += 1
     }
 }
 
@@ -132,8 +175,10 @@ struct PersonPanel: View {
     let isSharing: Bool
     let actions: PersonActions
 
-    /// The one whose neighbours are ready. Nobody sees them before a finger moves, so they wait until everything stands still.
-    @State private var settled: Int?
+    /// Neighbours that are drawn already. Nobody sees them before a finger moves, so they wait until everything stands still.
+    @State private var built: Set<Int> = []
+    /// Whose day is drawn under the buttons, where it waits for the panel to open.
+    @State private var dayOf: Person.ID?
     @State private var isUp = false
     @State private var bar: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -146,7 +191,7 @@ struct PersonPanel: View {
         ZStack(alignment: .topLeading) {
             ScrollView {
                 ZStack(alignment: .topLeading) {
-                    PersonPage(detail: detail, group: group, isSharing: isSharing, isOpen: isOpen, isReady: settled != nil || isOpen, actions: actions)
+                    PersonPage(detail: detail, group: group, isSharing: isSharing, isOpen: isOpen, isReady: dayOf == detail.person.id || isOpen, actions: actions)
                         .padding(.top, detail.plan.height)
                         .id(detail.person.id)
                         .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
@@ -156,7 +201,7 @@ struct PersonPanel: View {
                 .padding(.bottom, stage.size.height - stage.tabBar + 24)
             }
             .scrollIndicators(.hidden)
-            .defaultScrollAnchor(Demo.startsInList ? UnitPoint(x: 0, y: 0.4) : nil)
+            .defaultScrollAnchor(Demo.startsInList ? UnitPoint(x: 0, y: 0.54) : nil)
             .modifier(ScrollsWhenOpen(panel: panel))
             .onScrollGeometryChange(for: CGFloat.self) { [height = detail.plan.height] geometry in
                 min(1, max(0, (geometry.contentOffset.y - height + 24) / 24))
@@ -167,13 +212,24 @@ struct PersonPanel: View {
         }
         .onAppear { withAnimation(spring) { isUp = true } }
         .task(id: index) {
-            try? await Task.sleep(for: .milliseconds(500))
-            if !Task.isCancelled { settled = index }
+            // One piece at a time, each between two movements, so that none of it is ever felt.
+            guard await rests(500) else { return }
+            built = built.filter { abs($0 - index) <= 1 }.union([index + 1])
+            guard await rests(80) else { return }
+            built.insert(index - 1)
+            guard await rests(80) else { return }
+            dayOf = detail.person.id
         }
     }
 
+    /// Waits, and then until no finger moves the panel. False when someone else is in it by now.
+    private func rests(_ milliseconds: Int) async -> Bool {
+        repeat { try? await Task.sleep(for: .milliseconds(milliseconds)) } while panel.isHeld && !Task.isCancelled
+        return !Task.isCancelled
+    }
+
     private func pages(around index: Int) -> [Int] {
-        turn.order.indices.filter { page in page == index || settled.map { abs(page - $0) <= 1 } == true && abs(page - index) <= 1 }
+        turn.order.indices.filter { page in page == index || built.contains(page) && abs(page - index) <= 1 }
     }
 
     @ViewBuilder private func scene(_ page: Int, isCurrent: Bool) -> some View {

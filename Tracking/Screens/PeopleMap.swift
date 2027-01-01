@@ -1,4 +1,5 @@
 import MapKit
+import os
 import SwiftUI
 import UIKit
 
@@ -11,7 +12,11 @@ struct MapMark: Identifiable, Equatable {
 
     var id: Person.ID { person.id }
     /// What they are doing, while that is known to be true now.
-    fileprivate var badge: Badge? { isLive ? Badge(person.movement) : nil }
+    fileprivate var badge: Badge? {
+        if isLive { return Badge(person.movement) }
+        // An empty phone explains why there is no news.
+        return size == .chosen && (person.batteryPercent ?? 100) < 10 ? .lowBattery : nil
+    }
 }
 
 /// A place to show, and where on screen it goes. Only a new `number` moves the map.
@@ -136,7 +141,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     private var pins: [Person.ID: PersonPin] = [:]
     private var circles: [Person.ID: MKCircle] = [:]
     private var route: MapRoute?
-    private var lines: [MKPolyline] = []
+    private var lines: [RouteLine] = []
     private let once = UITapGestureRecognizer()
     private var satellite: Bool?
     private var shown: Int?
@@ -278,18 +283,24 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         guard route != self.route else { return }
         self.route = route
         let old = lines
-        lines = (route?.lines ?? []).filter { $0.count > 1 }.map { line in
-            let points = line.map(\.coordinate)
-            return MKPolyline(coordinates: points, count: points.count)
-        }
+        lines = (route?.lines ?? []).filter { $0.count > 1 }.map { RouteLine($0.map { MKMapPoint($0.coordinate) }, unit: unit(map)) }
         map.addOverlays(lines, level: .aboveRoads)
         map.removeOverlays(old)
+    }
+
+    /// How many of Apple's map points one point of the screen shows.
+    private func unit(_ map: MKMapView) -> Double { map.visibleMapRect.width / max(1, map.bounds.width) }
+
+    /// A line keeps its width on screen once the map has come to rest at another scale.
+    func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+        for line in lines { (map.renderer(for: line) as? RouteRenderer)?.use(unit(map)) }
     }
 
     /// How far off a place that is no longer live may be.
     private func circle(_ marks: [MapMark], on map: MKMapView) {
         var wanted: [Person.ID: MKCircle] = [:]
-        for mark in marks where !mark.isLive {
+        // Around the one you picked it only shows when it says more than the pin does.
+        for mark in marks where !mark.isLive && (mark.size != .chosen || (mark.person.position?.accuracy ?? 0) > 60) {
             let radius = max(40, mark.person.position?.accuracy ?? 0), center = mark.point.coordinate
             if let old = circles[mark.id], old.radius == radius, old.coordinate.latitude == center.latitude, old.coordinate.longitude == center.longitude {
                 wanted[mark.id] = old
@@ -313,15 +324,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     }
 
     func mapView(_ map: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-        if let line = overlay as? MKPolyline, let route {
-            let drawn = MKPolylineRenderer(polyline: line), pen = DayPen.full(route.way)
-            drawn.strokeColor = UIColor(route.color.ink)
-            drawn.lineWidth = pen.width
-            drawn.lineCap = .round
-            drawn.lineJoin = .round
-            if let dash = pen.dash { drawn.lineDashPattern = [NSNumber(value: max(0.01, dash.on)), NSNumber(value: dash.off)] }
-            return drawn
-        }
+        if let line = overlay as? RouteLine, let route { return RouteRenderer(line, pen: .full(route.way), color: UIColor(route.color.ink), unit: unit(map)) }
         guard let circle = overlay as? MKCircle else { return MKOverlayRenderer(overlay: overlay) }
         let drawn = MKCircleRenderer(circle: circle)
         drawn.fillColor = UIColor(Color(hex: 0x75481A, 0.12))
@@ -332,6 +335,57 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
 
     /// A tap already did what it does.
     func mapView(_ map: MKMapView, didSelect annotation: any MKAnnotation) { map.deselectAnnotation(annotation, animated: false) }
+}
+
+/// The way someone is on, from where they set out to where they are.
+private final class RouteLine: NSObject, MKOverlay {
+    let points: [MKMapPoint]
+    let boundingMapRect: MKMapRect
+    var coordinate: CLLocationCoordinate2D { MKMapPoint(x: boundingMapRect.midX, y: boundingMapRect.midY).coordinate }
+
+    init(_ points: [MKMapPoint], unit: Double) {
+        self.points = points
+        // Room for the width of the line, also from farther away.
+        boundingMapRect = points.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: $1, size: MKMapSize())) }.insetBy(dx: -40 * unit, dy: -40 * unit)
+    }
+}
+
+/// Draws a line exactly as wide as everywhere else. Apple's own gets up to twice as wide between two scales of the map.
+private final class RouteRenderer: MKOverlayRenderer {
+    private let path: CGPath
+    private let pen: DayPen
+    private let color: CGColor
+    /// Map points for one point of the screen. Apple draws on other threads.
+    private let unit: OSAllocatedUnfairLock<Double>
+
+    init(_ line: RouteLine, pen: DayPen, color: UIColor, unit: Double) {
+        // The same origin as the renderer's own points.
+        let corner = line.boundingMapRect.origin, path = CGMutablePath()
+        path.addLines(between: line.points.map { CGPoint(x: $0.x - corner.x, y: $0.y - corner.y) })
+        (self.path, self.pen, self.color) = (path, pen, color.cgColor)
+        self.unit = OSAllocatedUnfairLock(initialState: unit)
+        super.init(overlay: line)
+    }
+
+    func use(_ new: Double) {
+        let hasChanged = unit.withLock { old in
+            guard abs(new / old - 1) > 0.02 else { return false }
+            old = new
+            return true
+        }
+        if hasChanged { setNeedsDisplay() }
+    }
+
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
+        let unit = CGFloat(unit.withLock { $0 })
+        context.addPath(path)
+        context.setStrokeColor(color)
+        context.setLineWidth(pen.width * unit)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        if let dash = pen.dash { context.setLineDash(phase: 0, lengths: [max(0.01, dash.on) * unit, dash.off * unit]) }
+        context.strokePath()
+    }
 }
 
 private final class PersonPin: NSObject, MKAnnotation {

@@ -70,7 +70,7 @@
 
 - (XCUIApplication *)open:(NSString *)screen {
     XCUIApplication *app = [[XCUIApplication alloc] initWithBundleIdentifier:@"org.keepsake.local-tracking"];
-    app.launchArguments = @[@"-demo", screen, @"-probe", @"YES", @"-AppleLocale", @"en_AU"];
+    app.launchArguments = @[@"-demo", screen, @"-probe", @"YES", @"-AppleLocale", @"en_IE"];
     app.launchEnvironment = @{@"TZ": @"Europe/London"};
     [app launch];
     [NSThread sleepForTimeInterval:12];
@@ -133,6 +133,27 @@
     [self play:@"catch and put back" paths:@[tap, grab] rest:3];
 }
 
+- (void)closePerson:(XCUIApplication *)app name:(NSString *)name rest:(double)rest {
+    CGRect f = app.buttons[@"close-person"].firstMatch.frame;
+    [self tap:name at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:rest];
+}
+
+// Two people for the first time and one again, with nothing asked in between.
+- (void)testOpen {
+    XCUIApplication *app = [self open:@"map"];
+    XCUIElementQuery *people = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'person-'"]];
+    CGRect a = [people elementBoundByIndex:0].frame, b = [people elementBoundByIndex:1].frame;
+    CGPoint first = CGPointMake(CGRectGetMidX(a), CGRectGetMidY(a)), second = CGPointMake(CGRectGetMidX(b), CGRectGetMidY(b));
+    CGPoint cross = CGPointMake(app.frame.size.width - 32, [self edge:app old:450] + 32);
+    [self tap:@"open A" at:first rest:2.5];
+    [self tap:@"close A" at:cross rest:1.5];
+    [self tap:@"open B" at:second rest:2.5];
+    [self tap:@"close B" at:cross rest:1.5];
+    [self tap:@"open A again" at:first rest:2.5];
+    [self drag:@"swipe to the next" points:@[P(300, cross.y + 70), P(60, cross.y + 70)] times:@[@0.35] hold:0 rest:2];
+    [self shot:@"after"];
+}
+
 - (void)testPerson {
     XCUIApplication *app = [self open:@"map"];
     CGFloat w = app.frame.size.width, h = app.frame.size.height, rest = h - 400;
@@ -151,7 +172,7 @@
     [self drag:@"open to card" points:@[P(w / 2, open), P(w / 2, open + 300)] times:@[@0.9] hold:0.15 rest:2.5];
     [self drag:@"flick open" points:@[P(w / 2, card + 60), P(w / 2, card - 40)] times:@[@0.1] hold:0 rest:2.5];
     [self drag:@"flick to card" points:@[P(w / 2, open + 60), P(w / 2, open + 160)] times:@[@0.1] hold:0 rest:2.5];
-    [self tap:@"back to map" at:CGPointMake(w - 32, card + 11) rest:2.5];
+    [self closePerson:app name:@"back to map" rest:2.5];
     [self tap:@"open a person again" at:second rest:2.5];
     [self tap:@"tap on the map" at:CGPointMake(50, 330) rest:2.5];
     [self shot:@"after a tap on the map"];
@@ -201,7 +222,7 @@
     [self slow:@"slow swipe back" in:app from:CGPointMake(70, card) to:CGPointMake(310, card) speed:240];
     [self slow:@"person up" in:app from:CGPointMake(w / 2, card - 100) to:CGPointMake(w / 2, card - 320) speed:160];
     [self shot:@"person up"];
-    [self tap:@"back to map" at:CGPointMake(w - 32, [self edge:app old:118] + 32) rest:2.5];
+    [self closePerson:app name:@"back to map" rest:2.5];
 }
 
 // Every height for the first time and for the second, without asking the app anything in between.
