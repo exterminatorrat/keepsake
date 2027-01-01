@@ -40,9 +40,14 @@ final class Entry {
     private(set) var isLeaving = false
     @ObservationIgnored private var turn = 0
 
-    var email = "", pasted = "", name = ""
-    var groupName = "", isTrip = false
-    var code = InviteCode(), caret = 0
+    var email = ""
+    /// The link or the code from the email.
+    var pasted = ""
+    var name = ""
+    var groupName = ""
+    var isTrip = false
+    var code = InviteCode()
+    var caret = 0
     var answer: JoinAnswer?
     /// Stands under a field, and goes as soon as a letter changes.
     var problem: String?
