@@ -41,7 +41,7 @@ struct PersonToday: View {
                 LazyVStack(spacing: 0) {
                     let entries = Array(journal.entries.reversed())
                     ForEach(entries) { entry in
-                        TodayRow(entry: entry, detail: detail, isNewest: entry.id == entries.first?.id, isOldest: entry.id == entries.last?.id)
+                        PersonRow(entry: entry, detail: detail, isNewest: entry.id == entries.first?.id, isOldest: entry.id == entries.last?.id)
                     }
                 }
                 .padding(.top, isYou ? 8 : 10)
@@ -76,7 +76,7 @@ private struct TodaySkeleton: View {
 }
 
 /// One stop or one journey, with its piece of the line on the left.
-private struct TodayRow: View {
+private struct PersonRow: View {
     let entry: DayJournal.Entry
     let detail: PersonDetail
     let isNewest: Bool
