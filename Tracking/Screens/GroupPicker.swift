@@ -262,7 +262,7 @@ struct PickerPerson: Identifiable {
     let likeness: Likeness
     let isPaused: Bool
 
-    static func inOrder(_ people: [Person], you: Likeness?, youShare: Bool = true) -> [PickerPerson] {
+    @MainActor static func inOrder(_ people: [Person], you: Likeness?, youShare: Bool = true) -> [PickerPerson] {
         let all = people.map { PickerPerson(id: $0.id, name: $0.name, likeness: $0.likeness, isPaused: $0.sharing == .paused) }
         let yours = you.map { [PickerPerson(id: Activities.you, name: "You", likeness: $0, isPaused: !youShare)] } ?? []
         return all.filter { !$0.isPaused } + yours.filter { !$0.isPaused } + yours.filter(\.isPaused) + all.filter(\.isPaused)
