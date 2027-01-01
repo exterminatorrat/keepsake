@@ -10,5 +10,19 @@
   "ref": "",
   "phone": "iPhone 17 Pro",
   "what": "test"
+ },
+ {
+  "name": "touch",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testSettings testPicker testStyles"
+ },
+ {
+  "name": "large",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "look",
+  "text": "extra-extra-extra-large"
  }
 ]

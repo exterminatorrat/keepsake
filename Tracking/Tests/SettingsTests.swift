@@ -52,42 +52,42 @@ private func someone(_ sharing: Person.Sharing = .on) -> Person { Person(id: UUI
 @Suite struct ReachTests {
     private let a = UUID(), b = UUID(), c = UUID()
 
-    private func group(_ name: String = "Sample Family", _ others: [UUID]?, sharing: Bool = true, days: Int? = 7, count: Int = 3) -> Reach.Group {
+    private func shares(_ others: [UUID]?, _ name: String = "Sample Family", sharing: Bool = true, days: Int? = 7, count: Int = 3) -> Reach.Group {
         Reach.Group(name: name, isSharing: sharing, historyDays: days, others: others, memberCount: count)
     }
 
     @Test func countsEveryoneOnce() {
-        let reach = Reach(groups: [group([a, b]), group("School", [b, c])], access: .always)
-        #expect(reach == Reach(groups: [group([a, b, c])], access: .whileOpen))
+        let reach = Reach(groups: [shares([a, b]), shares([b, c], "School")], access: .always)
+        #expect(reach == Reach(groups: [shares([a, b, c])], access: .whileOpen))
         #expect(reach.sentence == "3 people can see you")
         #expect(reach.picture == .faces)
-        #expect(Reach(groups: [group([a])], access: .always).sentence == "1 person can see you")
+        #expect(Reach(groups: [shares([a])], access: .always).sentence == "1 person can see you")
     }
 
     @Test func usesTheNumberOfAGroupThatIsNotHereYet() {
-        #expect(Reach(groups: [group([a]), group("School", nil, count: 5)], access: .always).count == 5)
+        #expect(Reach(groups: [shares([a]), shares(nil, "School", count: 5)], access: .always).count == 5)
     }
 
     @Test func aPauseStillLeavesPastDays() {
-        let one = Reach(groups: [group([a], sharing: false)], access: .always)
+        let one = Reach(groups: [shares([a], sharing: false)], access: .always)
         #expect(one.sentence == "Nobody can see you live")
         #expect(one.line == "Sample Family can still open your last 7 days.")
         #expect(one.picture == .paused)
-        let two = Reach(groups: [group([a], sharing: false), group("School", [b], sharing: false, days: nil)], access: .always)
+        let two = Reach(groups: [shares([a], sharing: false), shares([b], "School", sharing: false, days: nil)], access: .always)
         #expect(two.line == "2 groups can still open your past days.")
-        let none = Reach(groups: [group([a], sharing: false, days: 0)], access: .always)
+        let none = Reach(groups: [shares([a], sharing: false, days: 0)], access: .always)
         #expect(none.sentence == "Nobody can see you" && none.line == nil)
     }
 
     @Test func withoutAccessNobodySeesYou() {
-        let reach = Reach(groups: [group([a])], access: .off)
+        let reach = Reach(groups: [shares([a])], access: .off)
         #expect(reach.sentence == "Nobody can see you live")
         #expect(reach.picture == .needsAccess)
     }
 
     @Test func beingAloneIsNotAPause() {
         #expect(Reach(groups: [], access: .always).line == "You aren’t in a group yet.")
-        #expect(Reach(groups: [group([], count: 1)], access: .always).line == "Nobody else has joined yet.")
+        #expect(Reach(groups: [shares([], count: 1)], access: .always).line == "Nobody else has joined yet.")
     }
 
     @Test func saysHowMuchOfThePastIsOpen() {
