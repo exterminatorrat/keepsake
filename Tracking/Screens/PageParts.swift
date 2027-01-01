@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension EnvironmentValues {
     /// Goes to a page from anywhere, on whichever stack is showing.
@@ -142,9 +143,18 @@ struct BigField: View {
                 .accessibilityLabel("Clear")
             } else if pastes {
                 // iOS's own button, because any other one makes iOS ask for permission first.
-                PasteButton(payloadType: String.self) { @Sendable [text = $text] pasted in
-                    guard let first = pasted.first else { return }
-                    Task { @MainActor in text.wrappedValue = first }
+                // A copied link can be a web address, text or both.
+                PasteButton(supportedContentTypes: [.url, .plainText]) { @Sendable [text = $text] copied in
+                    guard let item = copied.first else { return }
+                    @Sendable func put(_ found: String?) {
+                        guard let found else { return }
+                        Task { @MainActor in text.wrappedValue = found }
+                    }
+                    if item.canLoadObject(ofClass: URL.self) {
+                        _ = item.loadObject(ofClass: URL.self) { link, _ in put(link?.absoluteString) }
+                    } else {
+                        _ = item.loadObject(ofClass: String.self) { found, _ in put(found) }
+                    }
                 }
                 .labelStyle(.titleOnly)
                 .buttonBorderShape(.capsule)
