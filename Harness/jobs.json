@@ -1,7 +1,5 @@
 [
- {"name":"touch-pro","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testEnter testJoin"},
- {"name":"touch-calm","ref":"","phone":"iPhone 17 Pro","what":"touch","reduce":"yes","tests":"testJoin testEnter"},
- {"name":"look-large","ref":"","phone":"iPhone 17 Pro","what":"look","text":"extra-extra-large"},
- {"name":"look-huge","ref":"","phone":"iPhone 17 Pro","what":"look","text":"accessibility-large"},
- {"name":"look-se","ref":"","phone":"iPhone SE (3rd generation)","what":"look","screens":"sign-in sign-in-wrong mail-old name alone create create-trip invite join-refused joined ready before-asks explore camera friends memories"}
+ {"name":"after-tests","ref":"","phone":"iPhone 17 Pro","what":"test"},
+ {"name":"look-huge","ref":"","phone":"iPhone 17 Pro","what":"look","text":"accessibility-large","screens":"joined before-asks ready join-refused mail-old alone"},
+ {"name":"look-se","ref":"","phone":"iPhone SE (3rd generation)","what":"look","screens":"joined before-asks ready join-refused"}
 ]

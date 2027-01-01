@@ -54,11 +54,11 @@ struct MapFit: Equatable {
     }
 
     /// How many of these people stand clear of the edges and the buttons.
-    func clear(_ pins: [Pin], in room: Room) -> Int {
-        pins.count(where: { pin in
-            let box = Self.box(pin, at: spot, spread: spread)
-            return room.free.insetBy(dx: -0.5, dy: -0.5).contains(box) && !room.taken.contains { $0.intersects(box) }
-        })
+    func clear(_ pins: [Pin], in room: Room) -> Int { pins.count(where: { isClear($0, in: room) }) }
+
+    func isClear(_ pin: Pin, in room: Room) -> Bool {
+        let box = Self.box(pin, at: spot, spread: spread)
+        return room.free.insetBy(dx: -0.5, dy: -0.5).contains(box) && !room.taken.contains { $0.intersects(box) }
     }
 
     /// The nearest place to `spot` that keeps every picture inside.

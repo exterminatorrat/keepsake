@@ -707,6 +707,7 @@ struct QuestionPage: View {
     /// As it was when it was asked. The answer changes what would be asked.
     @State private var question: ShareQuestion?
     @State private var isAnswered = false
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -722,7 +723,7 @@ struct QuestionPage: View {
         EntryPage(stage: stage, gap: 24) {
             if let question {
                 VStack(alignment: .leading, spacing: 0) {
-                    EntryTitle(text: question.title).lineLimit(3)
+                    EntryTitle(text: question.title).lineLimit(type > .xxLarge ? nil : 3)
                     Text(question.now).inter(17, 600, line: 24, wraps: true).padding(.horizontal, 16).padding(.top, 6)
                     EntryWords(isOff ? "Location is off for Keepsake. Turn it on in Settings." : question.offer)
                 }

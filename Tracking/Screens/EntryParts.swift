@@ -264,6 +264,8 @@ struct PasteKey: View {
             super.init(frame: .zero)
             pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: [UTType.url.identifier, UTType.plainText.identifier])
             key.target = self
+            // Its words would outgrow the room in the field, and then iOS leaves them out.
+            key.maximumContentSizeCategory = .large
             addSubview(key)
         }
 

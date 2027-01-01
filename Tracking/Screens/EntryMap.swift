@@ -95,7 +95,10 @@ struct EntryMap: View {
         let marks = people.compactMap { person in
             person.position.map { MapMark(person: person, point: $0.point, isLive: person.isLive(now: Demo.isOn ? $0.seenAt : .now), size: .usual) }
         }
-        return PeopleMap(marks: Array(marks.prefix(shown)), route: nil, target: .above(edge, marks.map(\.point), stage: stage), look: Self.calm,
+        let (target, isClear) = MapTarget.above(edge, marks.map(\.point), stage: stage)
+        // Nobody is cut by the sheet or the edge of the screen.
+        let room = zip(marks.prefix(shown), isClear).compactMap { $1 ? $0 : nil }
+        return PeopleMap(marks: room, route: nil, target: target, look: Self.calm,
                          scene: look, bottom: stage.size.height - edge, left: 108, hand: hand, select: { _ in }, tapped: {})
             .frame(width: stage.width, height: stage.size.height)
             .task(id: marks.count) {
@@ -109,14 +112,17 @@ struct EntryMap: View {
 
 extension MapTarget {
     /// As many of these people as there is room for over a sheet that begins at `edge`, with your own face standing on it.
-    static func above(_ edge: CGFloat, _ points: [DayJournal.Point], stage: EntryStage) -> MapTarget? {
-        guard let first = points.first else { return nil }
+    /// Also says who of them stands there whole.
+    static func above(_ edge: CGFloat, _ points: [DayJournal.Point], stage: EntryStage) -> (MapTarget?, [Bool]) {
+        guard let first = points.first else { return (nil, []) }
         let place = MKMapPoint(first.coordinate), size = MapPin.Size.usual, top = stage.top + 4
         let others = points.dropFirst().map { pin($0, from: place) }
-        var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: others, spot: CGPoint(x: stage.width / 2, y: (top + edge) / 2),
-                                room: .init(free: CGRect(x: 16, y: top, width: stage.width - 32, height: edge - 8 - top),
-                                            taken: [CGRect(x: 8, y: edge - 92, width: 100, height: 92)]))
+        let you = MapFit.Pin(radius: size.rawValue / 2, below: size.rise)
+        let room = MapFit.Room(free: CGRect(x: 16, y: top, width: stage.width - 32, height: max(0, edge - 8 - top)),
+                               taken: [CGRect(x: 8, y: edge - 92, width: 100, height: 92)])
+        var fit = MapFit.around(you, others: others, spot: CGPoint(x: stage.width / 2, y: (top + edge) / 2), room: room)
+        let isClear = ([you] + others).map { fit.isClear($0, in: room) }
         fit.spot.y += size.rise
-        return MapTarget(place: place, fit: fit)
+        return (MapTarget(place: place, fit: fit), isClear)
     }
 }
