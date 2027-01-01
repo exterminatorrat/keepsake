@@ -2,44 +2,46 @@ import MapKit
 import SwiftUI
 import UIKit
 
-enum MapStyle: String, CaseIterable, Codable, Identifiable {
-    case standard, satellite, automatic
+extension MapLook {
+    enum Style: String, CaseIterable, Codable, Identifiable {
+        case standard, satellite, automatic
 
-    var id: Self { self }
+        var id: Self { self }
 
-    var title: LocalizedStringKey {
-        switch self {
-        case .standard: "Standard"
-        case .satellite: "Satellite"
-        case .automatic: "Automatic"
+        var title: LocalizedStringKey {
+            switch self {
+            case .standard: "Standard"
+            case .satellite: "Satellite"
+            case .automatic: "Automatic"
+            }
         }
-    }
 
-    var line: LocalizedStringKey {
-        switch self {
-        case .standard: "Streets and buildings"
-        case .satellite: "Photos from above, not live"
-        case .automatic: "Satellite when you zoom in close"
+        var line: LocalizedStringKey {
+            switch self {
+            case .standard: "Streets and buildings"
+            case .satellite: "Photos from above, not live"
+            case .automatic: "Satellite when you zoom in close"
+            }
         }
-    }
 
-    /// Automatic shows photos from up close. Between the two distances it stays with what it shows,
-    /// so a map that rests right at the border doesn't flicker.
-    func showsPhotos(from meters: Double, now: Bool) -> Bool {
-        switch self {
-        case .standard: false
-        case .satellite: true
-        case .automatic: meters < Self.close || (now && meters <= Self.far)
+        /// Automatic shows photos from up close. Between the two distances it stays with what it shows,
+        /// so a map that rests right at the border doesn't flicker.
+        func showsPhotos(from meters: Double, now: Bool) -> Bool {
+            switch self {
+            case .standard: false
+            case .satellite: true
+            case .automatic: meters < Self.close || (now && meters <= Self.far)
+            }
         }
-    }
 
-    static let close = 400.0
-    static let far = 600.0
+        static let close = 400.0
+        static let far = 600.0
+    }
 }
 
 /// How you like your map. Remembered on this iPhone.
 struct MapLook: Equatable, Codable {
-    var style = MapStyle.standard
+    var style = Style.standard
     var traffic = false
     var places = true
 

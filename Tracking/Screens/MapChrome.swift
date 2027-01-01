@@ -93,7 +93,7 @@ struct PersonTop: View {
 /// The two buttons that ride above the panel's edge: where you are, and what the map looks like.
 struct MapButtons: View {
     nonisolated static let gap: CGFloat = 12
-    let style: MapStyle
+    let style: MapLook.Style
     let isDark: Bool
     /// The card for the map's style grows out of the lower button.
     let styling: Growth

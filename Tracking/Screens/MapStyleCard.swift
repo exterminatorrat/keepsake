@@ -33,7 +33,7 @@ struct MapStyleCard: View {
         VStack(spacing: 16) {
             header
             HStack(alignment: .top, spacing: 12) {
-                ForEach(MapStyle.allCases) { style in choice(style) }
+                ForEach(MapLook.Style.allCases) { style in choice(style) }
             }
             let layout = type > .xxLarge ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
@@ -61,7 +61,7 @@ struct MapStyleCard: View {
         }
     }
 
-    private func choice(_ style: MapStyle) -> some View {
+    private func choice(_ style: MapLook.Style) -> some View {
         let isChosen = look.style == style
         return Button { withAnimation(.spring(duration: 0.38, bounce: 0)) { look.style = style } } label: {
             VStack(spacing: 8) {
@@ -77,7 +77,7 @@ struct MapStyleCard: View {
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func picture(_ style: MapStyle, isChosen: Bool) -> some View {
+    private func picture(_ style: MapLook.Style, isChosen: Bool) -> some View {
         Color.clear.aspectRatio(MapScene.picture.width / MapScene.picture.height, contentMode: .fit)
             .overlay {
                 fill(style == .satellite ? scene.pictures.satellite : scene.pictures.standard)

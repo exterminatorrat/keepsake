@@ -132,12 +132,12 @@ private func someone(_ sharing: Person.Sharing = .on) -> Person { Person(id: UUI
     }
 
     @Test func automaticDoesNotFlickerAtTheBorder() {
-        #expect(MapStyle.automatic.showsPhotos(from: 399, now: false))
-        #expect(!MapStyle.automatic.showsPhotos(from: 500, now: false))
-        #expect(MapStyle.automatic.showsPhotos(from: 500, now: true))
-        #expect(!MapStyle.automatic.showsPhotos(from: 601, now: true))
-        #expect(MapStyle.satellite.showsPhotos(from: 90_000, now: false))
-        #expect(!MapStyle.standard.showsPhotos(from: 10, now: true))
+        #expect(MapLook.Style.automatic.showsPhotos(from: 399, now: false))
+        #expect(!MapLook.Style.automatic.showsPhotos(from: 500, now: false))
+        #expect(MapLook.Style.automatic.showsPhotos(from: 500, now: true))
+        #expect(!MapLook.Style.automatic.showsPhotos(from: 601, now: true))
+        #expect(MapLook.Style.satellite.showsPhotos(from: 90_000, now: false))
+        #expect(!MapLook.Style.standard.showsPhotos(from: 10, now: true))
     }
 }
 
