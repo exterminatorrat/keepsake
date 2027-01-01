@@ -13,7 +13,14 @@ extension Color {
     static let mint = Color(hex: 0xE2F3EF)
     static let surface = Color(hex: 0xFCFCFE)
     static let quiet = Color(hex: 0x6D7081)
-    static let grabber = Color(hex: 0xBCBBC5)
+    static let grabber = Color(hex: 0xC9CBD4)
+    /// Words that come second, on white.
+    static let second = Color(hex: 0x5B5E70)
+    static let hairline = Color(hex: 0xE6E7EC)
+    /// Under buttons that aren't the main one.
+    static let soft = Color(hex: 0xEFF0F4)
+    static let warning = Color(hex: 0x9A5609)
+    static let destructive = Color(hex: 0xB42332)
 }
 
 /// Inter with the optical size and exact weight the design uses. The system can't pick either from a name.
@@ -120,7 +127,7 @@ struct PressStyle: ButtonStyle {
             label.contentShape(.rect)
                 .scaleEffect(isPressed && !reduceMotion ? 0.97 : 1)
                 .opacity(isPressed ? 0.82 : 1)
-                .animation(.easeOut(duration: isPressed ? 0.1 : 0.16), value: isPressed)
+                .animation(.easeOut(duration: 0.12), value: isPressed)
         }
     }
 }

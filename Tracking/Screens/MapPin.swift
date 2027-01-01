@@ -1,0 +1,53 @@
+import SwiftUI
+
+/// Someone's face on the map, on a small pointer whose tip is where they are.
+struct MapPin: View {
+    enum Size: CGFloat, Sendable {
+        case usual = 52, chosen = 84
+        /// Everyone else while one person is open.
+        case others = 36
+
+        /// Every size is the same drawing.
+        var scale: CGFloat { rawValue / 52 }
+        /// From the middle of the circle down to the tip.
+        var rise: CGFloat { 33.2 * scale }
+    }
+
+    let likeness: Likeness
+    let size: Size
+    let isLive: Bool
+    let badge: Badge?
+
+    var body: some View {
+        let scale = size.scale, isChosen = size == .chosen
+        let ring = isChosen ? 3 : 3 * scale
+        ZStack(alignment: .top) {
+            Outline().fill(isChosen ? likeness.color.ink : .white)
+            if isChosen { Circle().fill(.white).padding(ring).frame(height: size.rawValue) }
+            Face(likeness: likeness, size: size.rawValue - ring * (isChosen ? 4 : 2), isDashed: !isLive)
+                .frame(width: size.rawValue, height: size.rawValue)
+        }
+        .frame(width: size.rawValue, height: size.rawValue / 2 + size.rise)
+        .shade(0x17172F, 0.22, y: 2, blur: 5)
+        .overlay(alignment: .topLeading) {
+            if let badge, size != .others {
+                BadgeView(badge: badge, color: likeness.color.ink).position(x: 46 * scale, y: 46 * scale)
+            }
+        }
+    }
+
+    /// A circle that runs softly into its tip, drawn 52 wide.
+    private struct Outline: Shape {
+        func path(in rect: CGRect) -> Path {
+            let scale = rect.width / 52
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * scale, y: rect.minY + y * scale) }
+            return Path { path in
+                path.addArc(center: point(26, 26), radius: 26 * scale, startAngle: .degrees(109.1), endAngle: .degrees(70.9), clockwise: false)
+                path.addCurve(to: point(27.5, 58.2), control1: point(31.3, 52.7), control2: point(28.9, 55.4))
+                path.addQuadCurve(to: point(24.5, 58.2), control: point(26, 60.2))
+                path.addCurve(to: point(17.5, 50.57), control1: point(23.1, 55.4), control2: point(20.7, 52.7))
+                path.closeSubpath()
+            }
+        }
+    }
+}
