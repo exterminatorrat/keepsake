@@ -65,7 +65,7 @@ struct MapTarget {
         return fit.clear(points.map { Self.pin($0, from: place) }, in: Self.room(stage))
     }
 
-    private static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
+    static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
         let there = MKMapPoint(point.coordinate), unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
         return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit), radius: MapPin.Size.usual.rawValue / 2)
     }
@@ -114,6 +114,8 @@ struct PeopleMap: UIViewRepresentable {
     let scene: MapScene
     /// What the sheet or the card for its style covers at its lowest, which Apple's own label stays above.
     let bottom: CGFloat
+    /// Room beside something that stands in the corner.
+    var left: CGFloat = 6
     let hand: MapHand
     let select: (Person) -> Void
     /// A tap on nobody, with the leg of the day that is there.
@@ -126,7 +128,7 @@ struct PeopleMap: UIViewRepresentable {
         map.insetsLayoutMarginsFromSafeArea = false
         // Whatever color the status bar needs, the streets stay light.
         map.overrideUserInterfaceStyle = .light
-        map.layoutMargins = UIEdgeInsets(top: 0, left: 6, bottom: bottom + 4, right: 6)
+        map.layoutMargins = UIEdgeInsets(top: 0, left: left, bottom: bottom + 4, right: 6)
         map.showsCompass = false
         map.isPitchEnabled = false
         map.delegate = context.coordinator

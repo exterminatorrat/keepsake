@@ -34,7 +34,7 @@ enum GroupProblem: Error, Equatable {
     var message: String {
         switch self {
         case .notSetUp: "This build isn’t connected to a Keepsake server yet."
-        case .offline: "You’re offline. Check your connection and try again."
+        case .offline: "You’re offline. Try again when you have a connection."
         case .signInNeeded: "Your sign-in ended. Sign in again to continue."
         case .expiredCode: "This invite expired. Ask for a new code."
         case .tooManyAttempts: "Too many tries. Wait a few minutes, then try again."

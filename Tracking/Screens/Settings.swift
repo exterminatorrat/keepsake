@@ -17,8 +17,8 @@ struct SettingsHome: View {
             let gap: CGFloat = hasButton(reach) ? 24 : 28
             if isAlone {
                 SettingsSection(title: "Your groups", top: gap) {
-                    SettingsRow("set.invite", "New group") { open(.page(.create)) }
-                    SettingsRow("hash", "Join with a code", hasLine: false) { open(.page(.join)) }
+                    SettingsRow("set.invite", "New group") { open(.entry(.create)) }
+                    SettingsRow("hash", "Join with a code", hasLine: false) { open(.entry(.join)) }
                 }
             } else {
                 SettingsSection(title: group.name, top: gap) {

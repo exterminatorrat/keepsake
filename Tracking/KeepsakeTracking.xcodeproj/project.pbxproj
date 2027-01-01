@@ -83,6 +83,12 @@
 		A1C0DE0000000000000086A2 /* DaysOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000086B2 /* DaysOpen.swift */; };
 		A1C0DE0000000000000085A2 /* GroupDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000085B2 /* GroupDay.swift */; };
 		A1C0DE0000000000000084A2 /* RouteFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000084B2 /* RouteFit.swift */; };
+		A1C0DE000000000000E001A2 /* Entry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000E001B2 /* Entry.swift */; };
+		A1C0DE000000000000E002A2 /* EntryMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000E002B2 /* EntryMap.swift */; };
+		A1C0DE000000000000E003A2 /* EntryPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000E003B2 /* EntryPages.swift */; };
+		A1C0DE000000000000E004A2 /* EntryParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000E004B2 /* EntryParts.swift */; };
+		A1C0DE000000000000E005A2 /* EntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000E005B2 /* EntryView.swift */; };
+		A1C0DE000000000000E006A2 /* Tabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000E006B2 /* Tabs.swift */; };
 		A1C0DE0000000000000080A2 /* DayList.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000080B2 /* DayList.swift */; };
 		A1C0DE0000000000000051A2 /* Figure.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000051B2 /* Figure.swift */; };
 		A1C0DE0000000000000050A2 /* FigureOutlines.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000050B2 /* FigureOutlines.swift */; };
@@ -137,8 +143,6 @@
 		3C98590AC58875D8B2FECAFE /* Inter-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4895C6E2D533F09CCBB899D5 /* Inter-LICENSE.txt */; };
 		DF3F5DFE507B43BAC1C65F25 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFAF7A1ED01E82C55331481 /* History.swift */; };
 		29F84233F31ACB2E4E739752 /* PageParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCC1665773BC59408F45D536 /* PageParts.swift */; };
-		97F9F687D51E927B65AE821D /* GroupPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = D179C76628FBE6309151B8DA /* GroupPages.swift */; };
-		77E33F93EA6DFE6D1B383346 /* AccountScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DED5B77941E9CE0634D01A /* AccountScreens.swift */; };
 		4757026A274506E243A59EDC /* JoinRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DBCE8A1FE89C9EEFF450444 /* JoinRoot.swift */; };
 		E0CD0C2CA06DCCAA05FEAFC6 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5739E302179E7151A046E45B /* Account.swift */; };
 		7FC84D9E0B99BF9D50B9729D /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */; };
@@ -248,6 +252,12 @@
 		A1C0DE0000000000000086B2 /* DaysOpen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysOpen.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000085B2 /* GroupDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupDay.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000084B2 /* RouteFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteFit.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000E001B2 /* Entry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entry.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000E002B2 /* EntryMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryMap.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000E003B2 /* EntryPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryPages.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000E004B2 /* EntryParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryParts.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000E005B2 /* EntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryView.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000E006B2 /* Tabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tabs.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000080B2 /* DayList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayList.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000051B2 /* Figure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Figure.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000050B2 /* FigureOutlines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FigureOutlines.swift; sourceTree = "<group>"; };
@@ -302,8 +312,6 @@
 		4895C6E2D533F09CCBB899D5 /* Inter-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Inter-LICENSE.txt"; sourceTree = "<group>"; };
 		CDFAF7A1ED01E82C55331481 /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		BCC1665773BC59408F45D536 /* PageParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageParts.swift; sourceTree = "<group>"; };
-		D179C76628FBE6309151B8DA /* GroupPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPages.swift; sourceTree = "<group>"; };
-		F3DED5B77941E9CE0634D01A /* AccountScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountScreens.swift; sourceTree = "<group>"; };
 		1DBCE8A1FE89C9EEFF450444 /* JoinRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinRoot.swift; sourceTree = "<group>"; };
 		5739E302179E7151A046E45B /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		02C1CAFE46CEB3404BF0DDE6 /* Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sharing.swift; sourceTree = "<group>"; };
@@ -503,8 +511,6 @@
 		53A0845D4B8953C5E1E8A0CE /* Screens */ = {
 			isa = PBXGroup;
 			children = (
-				F3DED5B77941E9CE0634D01A /* AccountScreens.swift */,
-				D179C76628FBE6309151B8DA /* GroupPages.swift */,
 				BCC1665773BC59408F45D536 /* PageParts.swift */,
 				CDFAF7A1ED01E82C55331481 /* History.swift */,
 				1A7D86FB4A61AFC120AA5730 /* Activities.swift */,
@@ -548,6 +554,12 @@
 				A1C0DE0000000000000086B2 /* DaysOpen.swift */,
 				A1C0DE0000000000000085B2 /* GroupDay.swift */,
 				A1C0DE0000000000000084B2 /* RouteFit.swift */,
+				A1C0DE000000000000E001B2 /* Entry.swift */,
+				A1C0DE000000000000E002B2 /* EntryMap.swift */,
+				A1C0DE000000000000E003B2 /* EntryPages.swift */,
+				A1C0DE000000000000E004B2 /* EntryParts.swift */,
+				A1C0DE000000000000E005B2 /* EntryView.swift */,
+				A1C0DE000000000000E006B2 /* Tabs.swift */,
 				A1C0DE0000000000000080B2 /* DayList.swift */,
 				A1C0DE0000000000000051B2 /* Figure.swift */,
 				A1C0DE0000000000000050B2 /* FigureOutlines.swift */,
@@ -774,8 +786,6 @@
 				7FC84D9E0B99BF9D50B9729D /* Sharing.swift in Sources */,
 				E0CD0C2CA06DCCAA05FEAFC6 /* Account.swift in Sources */,
 				4757026A274506E243A59EDC /* JoinRoot.swift in Sources */,
-				77E33F93EA6DFE6D1B383346 /* AccountScreens.swift in Sources */,
-				97F9F687D51E927B65AE821D /* GroupPages.swift in Sources */,
 				29F84233F31ACB2E4E739752 /* PageParts.swift in Sources */,
 				206C5117DA96C2EF89C3F521 /* SimulatorRouteTest.swift in Sources */,
 				5BC08DD7FE126A298578EC4A /* TrackingEnvironment.swift in Sources */,
@@ -824,6 +834,12 @@
 				A1C0DE0000000000000086A2 /* DaysOpen.swift in Sources */,
 				A1C0DE0000000000000085A2 /* GroupDay.swift in Sources */,
 				A1C0DE0000000000000084A2 /* RouteFit.swift in Sources */,
+				A1C0DE000000000000E001A2 /* Entry.swift in Sources */,
+				A1C0DE000000000000E002A2 /* EntryMap.swift in Sources */,
+				A1C0DE000000000000E003A2 /* EntryPages.swift in Sources */,
+				A1C0DE000000000000E004A2 /* EntryParts.swift in Sources */,
+				A1C0DE000000000000E005A2 /* EntryView.swift in Sources */,
+				A1C0DE000000000000E006A2 /* Tabs.swift in Sources */,
 				A1C0DE0000000000000080A2 /* DayList.swift in Sources */,
 				A1C0DE0000000000000051A2 /* Figure.swift in Sources */,
 				A1C0DE0000000000000050A2 /* FigureOutlines.swift in Sources */,

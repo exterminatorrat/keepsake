@@ -21,18 +21,19 @@ struct ShareQuestion: Equatable, Sendable {
         self.group = group
         title = reason == .made ? "\(group.name) is ready" : "You’re in \(group.name)"
         now = sharesElsewhere ? "\(group.name) can’t see where you are yet." : "Nobody can see where you are yet."
-        offer = Self.offer(isTrip: group.isTrip, days: group.historyDays)
+        offer = Self.offer(isTrip: group.isTrip, days: group.historyDays, after: reason)
     }
 
     /// A family gets the last days and a trip gets all of it, unless someone has changed that.
-    static func offer(isTrip: Bool, days: Int?) -> String {
+    static func offer(isTrip: Bool, days: Int?, after reason: Reason = .joined) -> String {
         let past = switch days {
         case 0: ", but not your past days"
         case 1: " and your day so far"
         case nil: isTrip ? " and every day of the trip" : " and every day you share"
         case let days?: " and your last \(days) days"
         }
-        return "If you share, they see where you are\(past). Pause any time."
+        // Whoever makes a group is alone in it at first.
+        return "If you share, \(reason == .made ? "everyone who joins sees" : "they see") where you are\(past). Pause any time."
     }
 }
 

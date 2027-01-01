@@ -11,14 +11,12 @@ struct HomeTop: View {
     var isAway = false
     let settings: () -> Void
     let choose: () -> Void
-    @Environment(\.comesLater) private var comesLater
 
     var body: some View {
         ZStack {
             HStack {
                 MapButton(icon: "gear", label: "Settings", isDark: isDark, action: settings)
                 Spacer()
-                MapButton(icon: "bell", label: "Notifications", isDark: isDark) { comesLater("Notifications") }
             }
             .padding(.horizontal, 16)
             .opacity(choosing.isOpen ? 0 : 1)

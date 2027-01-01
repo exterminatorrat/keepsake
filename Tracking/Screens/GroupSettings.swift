@@ -25,7 +25,7 @@ struct GroupSettingsPage: View {
             .accessibilityElement(children: .combine)
             SettingsSection(title: "People") {
                 SettingsRow("set.members", "Members", value: SettingsValue("\(facts.people)"), hasLine: group.isOwner) { open(.settings(.members(group.id))) }
-                if group.isOwner { SettingsRow("set.invite", "Invite someone", hasLine: false) { open(.settings(.invite(group.id))) } }
+                if group.isOwner { SettingsRow("set.invite", "Invite someone", hasLine: false) { open(.entry(.invite(group.id, isNew: false))) } }
             }
             SettingsSection(title: "Your sharing") {
                 SettingsRow("set.sharing", "Location sharing", value: sharing.value(group.id)) { open(.settings(.sharing(group.id))) }
@@ -98,7 +98,7 @@ struct MembersPage: View {
                 ForEach(others) { row($0, hasLine: group.isOwner || $0.id != others.last?.id) }
                 if isMissing { missing }
                 if group.isOwner {
-                    SettingsRow(title: "Invite someone", inset: 76, height: 72, hasLine: false, hasChevron: false, action: { open(.settings(.invite(group.id))) }) {
+                    SettingsRow(title: "Invite someone", inset: 76, height: 72, hasLine: false, hasChevron: false, action: { open(.entry(.invite(group.id, isNew: false))) }) {
                         Icon("plus.small", 20).frame(width: 48, height: 48).background(Color.soft, in: .circle)
                     }
                 }
@@ -163,7 +163,7 @@ struct AccountPage: View {
         SettingsPageView(title: "Account") {
             if let you = people.account {
                 Face(likeness: people.yourLikeness, size: 84).frame(maxWidth: .infinity).padding(.top, 8).padding(.bottom, 24)
-                SettingsRow(plain: "Name", value: SettingsValue(you.name)) { open(.page(.name)) }
+                SettingsRow(plain: "Name", value: SettingsValue(you.name)) { open(.settings(.name)) }
                 // A long one goes under its title, or it would not fit beside it.
                 let isLong = type > .xxLarge || you.email.count > 28
                 SettingsRow(plain: "Email", detail: isLong ? SettingsHome.breaking(you.email) : nil, value: isLong ? nil : SettingsValue(you.email), hasLine: false, hasChevron: false, action: nil)
@@ -181,6 +181,54 @@ struct AccountPage: View {
             } else {
                 SettingsNote(text: "Nobody is signed in on this iPhone. Your days are kept here and nobody else can see them.").padding(.top, 12)
             }
+        }
+    }
+}
+
+/// Another name for you, in all your groups at once.
+struct NameSettingsPage: View {
+    let people: any PeopleSource
+    @State private var name = ""
+    @State private var problem: String?
+    @State private var isWorking = false
+    @FocusState private var isFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        SettingsPageView(title: "Name") {
+            VStack(alignment: .leading, spacing: 8) {
+                EntryField(hint: "Your name", text: Binding { name } set: { text in
+                    guard text != name else { return }
+                    (name, problem) = (String(text.prefix(30)), nil)
+                }, isWrong: problem != nil, isFocused: $isFocused)
+                    .textContentType(.givenName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit { save() }
+                if let problem { EntryError(text: problem) }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            SettingsNote(text: "Everyone in your groups sees your name.").padding(.top, 12)
+            SettingsButton(title: "Save", look: .main, isWorking: isWorking) { save() }.padding(.horizontal, 16).padding(.top, 24)
+        }
+        .onAppear { name = people.account?.name ?? "" }
+    }
+
+    private func save() {
+        guard !isWorking else { return }
+        guard let clean = Account.cleanName(name) else {
+            problem = "Type a name first."
+            return
+        }
+        isWorking = true
+        Task {
+            do {
+                try await people.rename(clean)
+                dismiss()
+            } catch { problem = GroupProblem(any: error).message }
+            isWorking = false
         }
     }
 }

@@ -59,13 +59,13 @@ enum JoinAnswer: Equatable, Sendable {
     /// Whether the letters themselves are wrong, which turns the field red. They stay for everything else, to be sent again.
     var isAboutTheCode: Bool { self == .wrongCode }
 
-    /// The sentence under the code. Nil after joining, where the next page speaks.
+    /// The sentence over the code, and the page's own name for a group you are in already. Nil after joining, where the next page speaks.
     /// `name` is the group's, which is known as soon as the list of groups has arrived.
     func sentence(_ name: String? = nil) -> String? {
         switch self {
         case .joined: nil
-        case .alreadyIn: "You’re already in \(name ?? "this group")."
-        case .wrongCode: "This code doesn’t work. Check it, or ask for a new one."
+        case .alreadyIn: "You’re already in \(name ?? "this group")"
+        case .wrongCode: "This code doesn’t work.\nCheck it, or ask for a new one."
         case .tooManyCodes: "Too many tries. Wait an hour, then try again."
         case .groupFull: "This group is full."
         case .tooManyGroups: GroupProblem.tooManyGroups.message

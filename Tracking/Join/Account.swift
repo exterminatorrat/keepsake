@@ -138,6 +138,9 @@ final class Account {
         forgetAsking()
     }
 
+    /// What was wrong is gone as soon as it is typed differently.
+    func forgetProblem() { if !form.isWorking { form.errorMessage = nil } }
+
     private static let askedEmailKey = "signIn.askedEmail", askedAtKey = "signIn.askedAt"
 
     /// iOS may close the app while someone reads the email. Its link works for an hour, and so does the page that takes it.

@@ -3,8 +3,8 @@ import UIKit
 
 /// A page in settings. Groups go by their id, because what is known about one changes while its page is open.
 enum SettingsPage: Hashable {
-    case sharing(SharingGroup.ID), history(SharingGroup.ID), group(SharingGroup.ID), members(SharingGroup.ID), invite(SharingGroup.ID)
-    case account, access
+    case sharing(SharingGroup.ID), history(SharingGroup.ID), group(SharingGroup.ID), members(SharingGroup.ID)
+    case account, name, access
 }
 
 /// Where the sheet is on its way up or down. A finger can take hold of it at any point.
@@ -97,6 +97,7 @@ struct SettingsSheet: View {
     /// The newest one of yours, for the picture of what others see.
     let you: Person
     @State private var question: Question?
+    @Environment(\.openRoute) private var openOver
 
     var body: some View {
         GeometryReader { proxy in
@@ -107,7 +108,10 @@ struct SettingsSheet: View {
                 SettingsHome(sharing: sharing, group: group) { slide.close() }
                     .navigationDestination(for: Route.self) { destination($0) }
             }
-            .environment(\.openRoute) { path.append($0) }
+            .environment(\.openRoute) { route in
+                // Groups are made and joined over settings, not in them.
+                if case .entry = route { openOver(route) } else { path.append(route) }
+            }
             .environment(\.ask) { question = $0 }
             .environment(\.settingsTop, top)
             .environment(\.settingsBottom, max(20, insets.bottom))
@@ -146,11 +150,10 @@ struct SettingsSheet: View {
             case .history(let id): HistoryPage(sharing: sharing, group: sharing.group(id, or: group), you: you)
             case .group(let id): GroupSettingsPage(sharing: sharing, group: sharing.group(id, or: group))
             case .members(let id): MembersPage(sharing: sharing, group: sharing.group(id, or: group))
-            case .invite(let id): InviteScreen(people: sharing.people, group: sharing.group(id, or: group))
             case .account: AccountPage(people: sharing.people)
+            case .name: NameSettingsPage(people: sharing.people)
             case .access: AccessPage(sharing: sharing)
             }
-        case .page(let page): GroupPageView(page: page, people: sharing.people, group: group)
         default: EmptyView()
         }
     }
@@ -185,7 +188,7 @@ struct YourSharing {
 
     var isPrecise: Bool { Demo.isOn ? Demo.isPrecise : tracker.precise }
     /// iOS asks by itself only once. After that only the Settings app can change the answer.
-    var canStillAsk: Bool { !Demo.isOn && tracker.permission == .notDetermined }
+    var canStillAsk: Bool { Demo.isOn ? Demo.canStillAsk : tracker.permission == .notDetermined }
 
     /// Nobody gets a place from an iPhone that doesn't record, whatever you chose for each group.
     private var isRecording: Bool { Demo.isOn || tracker.state != .off }

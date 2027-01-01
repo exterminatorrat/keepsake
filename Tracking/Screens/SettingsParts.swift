@@ -290,7 +290,8 @@ struct QuestionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(question.title).inter(22, 700, line: 28, tracking: -0.4, wraps: true).accessibilityAddTraits(.isHeader)
-            Text(problem ?? question.text).inter(17, 400, problem == nil ? .second : .destructive, line: 24, tracking: -0.19, wraps: true).padding(.top, 8)
+            let text = problem ?? question.text
+            if !text.isEmpty { Text(text).inter(17, 400, problem == nil ? .second : .destructive, line: 24, tracking: -0.19, wraps: true).padding(.top, 8) }
             let isLarge = type > .xxLarge
             let layout = isLarge ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             layout {

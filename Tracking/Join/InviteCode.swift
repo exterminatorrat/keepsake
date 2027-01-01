@@ -48,6 +48,23 @@ struct InviteCode: Equatable, Sendable {
         letters = best.code
     }
 
+    /// Puts one letter at a place, over the one that stands there. False for what no code can have.
+    mutating func put(_ typed: Character, at place: Int) -> Bool {
+        guard place < Self.length, let letter = Self.letter(typed) else { return false }
+        var all = Array(letters)
+        if place < all.count { all[place] = letter } else { all.append(letter) }
+        letters = String(all)
+        return true
+    }
+
+    /// Takes away the letter before a place. Those after it move up.
+    mutating func remove(before place: Int) {
+        var all = Array(letters)
+        guard all.indices.contains(place - 1) else { return }
+        all.remove(at: place - 1)
+        letters = String(all)
+    }
+
     var isComplete: Bool { letters.count == Self.length }
     /// What goes to the server.
     var code: String? { isComplete ? letters : nil }
@@ -55,13 +72,15 @@ struct InviteCode: Equatable, Sendable {
     var spaced: String { letters.count > 4 ? "\(letters.prefix(4)) \(letters.dropFirst(4))" : letters }
     /// One for each of the eight places on the line. Nil where nothing stands yet.
     var places: [Character?] { letters.map { Optional($0) } + [Character?](repeating: nil, count: Self.length - letters.count) }
-    /// For a screen reader: "5 of 8, K E E P, 2"
+    /// For a screen reader: "K, E, E, P, 2. 5 of 8 filled"
     var spoken: String {
         guard !letters.isEmpty else { return "Empty, \(Self.length) letters and numbers" }
-        func apart(_ some: Substring) -> String { some.map(String.init).joined(separator: " ") }
-        let read = letters.count > 4 ? "\(apart(letters.prefix(4))), \(apart(letters.dropFirst(4)))" : apart(letters[...])
-        return isComplete ? read : "\(letters.count) of \(Self.length), \(read)"
+        let read = Self.spelled(letters)
+        return isComplete ? read : "\(read). \(letters.count) of \(Self.length) filled"
     }
+
+    /// One letter after the other: "K, E, E, P, 2, 4, 6, 8"
+    static func spelled(_ code: String) -> String { code.map(String.init).joined(separator: ", ") }
 
     /// Under the field after a tap on Paste.
     static let nothingPasted = "There is no code in what you copied."
@@ -101,8 +120,9 @@ extension GroupInvite {
     /// "Works until Sun 3 Jan, 9:41", from the time the server gave with the code.
     /// Only the server knows whether a code works. By this iPhone's clock it can only say that its time is over.
     func until(now: Date, zone: TimeZone = .current) -> String {
-        let end = "\(Words.shortDay(expiresAt, zone)), \(Words.time(expiresAt, zone))"
-        return expiresAt > now ? "Works until \(end)" : "Worked until \(end). Make a new code."
+        // The only comma stands before the time.
+        let end = "\(Words.shortDay(expiresAt, zone).replacing(",", with: "")), \(Words.time(expiresAt, zone))"
+        return expiresAt > now ? "Works until \(end)" : "Worked until \(end)"
     }
 
     /// Whether it is still worth showing someone.
