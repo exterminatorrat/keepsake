@@ -347,20 +347,25 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         switch pan.state {
         case .began:
             held = (catchIt(), panel.stop)
-            // The distance the finger needed to be noticed is not part of the move.
-            pan.setTranslation(.zero, in: view)
+            // The little the finger needed to be noticed is not part of the move. All beyond it is:
+            // a quick flick can be over before this is called a second time.
+            pan.setTranslation(CGPoint(x: move.x, y: move.y - min(10, max(-10, move.y))), in: view)
             haptic.prepare()
-        case .changed:
-            guard let held else { return }
-            let top = eased(held.from + move.y)
-            place(top)
-            follow(top)
-            let near = closest(to: top)
-            if panel.nearest != near { panel.nearest = near }
+            carry(pan.translation(in: view).y)
+        case .changed: carry(move.y)
         case .ended: release(move.y, speed.y)
         case .cancelled, .failed: settle()
         default: break
         }
+    }
+
+    private func carry(_ move: CGFloat) {
+        guard let held else { return }
+        let top = eased(held.from + move)
+        place(top)
+        follow(top)
+        let near = closest(to: top)
+        if panel.nearest != near { panel.nearest = near }
     }
 
     private func release(_ move: CGFloat, _ speed: CGFloat) {
