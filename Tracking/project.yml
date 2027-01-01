@@ -72,6 +72,16 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/KeepsakeTracking.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/KeepsakeTracking
         BUNDLE_LOADER: $(TEST_HOST)
+  PasteTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PasteTests]
+    dependencies:
+      - target: KeepsakeTracking
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.keepsake.local-tracking.paste
+        TEST_TARGET_NAME: KeepsakeTracking
 schemes:
   KeepsakeTracking:
     build:
@@ -79,7 +89,7 @@ schemes:
         KeepsakeTracking: all
         TrackingTests: [test]
     test:
-      targets: [TrackingTests]
+      targets: [TrackingTests, PasteTests]
     run:
       simulateLocation:
         allow: false

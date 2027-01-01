@@ -1,0 +1,121 @@
+name: Together
+
+on:
+  push:
+    branches: ["check/joined"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: together-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phones:
+    name: Two people on two phones
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Postgres
+        run: |
+          # From source, because it needs nothing but a compiler and takes under three minutes.
+          curl -fsSL https://ftp.postgresql.org/pub/source/v17.6/postgresql-17.6.tar.bz2 | tar xj
+          cd postgresql-17.6 && openssl=$(brew --prefix openssl@3)
+          ./configure --quiet --prefix="$RUNNER_TEMP/postgres" --without-icu --without-readline --with-openssl \
+            --with-includes="$openssl/include" --with-libraries="$openssl/lib"
+          make -s -j4 install > /dev/null && make -s -C contrib/pgcrypto install > /dev/null
+          cd .. && rm -r postgresql-17.6
+          echo "$RUNNER_TEMP/postgres/bin" >> "$GITHUB_PATH"
+      - name: Make two simulators
+        run: |
+          kind=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name == "iPhone 17 Pro" or .name == "iPhone 16 Pro")] | last.identifier')
+          # The first start of a new one takes minutes, so the second is a copy of the first.
+          ana=$(xcrun simctl create ana "$kind")
+          xcrun simctl boot "$ana" && xcrun simctl bootstatus "$ana" > /dev/null && xcrun simctl shutdown "$ana"
+          echo "ana=$ana" >> "$GITHUB_ENV"
+          echo "ben=$(xcrun simctl clone "$ana" ben)" >> "$GITHUB_ENV"
+      - name: Build
+        # Signed for this Mac only, because the keychain that holds a sign-in works for signed apps alone.
+        run: |
+          set -o pipefail
+          xcodebuild build -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$ana" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGN_IDENTITY=- | tee build.log | grep -E "error:|BUILD" || { tail -40 build.log; exit 1; }
+      - name: Use it as two people
+        env:
+          PICTURES: pictures
+        run: |
+          # Not earlier, because two of them running slow the build down.
+          for device in "$ana" "$ben"; do xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" > /dev/null; done
+          # The machine has too little memory for two whole iPhones, so what Keepsake never uses is stopped.
+          unused="chronod|mediaanalysis|photoanalysis|photolibraryd|assetsd|healthd|homed|mail|assistant|siri|suggest|spotlight|knowledge"
+          unused+="|fitness|fitcore|passd|news|weather|nanotime|calendar|remind|gamed|amsengagement|intelligence|tipsd|appstored|itunes"
+          unused+="|podcast|bird|cloudd|sharingd|callservices|imagent|identityservices|searchd|duetexpert|biome|proactive|translation"
+          unused+="|screentime|usage|parsec|linkd"
+          for device in "$ana" "$ben"; do
+            for name in $(xcrun simctl spawn "$device" launchctl list | cut -f3 | grep -E "$unused"); do
+              xcrun simctl spawn "$device" launchctl bootout "system/$name" 2> /dev/null || true
+            done
+          done
+          # A new iPhone is busy with itself at first.
+          for _ in $(seq 60); do [ "$(sysctl -n vm.loadavg | cut -d' ' -f2 | cut -d. -f1)" -ge 20 ] || break; sleep 10; done; uptime
+          Tracking/Simulation/two-phones.sh "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app "$ana" "$ben"
+      - name: Hand them over
+        if: always()
+        run: |
+          mkdir -p pictures; cd pictures; for p in *.png; do sips -s format jpeg -s formatOptions 85 "$p" --out "${p%.png}.jpg" > /dev/null; rm "$p"; done
+          git init -q -b pictures; git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pictures"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/joined-phones
+
+  sign-in:
+    name: Tests of the sign-in and storage code
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          set -o pipefail
+          xcodebuild test -project Keepsake.xcodeproj -scheme Keepsake -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGN_IDENTITY=- KEEPSAKE_APP_BUNDLE_IDENTIFIER=org.keepsake.tests-host | tee build.log | grep -E "error:|✘|Test run|Executed|TEST|BUILD" || { tail -40 build.log; exit 1; }
+
+  tracking:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone 17 Pro"))][0].udid')
+          set -o pipefail
+          xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGN_IDENTITY=- | tee build.log | grep -E "error:|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+  paste:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paste like a person
+        run: |
+          brew install -q xcodegen
+          cd Tracking; xcodegen -q
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name=="iPhone 17 Pro")][0].udid')
+          mkdir -p ../pictures
+          xcodebuild test -project KeepsakeTracking.xcodeproj -scheme KeepsakeTracking -destination "id=$device" -only-testing:PasteTests -resultBundlePath ../r.xcresult CODE_SIGN_IDENTITY=- > ../build.log 2>&1 || bad=1
+          grep -E "error:|LOOK|Test Case|Executed|TEST|BUILD" ../build.log | tail -60
+          xcrun xcresulttool export attachments --path ../r.xcresult --output-path ../att || true
+          cd ../att && python3 -c "
+          import json,shutil
+          for t in json.load(open('manifest.json')):
+              for a in t['attachments']: shutil.copy(a['exportedFileName'],'../pictures/'+a['suggestedHumanReadableName'].split('_')[0]+'.png')" || true
+          [ -z "$bad" ]
+      - name: Hand them over
+        if: always()
+        run: |
+          mkdir -p pictures; cd pictures; for p in *.png; do sips -s format jpeg -s formatOptions 85 "$p" --out "${p%.png}.jpg" > /dev/null; rm "$p"; done
+          git init -q -b pictures; git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pictures"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pictures:check/joined-pictures
