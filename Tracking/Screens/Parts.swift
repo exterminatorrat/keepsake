@@ -29,7 +29,19 @@ struct Avatar: View {
 
 /// Someone on the map. The dot is there only while their place is live.
 struct Pin: View {
-    enum Style { case home, homeSelected, member, memberSelected }
+    enum Style {
+        case home, homeSelected, member, memberSelected
+
+        /// How wide the circle is.
+        var size: CGFloat {
+            switch self {
+            case .home: 49
+            case .homeSelected: 73
+            case .member: 45
+            case .memberSelected: 65
+            }
+        }
+    }
 
     let person: Person
     let style: Style
@@ -39,10 +51,10 @@ struct Pin: View {
     /// Circle, picture, dot, the dot's corner, its border, its color.
     private var spec: (CGFloat, CGFloat, CGFloat, CGPoint, CGFloat, UInt32) {
         switch style {
-        case .home: (49, 45, 11, CGPoint(x: 35, y: 35), 1.5, 0x31AD69)
-        case .homeSelected: (73, 64, 20, CGPoint(x: 49, y: 50), 2, 0x31AD69)
-        case .member: (45, 39, 11, CGPoint(x: 33, y: 33), 1.5, 0x08776E)
-        case .memberSelected: (65, 59, 17, CGPoint(x: 44, y: 47), 2, 0x35A86C)
+        case .home: (style.size, 45, 11, CGPoint(x: 35, y: 35), 1.5, 0x31AD69)
+        case .homeSelected: (style.size, 64, 20, CGPoint(x: 49, y: 50), 2, 0x31AD69)
+        case .member: (style.size, 39, 11, CGPoint(x: 33, y: 33), 1.5, 0x08776E)
+        case .memberSelected: (style.size, 59, 17, CGPoint(x: 44, y: 47), 2, 0x35A86C)
         }
     }
 

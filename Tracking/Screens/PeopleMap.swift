@@ -13,6 +13,7 @@ struct MapMark: Identifiable, Equatable {
     let isClose: Bool
 
     var id: Person.ID { person.id }
+    fileprivate var style: Pin.Style { isClose ? (isChosen ? .memberSelected : .member) : isChosen ? .homeSelected : .home }
 }
 
 /// A place to show, and where on screen it goes. Only a new `number` moves the map.
@@ -20,6 +21,7 @@ struct MapTarget {
     let place: MKMapPoint
     let fit: MapFit
     var number = 0
+    var glides = true
 
     /// Meters shown by one point of the design's maps.
     static let scale: CGFloat = 1.92
@@ -148,7 +150,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         let camera = MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: meters / lens.scale, pitch: 0, heading: 0)
         // Flying across a city shows only grey tiles on the way.
         let isNear = MKMapPoint(map.camera.centerCoordinate).distance(to: center) < meters * map.bounds.height * 12
-        guard animated, isNear, !UIAccessibility.isReduceMotionEnabled else { map.setCamera(camera, animated: false); return }
+        guard animated, target.glides, isNear, !UIAccessibility.isReduceMotionEnabled else { map.setCamera(camera, animated: false); return }
         UIView.animate(withDuration: 0.5, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) { map.camera = camera }
     }
 
@@ -217,7 +219,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
                     if animated { UIView.animate(withDuration: 0.6, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { pin.coordinate = mark.point.coordinate } }
                     else { pin.coordinate = mark.point.coordinate }
                 }
-                if let view = map.view(for: pin) as? PersonPinView { view.show(mark, face: face(mark)) }
+                if let view = map.view(for: pin) as? PersonPinView { view.show(mark, animated: animated) { face(mark) } }
             } else {
                 let pin = PersonPin(mark)
                 pins[mark.id] = pin
@@ -249,7 +251,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         guard let pin = annotation as? PersonPin else { return nil }
         let view = PersonPinView(annotation: pin, reuseIdentifier: nil)
         view.tapped = { [weak self, weak pin] in if let pin { self?.select(pin.mark.person) } }
-        view.show(pin.mark, face: face(pin.mark))
+        view.show(pin.mark, animated: false) { face(pin.mark) }
         return view
     }
 
@@ -280,6 +282,15 @@ private final class PersonPin: NSObject, MKAnnotation {
 private final class PersonPinView: MKAnnotationView {
     var tapped: () -> Void = {}
     private let host = UIHostingController(rootView: AnyView(EmptyView()))
+    private var drawn: Look?
+
+    /// Everything the picture shows of a mark.
+    private struct Look: Equatable {
+        let name: String
+        let look: Int
+        let isLive: Bool
+        let style: Pin.Style
+    }
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
@@ -300,8 +311,18 @@ private final class PersonPinView: MKAnnotationView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func show(_ mark: MapMark, face: AnyView) {
-        host.rootView = face
+    /// The picture is drawn once in its new size, and grows or shrinks to it on the system's animation server.
+    func show(_ mark: MapMark, animated: Bool, face: () -> AnyView) {
+        let look = Look(name: mark.person.name, look: mark.person.look, isLive: mark.isLive, style: mark.style), old = drawn
+        if look != old {
+            drawn = look
+            host.rootView = face()
+        }
+        if animated, let old, old.style != look.style, !UIAccessibility.isReduceMotionEnabled {
+            let scale = old.style.size / look.style.size
+            host.view.transform = CGAffineTransform(scaleX: scale, y: scale)
+            UIView.animate(springDuration: 0.35, bounce: 0.15, options: .allowUserInteraction) { self.host.view.transform = .identity }
+        }
         zPriority = mark.isChosen ? .max : .defaultUnselected
         accessibilityLabel = "\(mark.person.name), \(mark.isLive ? "live" : "last known location")"
     }
@@ -341,10 +362,9 @@ struct PersonFace: View {
     let mark: MapMark
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var style: Pin.Style { mark.isClose ? (mark.isChosen ? .memberSelected : .member) : mark.isChosen ? .homeSelected : .home }
-
     var body: some View {
-        Pin(person: mark.person, style: style, isLive: mark.isLive)
+        Pin(person: mark.person, style: mark.style, isLive: mark.isLive)
+            .transaction { $0.animation = nil }
             .overlay(alignment: .bottom) {
                 if mark.isChosen {
                     Text(mark.person.name).inter(14, 680)
@@ -357,6 +377,6 @@ struct PersonFace: View {
                         .transition(.opacity)
                 }
             }
-            .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.15), value: style)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: mark.isChosen)
     }
 }

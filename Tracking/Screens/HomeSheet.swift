@@ -8,6 +8,30 @@ struct HomeSheet: View {
         let perform: () -> Void
     }
 
+    /// Everything it is drawn from, apart from the days, which it watches itself.
+    struct Key: Equatable {
+        private struct Face: Equatable {
+            let id: Person.ID
+            let name: String
+            let look: Int
+        }
+
+        private let stage: Stage
+        private let group: SharingGroup
+        private let faces: [Face]
+        /// "Since" and "ago" are given in minutes.
+        private let halfMinute: Int
+        private let notice: [String]
+
+        init(stage: Stage, group: SharingGroup, members: [Person], now: Date, notice: Notice?) {
+            self.stage = stage
+            self.group = group
+            faces = members.map { Face(id: $0.id, name: $0.name, look: $0.look) }
+            halfMinute = Int(now.timeIntervalSinceReferenceDate / 30)
+            self.notice = notice.map { [$0.title, $0.action] } ?? []
+        }
+    }
+
     let panel: Panel
     let stage: Stage
     let group: SharingGroup
@@ -17,7 +41,6 @@ struct HomeSheet: View {
     let notice: Notice?
     let select: (Person) -> Void
     let open: (Route) -> Void
-    @Environment(\.comesLater) private var comesLater
 
     var body: some View {
         ScrollView {
@@ -56,25 +79,30 @@ struct HomeSheet: View {
 
     private var tiles: some View {
         HStack(spacing: 11) {
-            tile("chat", "Chat")
-            tile("pin", "Saved Places")
-            tile("manage", "Manage")
+            Tile(icon: "chat", name: "Chat")
+            Tile(icon: "pin", name: "Saved Places")
+            Tile(icon: "manage", name: "Manage") { open(.page(group.id == Activities.you ? .start : .manage)) }
         }
     }
 
-    private func tile(_ icon: String, _ name: String) -> some View {
-        Button {
-            if name == "Manage" { open(.page(group.id == Activities.you ? .start : .manage)) } else { comesLater(name) }
-        } label: {
-            VStack(spacing: 7) {
-                Icon(icon, 23)
-                Text(name).inter(13, 650)
+    private struct Tile: View {
+        let icon: String
+        let name: String
+        var action: (() -> Void)?
+        @Environment(\.comesLater) private var comesLater
+
+        var body: some View {
+            Button { if let action { action() } else { comesLater(name) } } label: {
+                VStack(spacing: 7) {
+                    Icon(icon, 23)
+                    Text(name).inter(13, 650)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 66)
+                .card(17, fill: .surface, border: Color(hex: 0xECECF1))
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 66)
-            .card(17, fill: .surface, border: Color(hex: 0xECECF1))
+            .buttonStyle(PressStyle())
         }
-        .buttonStyle(PressStyle())
     }
 
     private var today: some View {
@@ -111,6 +139,16 @@ struct HomeSheet: View {
             }
         }
     }
+}
+
+/// Draws what it holds again only when `key` changes, or something that it watches itself.
+struct Kept<Key: Equatable & Sendable, Content: View>: View, Equatable {
+    nonisolated let key: Key
+    @ViewBuilder let content: () -> Content
+
+    nonisolated static func == (old: Self, new: Self) -> Bool { old.key == new.key }
+
+    var body: some View { content() }
 }
 
 /// The group's name, which also opens and closes the panel. Only this is drawn again when the panel changes height.
