@@ -371,7 +371,8 @@ private struct PersonPage: View {
 
     private var viewDay: some View {
         PersonButton(title: "View day", isMain: false, height: detail.button, action: actions.openDay)
-            .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.12)), removal: .opacity.animation(.easeOut(duration: 0.12))))
+            // Directions lies there at full width, and has to be out of the way first.
+            .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(detail.hasDirections && !detail.isStacked ? 0.22 : 0)), removal: .opacity.animation(.easeOut(duration: 0.12))))
     }
 
     @ViewBuilder private var buttons: some View {

@@ -149,10 +149,11 @@ enum SharedDays {
         return ago >= 0 && ago < (days ?? .max)
     }
 
-    /// "30 Nov to 31 Dec". Ends today, or the days to come would read as shared.
+    /// "December", or "November to December". The last days of the month before only fill the first week, as in everyone's calendar.
     static func title(today: Date, calendar: Calendar) -> String {
-        var style = Date.FormatStyle(locale: calendar.locale ?? .current).day().month(.abbreviated)
+        var style = Date.FormatStyle(locale: calendar.locale ?? .current).month(.wide)
         style.timeZone = calendar.timeZone
-        return "\((weeks(today: today, calendar: calendar).first?.first ?? today).formatted(style)) to \(today.formatted(style))"
+        let first = (weeks(today: today, calendar: calendar).first?.last ?? today).formatted(style), last = today.formatted(style)
+        return first == last ? last : "\(first) to \(last)"
     }
 }

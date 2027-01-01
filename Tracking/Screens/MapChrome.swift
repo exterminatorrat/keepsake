@@ -35,6 +35,24 @@ struct HomeTop: View {
     }
 }
 
+/// Keeps the clock, the signal and the battery readable: the map's own ground comes up behind them, and is gone where the buttons begin.
+struct StatusShade: View {
+    /// Where the buttons over the map start.
+    let controls: CGFloat
+    let isDark: Bool
+
+    var body: some View {
+        let ground = isDark ? Color(hex: 0x14161D) : Color(hex: 0xF9F8F3)
+        LinearGradient(stops: [
+            .init(color: ground.opacity(0.94), location: 0), .init(color: ground.opacity(0.88), location: 0.5),
+            .init(color: ground.opacity(0.5), location: 0.76), .init(color: ground.opacity(0), location: 1),
+        ], startPoint: .top, endPoint: .bottom)
+            .frame(height: controls + 8)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The group you are looking at, as wide as its name needs up to a limit.
 struct GroupName: View {
     let name: String
@@ -69,6 +87,8 @@ struct MapButtons: View {
     let isDark: Bool
     /// The card for the map's style grows out of the lower button.
     let styling: Growth
+    /// The card with all groups can reach down to both of them.
+    let choosing: Growth
     /// Back to the whole day, while one leg of it is chosen. Its place is there for as long as a day is open.
     var whole: (isShown: Bool, go: () -> Void)?
     /// Nil where whoever the map is about never leaves it.
@@ -76,8 +96,14 @@ struct MapButtons: View {
     let change: () -> Void
 
     /// Where the lower button is over a sheet whose upper edge is at `top`.
-    static func lower(_ top: CGFloat, width: CGFloat) -> CGRect {
+    nonisolated static func lower(_ top: CGFloat, width: CGFloat) -> CGRect {
         CGRect(x: width - 16 - Stage.control, y: top - gap - Stage.control, width: Stage.control, height: Stage.control)
+    }
+
+    /// Both of them, one over the other.
+    nonisolated static func both(_ top: CGFloat, width: CGFloat) -> CGRect {
+        let low = lower(top, width: width)
+        return low.union(low.offsetBy(dx: 0, dy: -gap - Stage.control))
     }
 
     var body: some View {
@@ -94,6 +120,9 @@ struct MapButtons: View {
         }
         .padding(.trailing, 16)
         .padding(.bottom, Self.gap)
+        .opacity(choosing.isOpen ? 0 : 1)
+        .animation(choosing.isOpen ? .easeOut(duration: 0.12) : .easeOut(duration: 0.2).delay(0.1), value: choosing.isOpen)
+        .allowsHitTesting(!choosing.isOpen)
     }
 
     private func wholeDay(_ isShown: Bool, _ go: @escaping () -> Void) -> some View {

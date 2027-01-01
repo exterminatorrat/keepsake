@@ -46,6 +46,9 @@ struct EntryView: View {
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .interpolatingSpring(mass: 3, stiffness: 1000, damping: 500)) { keyboard = height }
     }
 
+    /// What the app can't open without never slides away.
+    private var slide: CGFloat { isNeeded ? 0 : entry.slide }
+
     private var hasSheet: Bool { step != .waiting || isLate }
 
     private func screen(_ stage: EntryStage) -> some View {
@@ -57,8 +60,8 @@ struct EntryView: View {
                         .onTapGesture { if [.email, .mail, .create].contains(step) { putKeyboardAway() } }
                 }
             }
-            .opacity(1 - entry.slide)
-            button.padding(.leading, 16).padding(.top, stage.button).opacity(1 - entry.slide)
+            .opacity(1 - slide)
+            button.padding(.leading, 16).padding(.top, stage.button).opacity(1 - slide)
             if hasSheet {
                 VStack(spacing: 0) {
                     Spacer(minLength: stage.top + 16)
@@ -66,8 +69,8 @@ struct EntryView: View {
                 }
                 .padding(.bottom, stage.foot)
                 .frame(width: stage.width, height: stage.size.height)
-                .offset(y: reduceMotion ? 0 : entry.slide * (height + stage.foot + 90))
-                .opacity(reduceMotion ? 1 - entry.slide : 1)
+                .offset(y: reduceMotion ? 0 : slide * (height + stage.foot + 90))
+                .opacity(reduceMotion ? 1 - slide : 1)
                 .zIndex(1)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }

@@ -116,8 +116,8 @@ struct ScenePlan: Equatable {
         var base = isYou ? 168 * scale : 222
         // The words stay above the figure or beside it, and above the highest ground.
         let head = base - stands - figure.size.height - figure.lift, side = width - figure.inset - 12
-        // A line has four points of air under its letters.
-        let missing = max(lines.filter { $0.right > side }.map { $0.bottom - 4 - head }.max() ?? 0, y + 8 - (base - rise))
+        // A line has four points of air under its letters. Eight is enough for a line not to rest on a head.
+        let missing = max(lines.filter { $0.right > side }.map { $0.bottom + 4 - head }.max() ?? 0, y + 8 - (base - rise))
         if missing > 0 { base += (missing / 4).rounded(.up) * 4 }
         ground = DayGround.Frame(width: width, base: base.rounded(), rise: rise)
         height = base.rounded() + (5 + 50 * scale).rounded()

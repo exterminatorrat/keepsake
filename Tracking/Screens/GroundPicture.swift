@@ -35,6 +35,11 @@ struct GroundPicture: Equatable {
         func isClose(to other: Word) -> Bool {
             abs(middle.y - other.middle.y) < 9 && abs(middle.x - other.middle.x) < (width + other.width) / 2 + 10
         }
+
+        /// Whether a name in the ground stands less than 8 from this hour, on any side.
+        func crowds(_ name: Word, line: CGFloat) -> Bool {
+            abs(middle.y - name.middle.y) < line + 8 && abs(middle.x - name.middle.x) < (width + name.width) / 2 + 8
+        }
     }
 
     /// What a chosen leg adds: the light under it and its two hours.
@@ -81,19 +86,28 @@ struct GroundPicture: Equatable {
         func add(_ kind: Word.Kind, _ text: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat) {
             words.append(Word(id: words.count, kind: kind, text: text, middle: CGPoint(x: x, y: y), width: width))
         }
-        for mark in ground.hours(now: width("Now", 700), width: { width(hour($0.date), 500) }, onlyEnds: isSparse) {
+        // Nothing stands closer to the edge than any other text. An hour that moved in for that goes if it would reach the next one.
+        let margin = ScenePlan.margin
+        var edge = CGFloat.infinity
+        for mark in ground.hours(now: width("Now", 700), width: { width(hour($0.date), 500) }, onlyEnds: isSparse).reversed() {
             let text = hour(mark.date), wide = width(text, 500)
-            add(.hour, text, mark.middle(wide), low, wide)
+            let middle = min(frame.width - margin - wide / 2, max(margin + wide / 2, mark.middle(wide)))
+            guard middle + wide / 2 + 8 <= edge else { continue }
+            add(.hour, text, middle, low, wide)
+            edge = middle - wide / 2
         }
         if !ground.isFinished { add(.now, "Now", frame.now, low, width("Now", 700)) }
         if !isSparse {
             for (stop, name) in zip(ground.stops, names) {
                 guard let name else { continue }
-                let wide = width(name, 400)
-                if DayGround.holds(stop, name: wide) { add(.name, name, stop.middle, stop.from.y + 8 + line / 2, wide) }
+                let wide = width(name, 400), middle = min(frame.width - margin - wide / 2, max(margin + wide / 2, stop.middle)), y = stop.from.y + 8 + line / 2
+                // Still over its own piece of ground, and clear of the hours under it.
+                let isInside = abs(middle - stop.middle) + (wide + 6) / 2 <= stop.width / 2
+                let isFree = !words.contains { $0.kind != .name && abs($0.middle.x - middle) < ($0.width + wide) / 2 + 8 && $0.middle.y - y < line + 8 }
+                if DayGround.holds(stop, name: wide), isInside, isFree { add(.name, name, middle, y, wide) }
             }
         }
-        for part in ground.parts { lights[part.leg] = light(part, low, hour, width) }
+        for part in ground.parts { lights[part.leg] = light(part, low, line, hour, width) }
     }
 
     private mutating func draw(to right: CGFloat, pen size: CGFloat, end: CGFloat) {
@@ -162,7 +176,7 @@ struct GroundPicture: Equatable {
         return (Path { $0.addLines(points) }, style)
     }
 
-    private func light(_ part: DayGround.Part, _ low: CGFloat, _ hour: (Date) -> String, _ width: (String, CGFloat) -> CGFloat) -> Light {
+    private func light(_ part: DayGround.Part, _ low: CGFloat, _ line: CGFloat, _ hour: (Date) -> String, _ width: (String, CGFloat) -> CGFloat) -> Light {
         var points: [CGPoint] = []
         if let piece = ground.piece(of: part.leg) {
             var thread = DayThread(piece.points)
@@ -177,13 +191,15 @@ struct GroundPicture: Equatable {
             path.closeSubpath()
         }
         var hours: [Word] = []
+        // As far from the edge as all other text. What doesn't fit is in the title too.
+        let margin = ScenePlan.margin
         let start = hour(part.start), end = hour(part.end), before = width(start, 700), after = width(end, 700)
-        if part.from - 7 - before >= 4 { hours.append(Word(id: -1, kind: .hour, text: start, middle: CGPoint(x: part.from - 7 - before / 2, y: low), width: before)) }
+        if part.from - 7 - before >= margin { hours.append(Word(id: -1, kind: .hour, text: start, middle: CGPoint(x: part.from - 7 - before / 2, y: low), width: before)) }
         let isNow = !ground.isFinished && part.leg == ground.parts.last?.leg && ground.end == .here
-        if !isNow, part.to + 7 + after <= ground.frame.width - 4 {
+        if !isNow, part.to + 7 + after <= ground.frame.width - margin {
             hours.append(Word(id: -2, kind: .hour, text: end, middle: CGPoint(x: part.to + 7 + after / 2, y: low), width: after))
         }
-        return Light(column: column, hours: hours, hidden: Set(words.filter { word in hours.contains { $0.isClose(to: word) } }.map(\.id)))
+        return Light(column: column, hours: hours, hidden: Set(words.filter { word in hours.contains { word.kind == .name ? $0.crowds(word, line: line) : $0.isClose(to: word) } }.map(\.id)))
     }
 
     /// Where the figure stands, and as who. Nobody knows where to put it during missing time.
@@ -248,13 +264,14 @@ struct GroundView: View {
         ZStack(alignment: .topLeading) {
             folded(picture.earth).fill(color.mid)
             ForEach(picture.pale.indices, id: \.self) { folded(Path(picture.pale[$0])).fill(color.mid.opacity(0.38)) }
-            if let leg, let light = picture.lights[leg] { folded(light.column).fill(color.lit).id(leg).transition(.opacity) }
+            // Everything has its own level, or what goes would drop behind the ground at once.
+            if let leg, let light = picture.lights[leg] { folded(light.column).fill(color.lit).id(leg).zIndex(1).transition(.opacity) }
             ForEach(picture.lines) { line in
                 let isChosen = leg.map(line.legs.contains) ?? false
                 folded(isFlat ? line.flat?.path ?? line.path : line.path)
-                    .stroke(leg == nil || isChosen ? color.ink : color.faint, style: line.style(isChosen: isChosen, isFlat: isFlat)).zIndex(isChosen ? 1 : 0)
+                    .stroke(leg == nil || isChosen ? color.ink : color.faint, style: line.style(isChosen: isChosen, isFlat: isFlat)).zIndex(isChosen ? 3 : 2)
             }
-            if let silence = picture.silence { folded(silence.path).stroke(leg == nil ? color.ink : color.faint, style: silence.style) }
+            if let silence = picture.silence { folded(silence.path).stroke(leg == nil ? color.ink : color.faint, style: silence.style).zIndex(2) }
             if case .lastSeen(let point) = picture.ground.end {
                 let ring = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
                 ZStack(alignment: .topLeading) {
@@ -262,6 +279,7 @@ struct GroundView: View {
                     ring.stroke(color.ink, lineWidth: 2.5)
                 }
                 .modifier(Unfolding(part: part, drop: fold?.drop(point.y) ?? 0))
+                .zIndex(4)
             }
         }
     }
@@ -293,6 +311,11 @@ struct Unfolding: ViewModifier, Animatable {
     }
 }
 
+extension AnyTransition {
+    /// One thing for another in the same place: the old one is gone before the new one comes.
+    static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.12))) }
+}
+
 /// The hours under the ground and the names in it.
 struct GroundWords: View {
     let picture: GroundPicture
@@ -308,15 +331,17 @@ struct GroundWords: View {
         let isNow = leg == picture.ground.parts.last?.leg && !picture.ground.isFinished
         ZStack(alignment: .topLeading) {
             ForEach(picture.words) { word in
-                let isName = word.kind == .name
+                let isName = word.kind == .name, isHidden = light?.hidden.contains(word.id) == true
                 Text(word.text).inter(13, word.kind == .now ? 700 : word.kind == .hour ? 500 : 400, line: 18).fixedSize().position(word.middle)
-                    .opacity(light == nil ? 1 : light?.hidden.contains(word.id) == true ? 0 : isName ? 0.7 : word.kind == .now && isNow ? 1 : 0.55)
+                    .opacity(light == nil ? 1 : isHidden ? 0 : isName ? 0.7 : word.kind == .now && isNow ? 1 : 0.55)
+                    // Out of the way before the hours of a leg come, and back only once those are gone.
+                    .animation(isHidden ? .easeOut(duration: 0.12) : .easeOut(duration: 0.2).delay(0.12), value: isHidden)
                     .modifier(Unfolding(part: part, drop: isName ? fold?.drop(word.middle.y) ?? 0 : drop, goes: isName ? 1.0 / 3 : nil))
             }
             if let leg, let light {
                 ForEach(light.hours) { Text($0.text).inter(13, 700, line: 18).fixedSize().position($0.middle) }
                     .modifier(Unfolding(part: part, drop: drop))
-                    .id(leg).transition(.opacity)
+                    .id(leg).zIndex(1).transition(.swap)
             }
         }
     }

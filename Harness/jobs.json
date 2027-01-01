@@ -1,7 +1,11 @@
 [
- {"name": "touch-person", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testPerson testPanel"},
- {"name": "touch-fold", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testFold testAgain"},
- {"name": "touch-enter", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testEnter testJoin"},
- {"name": "touch-calm", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testDay testPanel", "reduce": "yes"},
- {"name": "touch-set", "ref": "", "phone": "iPhone 17 Pro", "what": "touch", "tests": "testSettings testStyles"}
+ {"name":"after-tests","ref":"","phone":"iPhone 17 Pro","what":"test"},
+ {"name":"look-pro","ref":"","phone":"iPhone 17 Pro","what":"look","screens":"map expanded low person-nora person-you picker style-standard set sharing sign-in join alone create joined ready before-asks invite explore camera friends memories day day-full day-journey day-private day-quiet day-nothing day-older everyone-day"},
+ {"name":"look-huge","ref":"","phone":"iPhone 17 Pro","what":"look","text":"accessibility-large","screens":"person-nora map friends explore invite before-asks day day-private day-nothing day-journey everyone-day"},
+ {"name":"look-se","ref":"","phone":"iPhone SE (3rd generation)","what":"look","screens":"joined before-asks ready join-refused map expanded person-nora friends explore picker day day-private day-nothing everyone-day"},
+ {"name":"touch-panel","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testPanel testOpen testPerson"},
+ {"name":"touch-set","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testSettings testGroups testPicker testStyles"},
+ {"name":"touch-day","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testDay testEveryone testFold"},
+ {"name":"touch-enter","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testEnter testJoin"},
+ {"name":"touch-calm","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testDay testPanel","reduce":"yes"}
 ]

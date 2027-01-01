@@ -113,35 +113,11 @@ private struct DayScene: View {
             color.sky
             GroundView(picture: detail.picture, color: color, leg: leg, fold: plan.fold, part: part, isFlat: isFlat)
             GroundWords(picture: detail.picture, leg: leg, fold: plan.fold, drop: plan.flatHeight - plan.height, part: part)
-            stander(color, part, leg)
-            if !isFlat { finger(leg) }
+            DayStander(panel: panel, stage: stage, open: open, detail: detail, fixed: fixed).zIndex(1)
+            if !isFlat { finger(leg).zIndex(2) }
         }
         .frame(width: plan.width, height: plan.height, alignment: .topLeading)
         .clipped()
-    }
-
-    private struct Spot: Hashable { let figure: Figure; let left: CGFloat }
-
-    @ViewBuilder private func stander(_ color: PersonColor, _ part: CGFloat, _ leg: Int?) -> some View {
-        let picture = detail.picture, plan = detail.plan
-        if case .paused = picture.ground.end, leg == nil {
-            PauseSign(color: color).position(x: picture.ground.frame.now, y: picture.ground.level - 21)
-                .modifier(Unfolding(part: part, goes: 0.5))
-        } else if let figure = leg == nil ? detail.figure : detail.figure ?? .standing, let stand = picture.stand(figure, on: leg) {
-            let isPale = detail.isOld && (leg == nil || leg == picture.ground.parts.last?.leg), drop = plan.fold.drop(stand.feet)
-            ZStack(alignment: .topLeading) {
-                FigureView(figure: stand.figure, person: isPale ? color.mid : color.ink, ink: isPale ? color.mid : .ink)
-                    .modifier(Unfolding(part: part, drop: drop, goes: 0.6, scale: 0.5))
-                    .offset(x: stand.left, y: stand.feet - stand.figure.size.height - stand.figure.lift)
-                // At full height there is only room for a face. Its ring hides the end of the line.
-                Face(likeness: detail.person.likeness, size: 30).padding(2.5).background(.white, in: .circle)
-                    .modifier(Unfolding(part: part, drop: drop, comes: 0.5))
-                    .position(x: min(plan.width - 24, stand.left + stand.figure.size.width / 2), y: stand.feet - 15)
-            }
-            // It never slides: it goes where it was, and comes where it is now.
-            .id(Spot(figure: stand.figure, left: stand.left))
-            .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.12).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.12))))
-        }
     }
 
     /// Answers to a tap. Dragging along the ground is the panel's own finger, which knows up from sideways.
@@ -162,6 +138,46 @@ private struct DayScene: View {
             }
             .accessibilityAction(named: "Whole day") { open.chooseWhole() }
             .offset(y: band.lowerBound)
+    }
+}
+
+/// Who stands on the ground. It reads the height of the panel itself, as the words and the list do, so that nobody is left standing there while the list goes over the scene.
+private struct DayStander: View {
+    let panel: Panel
+    let stage: Stage
+    let open: OpenDay
+    let detail: DayDetail
+    let fixed: CGFloat?
+
+    private struct Spot: Hashable { let figure: Figure; let left: CGFloat }
+
+    var body: some View {
+        // In a place of its own, or whoever goes would drop behind the ground at once instead of fading.
+        ZStack(alignment: .topLeading) { stander(detail.person.color, part(panel, stage, detail, fixed), open.leg) }
+            .frame(width: detail.plan.width, height: detail.plan.height, alignment: .topLeading)
+    }
+
+    @ViewBuilder private func stander(_ color: PersonColor, _ part: CGFloat, _ leg: Int?) -> some View {
+        let picture = detail.picture, plan = detail.plan
+        if case .paused = picture.ground.end, leg == nil {
+            PauseSign(color: color).position(x: picture.ground.frame.now, y: picture.ground.level - 21)
+                .modifier(Unfolding(part: part, goes: 0.3))
+        } else if let figure = leg == nil ? detail.figure : detail.figure ?? .standing, let stand = picture.stand(figure, on: leg) {
+            let isPale = detail.isOld && (leg == nil || leg == picture.ground.parts.last?.leg), drop = plan.fold.drop(stand.feet)
+            ZStack(alignment: .topLeading) {
+                // Gone while there is still room for it from head to foot.
+                FigureView(figure: stand.figure, person: isPale ? color.mid : color.ink, ink: isPale ? color.mid : .ink)
+                    .modifier(Unfolding(part: part, drop: drop, goes: 0.3, scale: 0.5))
+                    .offset(x: stand.left, y: stand.feet - stand.figure.size.height - stand.figure.lift)
+                // At full height there is only room for a face. Its ring hides the end of the line.
+                Face(likeness: detail.person.likeness, size: 30).padding(2.5).background(.white, in: .circle)
+                    .modifier(Unfolding(part: part, drop: drop, comes: 0.4))
+                    .position(x: min(plan.width - 24, stand.left + stand.figure.size.width / 2), y: stand.feet - 15)
+            }
+            // It never slides: it goes where it was, and comes where it is now.
+            .id(Spot(figure: stand.figure, left: stand.left))
+            .transition(.swap)
+        }
     }
 }
 
@@ -213,10 +229,10 @@ private struct DayHeading<Words: ViewModifier>: View {
             HStack(alignment: .top, spacing: 12) {
                 HStack(spacing: 7.5 * scale) {
                     Text(name).inter(28, 700, line: 34, tracking: -0.56).truncationMode(.tail)
-                    ZStack(alignment: .leading) {
-                        Text(header.day).inter(28, 400, .second, line: 34, tracking: -0.56).fixedSize().id(header.day).transition(.swap)
-                    }
-                    .layoutPriority(1)
+                    // In one step, or for a moment there would only be a name.
+                    Text(header.day).inter(28, 400, .second, line: 34, tracking: -0.56).fixedSize()
+                        .contentTransition(.identity).animation(nil, value: header.day)
+                        .layoutPriority(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let distance = header.distance {
@@ -245,11 +261,6 @@ private struct DayHeading<Words: ViewModifier>: View {
             }
         }
     }
-}
-
-private extension AnyTransition {
-    /// One set of words for another: the old ones first.
-    static var swap: AnyTransition { .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.15).delay(0.1)), removal: .opacity.animation(.easeOut(duration: 0.1))) }
 }
 
 /// Everything under the ground, on white: how far or Earlier and Later at the usual height, and the whole list at full height.
@@ -327,10 +338,10 @@ private struct DayStrip: View {
                     }
                     .padding(.horizontal, ScenePlan.margin)
                     .padding(.top, 16)
-                    .transition(.opacity)
+                    .transition(.swap)
                 }
             } else if detail.strip(stage, isWhole: true) > 0 {
-                Totals(totals: detail.totals, plan: plan, color: detail.person.color).transition(.opacity)
+                Totals(totals: detail.totals, plan: plan, color: detail.person.color).transition(.swap)
             }
         }
         .frame(width: plan.width, height: plan.strip, alignment: .topLeading)
@@ -483,11 +494,11 @@ private struct DayNote: View {
 
     var body: some View {
         let plan = detail.plan, color = detail.person.color, hasFailed = detail.state == .failed
-        let top = hasFailed ? detail.note : max(130, detail.note), foot = hasFailed ? top + 32 : stage.size.height
+        // There is no ground to draw, so there is none: only sky, down to the button where there is one.
+        let foot = hasFailed ? detail.note : stage.size.height
         ZStack(alignment: .topLeading) {
             Color.white
             color.sky.frame(height: foot)
-            color.mid.opacity(0.38).frame(height: foot - top).offset(y: top)
             DayHeading(name: detail.person.name, header: detail.header, plan: plan, words: EmptyModifier())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel([detail.person.name, detail.header.spoken].joined(separator: ", "))

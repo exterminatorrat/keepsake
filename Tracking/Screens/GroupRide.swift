@@ -16,9 +16,9 @@ struct PanelPhase {
 
 /// What can be seen at which height.
 enum PanelFade {
-    /// Gone in the first third of the way up.
+    /// Gone in the first tenth of the way up, before any name passes another.
     case strip
-    /// Comes in the last third of the way to the middle, and stays.
+    /// Comes in when everyone is all but in place at the middle, and stays.
     case list
     /// Comes in the second half of the way to full height.
     case day
@@ -28,8 +28,8 @@ enum PanelFade {
 
     func opacity(_ phase: PanelPhase) -> Double {
         let value = switch self {
-        case .strip: 1 - phase.value * 3
-        case .list: phase.value * 3 - 2
+        case .strip: 1 - phase.value / 0.1
+        case .list: (phase.value - 0.88) / 0.12
         case .day: phase.value * 2 - 3
         case .middle: 1 - abs(phase.value - 1) * 3
         case .always: 1.0

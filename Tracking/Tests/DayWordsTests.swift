@@ -39,7 +39,7 @@ import Testing
         let walk = DayHeader(evening.rows[4], in: evening)
         #expect(walk.title == "Walking" && walk.state.hasSuffix("from 12 Old Street"))
         let visit = DayHeader(evening.rows[5], in: evening)
-        #expect(visit.title == "12 Old Street" && visit.state == "4 h, within about \(Words.distance(120))" && visit.distance == nil)
+        #expect(visit.title == "12 Old Street" && visit.state == "4 h" && visit.distance == nil)
         let missing = DayHeader(evening.rows[3], in: evening)
         #expect(missing.title == "No location" && missing.second == nil && missing.state == "50 min")
         #expect(DayHeader(evening.rows[0], in: evening).day == "since \(clock(17, 20))" && DayHeader(finished.rows[0], in: finished).day == "\(finished.clock(Day.at(17, 20))) to midnight")
@@ -56,9 +56,9 @@ import Testing
     @Test func anEmptyDayNeverSaysWhy() {
         let past = DaySpan(Day.at(12), now: Day.at(9, day: 30), calendar: Day.calendar), today = DaySpan(Day.at(12), now: Day.at(9), calendar: Day.calendar)
         let hers = DayHeader(past, DayHeader.empty(past, name: "Nora"))
-        #expect(hers.title == "Nothing was shared on Tuesday" && hers.state == "There is no location from Nora for this day." && hers.day == Words.shortDay(Day.at(12), Day.calendar.timeZone))
+        #expect(hers.title == "Nothing was shared on Tuesday" && hers.state.isEmpty && hers.day == Words.shortDay(Day.at(12), Day.calendar.timeZone))
         #expect(DayHeader.empty(past, name: nil).title == "Nothing was recorded on Tuesday")
-        #expect(DayHeader.empty(today, name: "Nora").line == "There is no location from Nora today.")
+        #expect(DayHeader.empty(today, name: "Nora").title == "Nothing yet today" && DayHeader.empty(today, name: "Nora").line.isEmpty)
         #expect(DayHeader.failed(past, isOffline: true).title == "Tuesday isn’t on this iPhone yet" && DayHeader.failed(past, isOffline: false).line.isEmpty)
     }
 
@@ -115,9 +115,13 @@ import Testing
 
     @Test func aDayThatIsNotThereIsLower() async throws {
         let empty = try await detail(ago: 4), failed = try await detail(.offline, ago: 5), closed = try await detail(.usual, SampleFamily.ines)
-        #expect(empty.state == .nothing && empty.heights(stage, isWhole: true).middle == 611)
-        #expect(failed.state == .failed && failed.heights(stage, isWhole: true).middle == 551 && failed.header.title == "Saturday isn’t on this iPhone yet")
-        #expect(closed.state == .closed && closed.heights(stage, isWhole: true).middle == 611)
+        // One line under the name, or two, and then only as much room as above it.
+        #expect(empty.state == .nothing && empty.heights(stage, isWhole: true).middle == 681)
+        #expect(failed.state == .failed && failed.heights(stage, isWhole: true).middle == 583 && failed.header.title == "Saturday isn’t on this iPhone yet")
+        #expect(closed.state == .closed && closed.heights(stage, isWhole: true).middle == 661)
+        #expect(closed.header.title == "Ines’s past days are private" && closed.header.state == "You can still see where they are now.")
+        // None of them moves the map.
+        #expect([empty, failed, closed].allSatisfy { $0.target(nil, stage: stage, isWhole: true) == nil })
     }
 
     @Test func waitingKeepsTheSizeOfTheDayBefore() async throws {

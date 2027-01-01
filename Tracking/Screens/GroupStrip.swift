@@ -76,9 +76,9 @@ struct FaceLayer: View {
 
     var body: some View {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            let isDashed = row.fact.isDashed
             ZStack(alignment: .topLeading) {
-                Face(likeness: row.person.likeness, size: GroupPlan.stripFace, isDashed: isDashed).modifier(face(index))
+                Face(likeness: row.person.likeness, size: GroupPlan.stripFace).modifier(face(index))
+                if row.fact.isDashed { RidingRing(ride: ride, color: row.person.color.ink).modifier(ringRide(index)) }
                 if let badge = row.fact.badge {
                     BadgeView(badge: badge, color: row.person.color.ink).modifier(badgeRide(index))
                 }
@@ -103,6 +103,13 @@ struct FaceLayer: View {
     static func face(_ index: Int, _ plan: GroupPlan, _ ride: PanelRide, _ hand: GroupHand) -> Riding {
         Riding(ride: ride, low: plan.face(index, .low), middle: plan.face(index, .middle), full: plan.face(index, .full),
                scale: (1, GroupPlan.face / GroupPlan.stripFace), strip: hand, reach: GroupPlan.stripFace + 6, width: plan.width)
+    }
+
+    /// The dashes go along with their face and change their size by themselves. As a part of the face they held it back:
+    /// it stayed behind at its row, out of sight, while everyone else came down into the strip.
+    private func ringRide(_ index: Int) -> Riding {
+        Riding(ride: ride, low: plan.face(index, .low), middle: plan.face(index, .middle), full: plan.face(index, .full),
+               strip: hand, reach: GroupPlan.stripFace + 6, width: plan.width)
     }
 
     /// Badges keep their size, so each goes its own way.
@@ -133,6 +140,32 @@ struct FaceLayer: View {
             } else {
                 content
             }
+        }
+    }
+}
+
+/// The dashed ring of someone whose place is not current, around a face that is smaller in its row than in the strip.
+private struct RidingRing: View {
+    let ride: PanelRide
+    let color: Color
+
+    var body: some View { Ring(top: ride.top, heights: ride.heights, color: color) }
+
+    private struct Ring: View, Animatable {
+        var top: CGFloat
+        let heights: Panel.Heights
+        let color: Color
+
+        nonisolated var animatableData: CGFloat {
+            get { top }
+            set { top = newValue }
+        }
+
+        var body: some View {
+            let size = PanelPhase(top: top, heights: heights).between(GroupPlan.stripFace, GroupPlan.face, GroupPlan.face)
+            DashedRing(size: size, color: color, dashes: 32)
+                .frame(width: size, height: size)
+                .frame(width: GroupPlan.stripFace, height: GroupPlan.stripFace, alignment: .topLeading)
         }
     }
 }

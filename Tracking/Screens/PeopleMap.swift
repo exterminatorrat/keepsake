@@ -53,7 +53,7 @@ struct MapTarget {
     /// Everyone near the person in view, between the controls and the panel at its usual height.
     static func around(_ point: DayJournal.Point, others: [DayJournal.Point], stage: Stage) -> MapTarget {
         let place = MKMapPoint(point.coordinate), size = MapPin.Size.usual
-        var fit = MapFit.around(.init(radius: size.rawValue / 2, below: size.rise), others: others.map { pin($0, from: place) }, spot: middle(stage), room: room(stage))
+        var fit = MapFit.around(pin(point, from: place), others: others.map { pin($0, from: place) }, spot: middle(stage), room: room(stage))
         fit.spot.y += size.rise
         return MapTarget(place: place, fit: fit)
     }
@@ -65,18 +65,26 @@ struct MapTarget {
         return fit.clear(points.map { Self.pin($0, from: place) }, in: Self.room(stage))
     }
 
+    /// Someone's whole pin, from its circle to its tip, with room for a badge that may come.
     static func pin(_ point: DayJournal.Point, from place: MKMapPoint) -> MapFit.Pin {
+        let size = MapPin.Size.usual
         let there = MKMapPoint(point.coordinate), unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * scale
-        return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit), radius: MapPin.Size.usual.rawValue / 2)
+        return MapFit.Pin(offset: CGSize(width: (there.x - place.x) / unit, height: (there.y - place.y) / unit),
+                          radius: size.rawValue / 2, below: size.rise, right: size.reach)
     }
 
     /// What the controls and the panel at its usual height leave free.
     private static func room(_ stage: Stage) -> MapFit.Room {
-        let top = stage.controls + Stage.control + 4, sheet = stage.home.middle, buttons = Stage.control * 2 + MapButtons.gap * 2
-        return MapFit.Room(
-            free: CGRect(x: 8, y: top, width: stage.size.width - 16, height: sheet - 4 - top),
-            taken: [CGRect(x: stage.size.width - 20 - Stage.control, y: sheet - buttons - 4, width: Stage.control + 8, height: buttons)]
-        )
+        let top = stage.controls + Stage.control + 8, sheet = stage.home.middle, buttons = MapButtons.both(sheet, width: stage.size.width)
+        return MapFit.Room(free: CGRect(x: 16, y: top, width: stage.size.width - 32, height: sheet - 16 - top), taken: [buttons.insetBy(dx: -8, dy: -8)])
+    }
+
+    /// Everything that stands over the map while someone is open. Small faces make way for it.
+    static func covers(_ stage: Stage, edge: CGFloat, name: CGFloat) -> [CGRect] {
+        [CGRect(x: 0, y: 0, width: stage.size.width, height: stage.controls),
+         CGRect(x: 16, y: stage.controls, width: Stage.control, height: Stage.control),
+         CGRect(x: (stage.size.width - name) / 2, y: stage.controls, width: name, height: Stage.control),
+         MapButtons.both(edge, width: stage.size.width)]
     }
 }
 
@@ -116,6 +124,8 @@ struct PeopleMap: UIViewRepresentable {
     let bottom: CGFloat
     /// Room beside something that stands in the corner.
     var left: CGFloat = 6
+    /// Where small faces would lie under a button or the clock.
+    var covers: [CGRect] = []
     let hand: MapHand
     let select: (Person) -> Void
     /// A tap on nobody, with the leg of the day that is there.
@@ -145,6 +155,7 @@ struct PeopleMap: UIViewRepresentable {
     private func update(_ map: SteadyMap, _ driver: MapDriver, animated: Bool) {
         driver.select = select
         driver.tapped = tapped
+        driver.covers = covers
         driver.dress(map, in: look)
         driver.show(marks, on: map, animated: animated)
         driver.show(route, on: map)
@@ -171,6 +182,7 @@ final class SteadyMap: MKMapView {
 final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
     var select: (Person) -> Void = { _ in }
     var tapped: (Int?) -> Void = { _ in }
+    var covers: [CGRect] = []
 
     private let hand: MapHand
     private let scene: MapScene
@@ -352,6 +364,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         if let lens, lens.size == map.bounds.size { hand.spread = map.camera.centerCoordinateDistance * lens.scale / MapTarget.scale }
         guard map.window != nil, shown != nil else { return }
         if let look { dress(map, in: look) }
+        makeWay(on: map)
         scene.rest(map)
     }
 
@@ -361,10 +374,12 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
             map.removeAnnotation(pin)
             pins[id] = nil
         }
+        var isResized = false
         for mark in marks {
             if let pin = pins[mark.id] {
                 guard pin.mark != mark else { continue }
                 let old = pin.mark
+                if old.size != mark.size { isResized = true }
                 pin.mark = mark
                 if old.point != mark.point {
                     // From one leg of a day to another a face is gone here and back there. It never slides across the town.
@@ -379,7 +394,22 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
                 map.addAnnotation(pin)
             }
         }
+        // When someone opens the map is about to move, and only then it is known who lies under something.
+        makeWay(on: map, onlyBack: isResized)
         circle(marks, on: map)
+    }
+
+    /// Small faces fade out where a button or the clock would lie over them, and come back anywhere else.
+    private func makeWay(on map: MKMapView, onlyBack: Bool = false) {
+        for pin in pins.values where pin.mark.size != .day {
+            guard let view = map.view(for: pin) else { continue }
+            let size = pin.mark.size, tip = map.convert(pin.coordinate, toPointTo: map)
+            // Only touching a button is not lying under it.
+            let face = CGRect(x: tip.x - size.rawValue / 2, y: tip.y - size.rise - size.rawValue / 2, width: size.rawValue, height: size.rawValue).insetBy(dx: 4, dy: 4)
+            let isCovered = size == .others && covers.contains { $0.intersects(face) }, alpha: CGFloat = isCovered ? 0 : 1
+            if view.alpha == alpha || isCovered && onlyBack { continue }
+            UIView.animate(withDuration: isCovered ? 0.12 : 0.2, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]) { view.alpha = alpha }
+        }
     }
 
     private func jump(_ pin: PersonPin, to point: DayJournal.Point, on map: MKMapView) {

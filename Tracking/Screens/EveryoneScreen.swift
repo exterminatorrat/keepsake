@@ -279,10 +279,13 @@ private struct HoursUnder: View {
     let scale: CGFloat
 
     var body: some View {
+        // The same rule as under one person's ground: in the middle of its minute, but as far from the edge as all other text, and left out where it would touch Now.
+        let right = day.isFinished ? width - ScenePlan.margin : width - 46 - 24 - 8
         ZStack(alignment: .topLeading) {
             ForEach(day.hours, id: \.date) { mark in
                 let text = Words.recent(mark.date, now: mark.date, calendar.timeZone), half = (text as NSString).size(withAttributes: [.font: Inter.font(13 * scale, 400)]).width / 2
-                Text(text).inter(13, 400, .second, line: 18).fixedSize().position(x: max(8 + half, mark.x), y: 10 + 9 * scale)
+                let x = max(ScenePlan.margin + half, mark.x)
+                if x + half <= right { Text(text).inter(13, 400, .second, line: 18).fixedSize().position(x: x, y: 10 + 9 * scale) }
             }
             if !day.isFinished {
                 Text("Now").inter(13, 700, .white, line: 18).fixedSize().frame(minWidth: 48, minHeight: 24).background(Color.ink, in: .capsule)

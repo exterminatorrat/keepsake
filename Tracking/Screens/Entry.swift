@@ -110,20 +110,22 @@ final class Entry {
         let turn = turn
         withAnimation(calm ? .easeOut(duration: 0.2) : .easeIn(duration: 0.3), completionCriteria: .logicallyComplete) { slide = 1 } completion: { [weak self] in
             guard let self, self.turn == turn else { return }
+            // It stays out of sight, or what is on its way out would come back for a moment.
             path = []
-            slide = 0
             isLeaving = false
             forget()
         }
     }
 
     /// For another person on the same iPhone.
-    func startOver() {
+    func startOver(isIn: Bool) {
         turn += 1
         path = []
         slide = 0
         isLeaving = false
-        (email, pasted, name) = ("", "", "")
+        (email, name) = ("", "")
+        // What has just let someone in stays in its field until the page is gone.
+        if !isIn { pasted = "" }
         forget()
     }
 
@@ -228,8 +230,8 @@ struct EntryRoot: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: entry.step == nil && needed == nil)
-        .onChange(of: account.identity?.id) {
-            entry.startOver()
+        .onChange(of: account.identity?.id) { _, id in
+            entry.startOver(isIn: id != nil)
             opened = nil
         }
     }

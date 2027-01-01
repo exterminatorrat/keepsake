@@ -113,7 +113,7 @@ struct SettingsSheet: View {
             let screen = proxy.size.height + insets.top + insets.bottom
             let top = max(20, insets.top), height = screen - top
             NavigationStack(path: $path) {
-                SettingsHome(sharing: sharing, group: group) { slide.close() }
+                SettingsHome(sharing: sharing, group: group, isFront: path.isEmpty) { slide.close() }
                     .navigationDestination(for: Route.self) { destination($0) }
             }
             .environment(\.openRoute) { route in
@@ -154,7 +154,7 @@ struct SettingsSheet: View {
         switch route {
         case .settings(let page):
             switch page {
-            case .sharing(let id): LocationSharingPage(sharing: sharing, group: sharing.group(id, or: group), you: you)
+            case .sharing(let id): LocationSharingPage(sharing: sharing, group: sharing.group(id, or: group), you: you, isFront: path.last == route)
             case .history(let id): HistoryPage(sharing: sharing, group: sharing.group(id, or: group), you: you)
             case .group(let id): GroupSettingsPage(sharing: sharing, group: sharing.group(id, or: group))
             case .members(let id): MembersPage(sharing: sharing, group: sharing.group(id, or: group))

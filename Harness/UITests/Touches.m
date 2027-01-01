@@ -348,6 +348,18 @@
     [self tap:@"School" at:CGPointMake(120, 263) rest:3];
 }
 
+- (void)testGroups {
+    XCUIApplication *app = [self open:@"picker-home"];
+    CGFloat w = app.frame.size.width;
+    CGPoint name = CGPointMake(w / 2, 84);
+    [self tap:@"open" at:name rest:2.5];
+    [self tap:@"School" at:CGPointMake(120, 263) rest:3.5];
+    [self tap:@"open" at:name rest:2.5];
+    [self tap:@"first in the list" at:CGPointMake(120, 263) rest:3.5];
+    [self tap:@"open" at:name rest:2.5];
+    [self tap:@"last in the list" at:CGPointMake(120, 480) rest:3.5];
+}
+
 - (void)testStyles {
     XCUIApplication *app = [self open:@"style-home"];
     CGFloat w = app.frame.size.width, h = app.frame.size.height;

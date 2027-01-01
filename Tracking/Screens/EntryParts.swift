@@ -120,7 +120,7 @@ struct WideWord: Shape {
 
     @MainActor init(_ text: String) {
         let size: CGFloat = 100, font = Inter.font(size, 700)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font, .kern: -0.03 * size]))
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font, .kern: 0.02 * size]))
         let all = CGMutablePath()
         for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
             let count = CTRunGetGlyphCount(run), whole = CFRange(location: 0, length: count)

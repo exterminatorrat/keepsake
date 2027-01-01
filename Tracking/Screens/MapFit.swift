@@ -10,8 +10,9 @@ struct MapFit: Equatable {
         /// From the person in view, in points at the design's scale.
         var offset: CGSize = .zero
         let radius: CGFloat
-        /// How far the picture and the name under it reach down.
+        /// How far it reaches down to its tip, and to the right with its badge, where that is more than the circle.
         var below: CGFloat?
+        var right: CGFloat?
     }
 
     struct Room: Equatable {
@@ -31,16 +32,16 @@ struct MapFit: Equatable {
         }
     }
 
-    /// Keeps the design's place and scale when everyone is clear, then moves the map, then steps back to at most half
-    /// the scale. If that is not enough, whoever is farthest away is let go.
+    /// Keeps the design's place and scale when everyone is clear, then moves the map, then steps back, on a small phone
+    /// to less than a third of the scale. If that is not enough, whoever is farthest away is let go.
     static func around(_ person: Pin, others: [Pin], spot: CGPoint, room: Room) -> MapFit {
-        // Someone who would be off the screen even from the farthest step back stays out of it.
+        // Someone who would be off the screen even at half the scale stays out of it.
         let seen = CGRect(x: 0, y: 0, width: room.free.minX + room.free.maxX, height: room.free.maxY)
         var near = others.filter { box($0, at: spot, spread: 2).intersects(seen) }
             .sorted { hypot($0.offset.width, $0.offset.height) < hypot($1.offset.width, $1.offset.height) }
         while true {
             let pins = [person] + near
-            for step in 0...50 {
+            for step in 0...70 {
                 let spread = 1 / (1 - CGFloat(step) / 100)
                 let clear = room.parts.compactMap { place(pins, near: spot, spread: spread, in: $0) }.filter { moved in
                     pins.allSatisfy { pin in !room.taken.contains { $0.intersects(box(pin, at: moved, spread: spread)) } }
@@ -72,6 +73,6 @@ struct MapFit: Equatable {
 
     private static func box(_ pin: Pin, at spot: CGPoint, spread: CGFloat) -> CGRect {
         let x = spot.x + pin.offset.width / spread, y = spot.y + pin.offset.height / spread
-        return CGRect(x: x - pin.radius, y: y - pin.radius, width: pin.radius * 2, height: pin.radius + (pin.below ?? pin.radius))
+        return CGRect(x: x - pin.radius, y: y - pin.radius, width: pin.radius + (pin.right ?? pin.radius), height: pin.radius + (pin.below ?? pin.radius))
     }
 }

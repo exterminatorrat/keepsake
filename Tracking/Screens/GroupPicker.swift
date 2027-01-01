@@ -21,6 +21,7 @@ struct GroupPicker: View {
     private static let top: CGFloat = 164
     private static let bar: CGFloat = 72
 
+    private var now: Date { people.now ?? .now }
     private var isOffline: Bool { if case .offline = people.sync { true } else { false } }
     private var others: [SharingGroup] {
         GroupsOpened.sort(people.groups.filter { $0.id != group.id }, opened: Demo.isOn ? [] : GroupsOpened.saved())
@@ -128,7 +129,7 @@ struct GroupPicker: View {
     }
 
     private var faces: some View {
-        let all = PickerPerson.inOrder(people.people(in: group.id), you: people.yourLikeness, youShare: people.isSharing(with: group.id))
+        let all = PickerPerson.inOrder(people.people(in: group.id), you: people.yourLikeness, youShare: people.isSharing(with: group.id), now: now)
         let shown = all.count > 6 ? Array(all.prefix(5)) : all
         return HStack(alignment: .top, spacing: 10) {
             ForEach(shown) { person in
@@ -148,7 +149,7 @@ struct GroupPicker: View {
         VStack(spacing: 0) {
             ForEach(others) { group in
                 Button { tap(group) } label: {
-                    PickerRow(group: group, facts: people.facts(group), people: people.people(in: group.id), isStacked: type.isAccessibilitySize)
+                    PickerRow(group: group, facts: people.facts(group), people: people.people(in: group.id), now: now, isStacked: type.isAccessibilitySize)
                 }
                 .buttonStyle(RowPress(inset: 16, hasLine: group.id != others.last?.id))
                 .accessibilityElement(children: .ignore)
@@ -255,17 +256,17 @@ private struct PauseMark: View {
     }
 }
 
-/// Someone in the list, sharing people first, then you, whoever paused last.
+/// Someone in the list, in the same order as in the panel under it.
 struct PickerPerson: Identifiable {
     let id: UUID
     let name: String
     let likeness: Likeness
     let isPaused: Bool
 
-    @MainActor static func inOrder(_ people: [Person], you: Likeness?, youShare: Bool = true) -> [PickerPerson] {
-        let all = people.map { PickerPerson(id: $0.id, name: $0.name, likeness: $0.likeness, isPaused: $0.sharing == .paused) }
+    @MainActor static func inOrder(_ people: [Person], you: Likeness?, youShare: Bool = true, now: Date) -> [PickerPerson] {
+        let all = people.inOrder(now: now).map { PickerPerson(id: $0.id, name: $0.name, likeness: $0.likeness, isPaused: $0.sharing == .paused) }
         let yours = you.map { [PickerPerson(id: Activities.you, name: "You", likeness: $0, isPaused: !youShare)] } ?? []
-        return all.filter { !$0.isPaused } + yours.filter { !$0.isPaused } + yours.filter(\.isPaused) + all.filter(\.isPaused)
+        return all + yours
     }
 }
 
@@ -287,6 +288,7 @@ private struct PickerRow: View {
     let group: SharingGroup
     let facts: GroupFacts
     let people: [Person]
+    let now: Date
     let isStacked: Bool
 
     var body: some View {
@@ -306,7 +308,7 @@ private struct PickerRow: View {
     }
 
     @ViewBuilder private var faces: some View {
-        let all = PickerPerson.inOrder(people, you: nil), shown = all.count > 3 ? Array(all.prefix(2)) : all
+        let all = PickerPerson.inOrder(people, you: nil, now: now), shown = all.count > 3 ? Array(all.prefix(2)) : all
         if !all.isEmpty {
             HStack(spacing: -10) {
                 ForEach(shown) { person in

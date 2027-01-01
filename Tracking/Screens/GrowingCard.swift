@@ -19,7 +19,6 @@ final class Growth {
     fileprivate(set) var progress: CGFloat = 0
     /// How far it was pulled down without getting smaller.
     fileprivate(set) var drop: CGFloat = 0
-    fileprivate(set) var contents: Double = 0
     /// With less motion the card fades in and out at its full size instead.
     private(set) var fade: Double = 1
     private(set) var isCalm = false
@@ -58,14 +57,13 @@ final class Growth {
         withAnimation(.easeOut(duration: 0.15)) { isOpen = true }
         if isCalm {
             if progress < 1 { fade = 0 }
-            (progress, drop, contents) = (1, 0, 1)
+            (progress, drop) = (1, 0)
             withAnimation(.easeOut(duration: 0.2)) { fade = 1 }
             return
         }
         fade = 1
         let delay = live.progress > 0.02 ? 0 : self.delay
         withAnimation(.spring(duration: 0.38, bounce: 0).delay(delay)) { (progress, drop) = (1, 0) }
-        withAnimation(.easeOut(duration: 0.2).delay(delay == 0 && live.progress > 0.02 ? 0 : delay + 0.08)) { contents = 1 }
     }
 
     func close() {
@@ -74,7 +72,7 @@ final class Growth {
         let turn = turn
         let done: @MainActor () -> Void = { [weak self] in
             guard let self, self.turn == turn else { return }
-            (isShown, progress, drop, contents, fade) = (false, 0, 0, 0, 1)
+            (isShown, progress, drop, fade) = (false, 0, 0, 1)
             live.progress = 0
             live.drop = 0
         }
@@ -83,7 +81,6 @@ final class Growth {
             withAnimation(.easeOut(duration: 0.2), completionCriteria: .logicallyComplete) { fade = 0 } completion: { done() }
             return
         }
-        withAnimation(.easeOut(duration: 0.12)) { contents = 0 }
         // Until it has come to rest, or the button would jump into place.
         withAnimation(.spring(duration: 0.3, bounce: 0), completionCriteria: .removed) { (progress, drop) = (0, 0) } completion: { done() }
     }
@@ -151,7 +148,7 @@ struct GrowingCard<Head: View, Content: View>: View {
                 .accessibilityHidden(true)
             GrowingShape(progress: growth.progress, drop: growth.drop, live: growth.live, from: from, to: to, radius: radius, fill: fill,
                          scales: scales, head: head) {
-                content.opacity(growth.contents).offset(y: scales ? 0 : 8 * (1 - growth.contents))
+                content
             }
             .opacity(growth.fade)
             .highPriorityGesture(finger, including: hasList ? .subviews : .all)
@@ -198,8 +195,12 @@ private struct GrowingShape<Head: View, Content: View>: View, Animatable {
         let size = CGSize(width: from.width + (to.width - from.width) * part, height: from.height + (to.height - from.height) * part)
         let x = from.minX + (to.minX - from.minX) * part, y = from.minY + (to.minY - from.minY) * part
         let shape = RoundedRectangle(cornerRadius: min(size.height / 2, from.height / 2 + (radius - from.height / 2) * part), style: .continuous)
+        // There almost from the first moment and until almost the last, or the card would be an empty box on its way.
+        let seen = min(1, part * 4)
         ZStack(alignment: .topLeading) {
             content
+                .opacity(seen)
+                .offset(y: scales ? 0 : 8 * (1 - seen))
                 .frame(width: to.width, height: to.height, alignment: .topLeading)
                 .scaleEffect(scales ? size.width / max(1, to.width) : 1, anchor: .topLeading)
                 .offset(x: scales ? 0 : to.minX - x)

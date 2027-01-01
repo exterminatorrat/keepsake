@@ -183,7 +183,7 @@ struct MailPage: View {
         isFocused = false
         Task {
             await account.sendCode(to: account.form.email)
-            if account.form.errorMessage == nil { entry.pasted = "" } else { refuse() }
+            if account.form.errorMessage != nil { refuse() }
         }
     }
 }
@@ -315,11 +315,11 @@ struct CreatePage: View {
                 .padding(.top, 12)
                 .padding(.bottom, entry.problem == nil ? 12 : 4)
                 VStack(spacing: 0) {
-                    choice("Stays", "For family and friends. It has no end.", isOn: !entry.isTrip, top: isTyping ? 7 : 6, bottom: isTyping ? 7 : 8) {
+                    choice("Always there", "For family and friends, every day.", isOn: !entry.isTrip, top: isTyping ? 7 : 6, bottom: isTyping ? 7 : 8) {
                         EndlessLine(isOn: !entry.isTrip).frame(height: 37)
                     }
                     Color.hairline.frame(height: 1).padding(.horizontal, 16).padding(.bottom, -1).zIndex(1)
-                    choice("Trip", "Until you end it. Sharing in it stops then.", isOn: entry.isTrip, top: isTyping ? 8 : 17, bottom: isTyping ? 6 : 4) {
+                    choice("Trip", "Just for a trip. Sharing stops when you end it.", isOn: entry.isTrip, top: isTyping ? 8 : 17, bottom: isTyping ? 6 : 4) {
                         TripLine(isOn: entry.isTrip, width: stage.width).frame(height: 48)
                     }
                 }
@@ -501,7 +501,7 @@ struct InvitePage: View {
             let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
                 Text(invite?.until(now: now, zone: zone) ?? " ").inter(15, 400, line: 20, wraps: true).frame(maxWidth: .infinity, alignment: .leading)
-                Button(action: ask) { Text("Make a new one").inter(15, 600, line: 20).frame(minHeight: 44) }
+                Button(action: ask) { Text("New code").inter(15, 600, line: 20).frame(minHeight: 44).contentShape(.rect) }
                     .buttonStyle(PressStyle())
                     .padding(.vertical, -12)
                     .disabled(invite == nil || isMaking)

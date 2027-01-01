@@ -13,6 +13,8 @@ struct MapPin: View {
         var scale: CGFloat { rawValue / 52 }
         /// From the middle of the circle down to the tip.
         var rise: CGFloat { self == .day ? 30 : 33.2 * scale }
+        /// From the middle of the circle to the far edge of a badge, which keeps its own size.
+        var reach: CGFloat { 20 * scale + 13 }
     }
 
     let likeness: Likeness

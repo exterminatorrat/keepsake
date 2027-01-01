@@ -63,7 +63,8 @@ struct DayHeader: Equatable, Sendable {
         switch row.sort {
         case .visit:
             title = row.title
-            state = "\(row.length), within about \(Words.distance((DayJournal.stopRadius / 10).rounded() * 10))"
+            // How exactly the place is known is in its title, which says "Near" where it is only an address.
+            state = row.length
         case .journey:
             let there = list.row(leg: row.leg + 1)?.place?.name, here = list.row(leg: row.leg - 1)?.place?.name
             title = there.map { "\(row.title) to \($0)" } ?? row.title
@@ -84,11 +85,12 @@ struct DayHeader: Equatable, Sendable {
         spoken = Self.sentences([span.isFinished ? Words.longDay(span.start, span.zone) : "today", title, state])
     }
 
-    /// Someone whose past days are closed. There is no day to name.
-    init(closed line: String) {
+    /// Someone whose past days are closed. There is no day to name. `isOnMap` is whether you still see where they are.
+    init(closed name: String, isOnMap: Bool) {
         day = ""
-        state = line
-        spoken = line
+        title = "\(name)’s past days are private"
+        state = isOnMap ? "You can still see where they are now." : ""
+        spoken = Self.sentences([title, state])
     }
 
     /// "Today" or "Wed 30 Dec", which is right before anything is known about the day.
@@ -98,14 +100,11 @@ struct DayHeader: Equatable, Sendable {
     private static func spokenTotal(_ meters: Double) -> String? { meters > 0 ? Words.spokenTrip(meters) : nil }
     private static func sentences(_ parts: [String?]) -> String { parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ") }
 
-    /// A day without a single place. It never says why.
+    /// A day without a single place. It never says why, and says it once. `name` is nil for your own.
     static func empty(_ span: DaySpan, name: String?) -> (title: String, line: String) {
-        guard span.isFinished else {
-            return ("Nothing yet today", name.map { "There is no location from \($0) today." } ?? "Your iPhone has no location for today.")
-        }
+        guard span.isFinished else { return ("Nothing yet today", "") }
         let day = Words.weekday(span.start, now: span.now, span.calendar)
-        guard let name else { return ("Nothing was recorded on \(day)", "Your iPhone has no location for this day.") }
-        return ("Nothing was shared on \(day)", "There is no location from \(name) for this day.")
+        return (name == nil ? "Nothing was recorded on \(day)" : "Nothing was shared on \(day)", "")
     }
 
     /// A day that couldn't be read. Without a connection nobody has to do anything about it.
