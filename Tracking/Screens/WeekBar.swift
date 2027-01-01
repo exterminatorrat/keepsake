@@ -42,12 +42,12 @@ struct WeekBar: View {
         return Button { choose(day) } label: {
             VStack(spacing: 0) {
                 // These keep their size at every text size, as the tabs do. A long press shows them large.
-                Text(day, format: format(.init().day())).font(Font(Inter.font(17, isChosen ? 600 : 500)))
+                Text(day.formatted(format(.init().day()))).font(Font(Inter.font(17, isChosen ? 600 : 500)))
                     .foregroundStyle(isChosen ? .white : isOpen ? Color.ink : .closed)
                     .frame(width: 34, height: 34)
                     .background { if isChosen { Circle().fill(color).matchedGeometryEffect(id: "chosen", in: space) } }
                     .padding(.top, 8)
-                Text(day, format: format(.init().weekday(.abbreviated))).font(Font(Inter.font(11, isChosen ? 600 : 400)))
+                Text(day.formatted(format(.init().weekday(.abbreviated)))).font(Font(Inter.font(11, isChosen ? 600 : 400)))
                     .foregroundStyle(isChosen ? color : isOpen ? .second : .closed)
                     .frame(height: 14)
                     .padding(.top, 2)
@@ -63,6 +63,7 @@ struct WeekBar: View {
         .accessibilityShowsLargeContentViewer { Text(Words.longDay(day, days.calendar.timeZone)) }
     }
 
+    /// A text that formats a date by itself goes by the clock of this iPhone instead.
     private func format(_ style: Date.FormatStyle) -> Date.FormatStyle {
         var style = style
         style.timeZone = days.calendar.timeZone

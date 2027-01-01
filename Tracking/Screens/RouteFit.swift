@@ -13,8 +13,8 @@ struct RouteFit: Equatable, Sendable {
     /// The whole screen, with what is behind the panel.
     let size: CGSize
 
-    /// The closest the map comes to a route, to one visit, and to someone who stayed in one place all day: meters across what is free.
-    static let route: CGFloat = 300, visit: CGFloat = 500, quiet: CGFloat = 1_200
+    /// The closest the map comes to a route, to one visit, to someone who stayed in one place all day, and to a day that can't be shown: meters across what is free.
+    static let route: CGFloat = 300, visit: CGFloat = 500, quiet: CGFloat = 1_200, town: CGFloat = 4_000
     /// A face on its pointer, over the place it is about.
     static let face = CGSize(width: 44, height: 52)
     /// How far around the world the map's points go.

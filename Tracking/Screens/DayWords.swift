@@ -160,7 +160,7 @@ extension Words {
     static func shortDay(_ date: Date, _ zone: TimeZone) -> String {
         var style = Date.FormatStyle().weekday(.abbreviated).month(.abbreviated).day()
         style.timeZone = zone
-        return date.formatted(style)
+        return date.formatted(style).replacing(",", with: "")
     }
 
     /// "Wednesday 30 December"

@@ -354,4 +354,78 @@
     [self tap:@"close" at:CGPointMake(w - 40, h - 264) rest:2];
 }
 
+// Something with a name of its own, in the middle of it.
+- (void)hit:(NSString *)identifier as:(NSString *)name in:(XCUIApplication *)app rest:(double)rest {
+    XCUIElement *one = [app descendantsMatchingType:XCUIElementTypeAny][identifier].firstMatch;
+    XCTAssertTrue([one waitForExistenceWithTimeout:8], @"%@ is not there", identifier);
+    CGRect f = one.frame;
+    [self tap:name at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:rest];
+}
+
+- (void)press2:(NSString *)label in:(XCUIApplication *)app rest:(double)rest {
+    XCUIElement *one = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"label BEGINSWITH %@", label]].firstMatch;
+    XCTAssertTrue([one waitForExistenceWithTimeout:8], @"%@ is not there", label);
+    CGRect f = one.frame;
+    [self tap:label at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:rest];
+}
+
+// From someone's panel into their day, along it, to other days and back.
+- (void)testDay {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width;
+    [self hit:@"person-Nora" as:@"open a person" in:app rest:2.5];
+    [self press2:@"View day" in:app rest:3];
+    [self shot:@"day"];
+    XCUIElement *ground = [app descendantsMatchingType:XCUIElementTypeAny][@"ground"].firstMatch;
+    XCTAssertTrue([ground waitForExistenceWithTimeout:8]);
+    CGRect g = ground.frame;
+    CGFloat y = CGRectGetMidY(g);
+    [self slow:@"slide along the day" in:app from:CGPointMake(w - 60, y) to:CGPointMake(60, y) speed:160];
+    [self shot:@"day-slid"];
+    [self drag:@"flick along the day" points:@[P(80, y), P(260, y)] times:@[@0.2] hold:0 rest:2.5];
+    [self tap:@"choose a part" at:CGPointMake(w / 2 - 60, y) rest:2.5];
+    [self shot:@"day-leg"];
+    for (NSString *name in @[@"earlier", @"later"]) {
+        if ([app descendantsMatchingType:XCUIElementTypeAny][name].firstMatch.exists) [self hit:name as:name in:app rest:1.5];
+    }
+    [self hit:@"whole-day" as:@"whole day" in:app rest:2.5];
+    CGFloat edge = [self edge:app old:432];
+    [self drag:@"day up" points:@[P(w / 2, edge + 30), P(w / 2, edge - 250)] times:@[@0.5] hold:0.1 rest:2.5];
+    [self shot:@"day-full"];
+    [self hit:@"leg-5" as:@"choose a row" in:app rest:2.5];
+    [self shot:@"day-row"];
+    edge = [self edge:app old:432];
+    [self drag:@"day down" points:@[P(w / 2, edge + 30), P(w / 2, edge + 260)] times:@[@0.5] hold:0.1 rest:2.5];
+    [self shot:@"day-down"];
+    if (!app.buttons[@"older"].firstMatch.isHittable) {
+        edge = [self edge:app old:677];
+        [self tap:@"handle" at:CGPointMake(w / 2, edge + 12) rest:2.5];
+    }
+    XCUIElementQuery *days = [app.buttons matchingPredicate:[NSPredicate predicateWithFormat:@"identifier BEGINSWITH 'day-' AND NOT identifier CONTAINS 'header'"]];
+    NSUInteger count = days.count;
+    XCTAssertTrue(count > 2);
+    CGRect f = [days elementBoundByIndex:count - 2].frame;
+    [self tap:@"the day before" at:CGPointMake(CGRectGetMidX(f), CGRectGetMidY(f)) rest:3];
+    [self shot:@"day-before"];
+    [self hit:@"older" as:@"calendar" in:app rest:2.5];
+    [self shot:@"day-calendar"];
+    [self press2:@"Back" in:app rest:2.5];
+    [self shot:@"day-after-back"];
+}
+
+// Everyone's day, one person's day from it, and back.
+- (void)testEveryone {
+    XCUIApplication *app = [self open:@"map"];
+    CGFloat w = app.frame.size.width;
+    [self tap:@"handle to full" at:CGPointMake(w / 2, [self edge:app old:450] + 12) rest:2.5];
+    [self hit:@"everyones-day" as:@"open everyone" in:app rest:3];
+    [self shot:@"everyone"];
+    [self hit:@"lane-Nora" as:@"open a lane" in:app rest:3.5];
+    [self shot:@"everyone-lane"];
+    [self press2:@"Back" in:app rest:3];
+    [self shot:@"everyone-again"];
+    if (app.buttons[@"back-everyone"].exists) [self hit:@"back-everyone" as:@"back to the map" in:app rest:2.5];
+    [self shot:@"everyone-after"];
+}
+
 @end

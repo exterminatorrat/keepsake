@@ -242,7 +242,7 @@ final class SampleDay: PagedHistory {
             case .move(let line, let start, let end, let movement):
                 let steps = Int((end - start) * 4)
                 for step in 0..<steps {
-                    add(start + (end - start) * Double(step) / Double(steps), line.at(Double(step) / Double(steps)), movement)
+                    add(start + (end - start) * Double(step) / Double(steps), line.at(Double(step) / Double(max(1, steps - 1))), movement)
                 }
             }
         }

@@ -109,7 +109,7 @@ struct DayCalendar: View {
         // Round where the days begin and end, straight where only the week does.
         let start: CGFloat = opens(-1) ? 0 : 18, end: CGFloat = opens(1) ? 0 : 18
         return Button { choose(date) } label: {
-            Text(date, format: number).inter(17, isShown ? 600 : isOpen ? 500 : 400, isShown ? .white : isOpen ? .ink : .closed, line: 22)
+            Text(date.formatted(number)).inter(17, isShown ? 600 : isOpen ? 500 : 400, isShown ? .white : isOpen ? .ink : .closed, line: 22)
                 .frame(maxWidth: .infinity)
                 .frame(height: row)
                 .background { if isShown { Circle().fill(circle).frame(width: 36, height: 36) } }

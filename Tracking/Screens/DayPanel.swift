@@ -26,6 +26,8 @@ struct DayPanel: View {
                     .transition(.opacity)
             }
         }
+        // A low panel cuts a taller day at the bottom, never at the top.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         .animation(.easeOut(duration: 0.25), value: order)
         .animation(.easeOut(duration: 0.25), value: open.isOlder)
         .onChange(of: detail.state) { old, new in

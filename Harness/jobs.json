@@ -1,1 +1,34 @@
-[{"name":"after-tests","ref":"","phone":"iPhone 17 Pro","what":"test"},{"name":"after-pro","ref":"","phone":"iPhone 17 Pro","what":"look"}]
+[
+ {
+  "name": "after-tests",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "test"
+ },
+ {
+  "name": "after-pro",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "look"
+ },
+ {
+  "name": "touch-day",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "touch",
+  "tests": "testDay testEveryone"
+ },
+ {
+  "name": "look-16e",
+  "ref": "",
+  "phone": "iPhone 16e",
+  "what": "look"
+ },
+ {
+  "name": "look-huge",
+  "ref": "",
+  "phone": "iPhone 17 Pro",
+  "what": "look",
+  "text": "accessibility-large"
+ }
+]

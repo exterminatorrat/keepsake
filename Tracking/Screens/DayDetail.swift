@@ -187,8 +187,12 @@ struct DayDetail: Equatable {
     func target(_ leg: Int?, stage: Stage, isWhole: Bool) -> MapTarget? { fit(leg, stage: stage, isWhole: isWhole)?.target() }
 
     func fit(_ leg: Int?, stage: Stage, isWhole: Bool) -> RouteFit? {
-        guard isReady else { return nil }
         let free = Self.free(stage, edge: heights(stage, isWhole: isWhole).middle)
+        guard isReady else {
+            // Without a day to show, the part of town they are in. Until it is known whether there is one, the map waits.
+            guard state != .loading, let place = person.position?.point else { return nil }
+            return RouteFit([[place]], in: stage.size, free: free, across: RouteFit.town)
+        }
         guard let leg, let row = list.row(leg: leg) else { return RouteFit(list, in: stage.size, free: free, face: map.face) }
         return RouteFit(row, in: stage.size, free: free, face: map.face(on: leg))
     }

@@ -107,7 +107,8 @@ struct EveryoneScreen: View {
     var body: some View {
         let now = activities.now, day = day(open.shown), days = days(now), width = stage.size.width, lane = Lane.height(scale)
         VStack(spacing: 0) {
-            MapButton(icon: "back.day", label: "Back", action: back)
+            // On white there is nothing to float over.
+            MapButton(icon: "back.day", label: "Back", ground: .soft, action: back)
                 .accessibilityIdentifier("back-everyone")
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(.leading, 16)

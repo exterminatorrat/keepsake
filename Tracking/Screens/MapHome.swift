@@ -374,7 +374,7 @@ struct MapHome: View {
         let marks = members.compactMap { person in
             person.position.map {
                 MapMark(person: person, point: $0.point, isLive: person.isLive(now: now),
-                        size: memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
+                        size: day != nil ? .day : memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
             }
         }.filter { day == nil || $0.id == memberID }
         return HomeMap(marks: isDay ? [] : marks, route: isDay ? nil : detail.flatMap(route), target: target ?? aim(stage, detail, members), look: look, scene: scene,
@@ -435,7 +435,7 @@ struct MapHome: View {
                 }
                 if let open, let day { dayPanel(stage, open, day, now: now) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
             .animation(.easeOut(duration: 0.2), value: detail == nil)
             .animation(.easeOut(duration: 0.2), value: day == nil)
         } floating: {
@@ -748,13 +748,13 @@ private struct HomeMap: View {
     private struct Aim: Equatable {
         let day: ObjectIdentifier
         let turns: Int
-        let isReady: Bool
+        let state: DayDetail.State
         let leg: Int?
         let stage: Stage
     }
 
     var body: some View {
-        let aim = day.map { Aim(day: ObjectIdentifier($0.open), turns: $0.open.turns, isReady: $0.detail.isReady, leg: $0.open.aimed, stage: stage) }
+        let aim = day.map { Aim(day: ObjectIdentifier($0.open), turns: $0.open.turns, state: $0.detail.state, leg: $0.open.aimed, stage: stage) }
         PeopleMap(marks: day.map { mark($0.detail, $0.open.leg) } ?? marks, route: route, day: day.flatMap { dress($0.detail, $0.open) },
                   title: day.map { $0.detail.person.isYou ? "Map of your day" : "Map of \($0.detail.person.name)’s day" },
                   target: target, look: look, scene: scene, bottom: bottom, hand: hand, select: select) { leg in
@@ -763,8 +763,8 @@ private struct HomeMap: View {
             if day.detail.isReady, leg != nil || day.open.leg != nil { day.open.choose(leg, in: day.detail.list, isFelt: false) }
         }
         .onChange(of: aim) { old, new in
-            guard let day, let new, new.isReady, var next = day.detail.target(new.leg, stage: stage, isWhole: new.leg == nil) else { return }
-            next.pace = old?.day == new.day && old?.isReady == true ? 0.35 : 0.5
+            guard let day, let new, var next = day.detail.target(new.leg, stage: stage, isWhole: new.leg == nil) else { return }
+            next.pace = old?.day == new.day && old?.state == .ready ? 0.35 : 0.5
             go(next)
         }
         .onChange(of: day?.detail.list) { _, list in if let list { day?.open.keep(list) } }

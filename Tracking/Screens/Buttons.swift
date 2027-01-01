@@ -66,11 +66,14 @@ struct MapButton: View {
     let label: String
     var size: CGFloat = 24
     var isDark = false
+    /// On a page instead of the map.
+    var ground: Color?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Icon(icon, size, isDark ? .white : .ink).frame(width: 44, height: 44).background(isDark ? Color.night : .white, in: .circle).floats()
+            let button = Icon(icon, size, isDark ? .white : .ink).frame(width: 44, height: 44)
+            if let ground { button.background(ground, in: .circle) } else { button.background(isDark ? Color.night : .white, in: .circle).floats() }
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)

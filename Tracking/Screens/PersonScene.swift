@@ -47,7 +47,8 @@ struct PersonWords: Equatable {
         }
         isLive = true
         let address = roads.address(of: person, at: position.point, you: you)
-        title = saved ?? address?.title ?? roads.near(position.point)
+        // A single line is a street at best, as in a list of a day.
+        title = saved ?? address.map { $0.second == nil ? "Near \($0.title)" : $0.title } ?? roads.near(position.point)
         second = saved == nil ? address?.second : address?.title
         let last = journal?.entries.last
         if let word = person.movement.now {
