@@ -179,6 +179,7 @@ private struct DemoRoot: View {
 }
 
 /// The moment behind `day-busy`: whose day, how long ago, and which leg of it.
+@MainActor
 private struct DemoDay {
     let kind: SampleDays.Kind
     /// Nil for everyone's.
@@ -215,7 +216,6 @@ private struct DemoDay {
         isOlder = name == "day-older"
     }
 
-    @MainActor
     func home(_ tracker: TrackingService, _ activities: Activities) -> some View {
         let id = person ?? SampleFamily.nora
         return MapHome(tracker: tracker, activities: activities, memberID: id, stop: stop,

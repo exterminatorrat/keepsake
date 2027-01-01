@@ -66,6 +66,7 @@ struct PersonDetail: Equatable {
     }
 
     /// The part of town each stop of a ground is in, or your own name for the place.
+    @MainActor
     static func names(_ ground: DayGround, places: [SavedPlace], roads: RoadNames) -> [String?] {
         once(ground.stops.map { stop in places.first { $0.contains(stop.place) }?.name ?? roads.address(near: stop.place)?.area }, widths: ground.stops.map(\.width))
     }

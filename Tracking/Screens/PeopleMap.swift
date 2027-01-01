@@ -22,7 +22,7 @@ struct MapMark: Identifiable, Equatable {
 /// A place to show, and where on screen it goes. Only a new `number` moves the map.
 struct MapTarget {
     let place: MKMapPoint
-    let fit: MapFit
+    var fit: MapFit
     var number = 0
     var glides = true
     /// Moves without coming closer or going away.
