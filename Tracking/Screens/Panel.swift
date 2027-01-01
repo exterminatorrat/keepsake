@@ -27,14 +27,13 @@ final class Panel {
 
         /// The heights a finger can choose between, lowest first.
         fileprivate var choices: [Stop] {
-            var all: [Stop] = [.low]
-            if middle < low { all.append(.middle) }
+            var all: [Stop] = middle < low ? [.low, .middle] : [.middle]
             if full < middle { all.append(.full) }
             return all
         }
     }
 
-    /// What a finger that moves sideways does, like going to the next person. Not at full height.
+    /// What a finger that moves sideways does, like going to the next person.
     struct Sideways {
         let changed: (CGFloat) -> Void
         /// How far it moved, and how fast.
@@ -47,6 +46,11 @@ final class Panel {
     fileprivate(set) var nearest: Stop
     /// For the few things inside the sheet that go along with it, like a face on its way into a row.
     let edge = PanelEdge()
+    /// How long the sheet takes to settle, in seconds.
+    @ObservationIgnored var pace = Panel.usualPace
+    static let usualPace = 0.38
+    /// Whether the usual height already shows everything a sheet can, so that there is nothing to pull up and the list scrolls.
+    fileprivate(set) var isWhole = false
     @ObservationIgnored fileprivate weak var controller: PanelController?
     /// While a finger moves the sheet or its list, nobody in it may change places.
     var isHeld: Bool { controller?.isHeld ?? false }
@@ -85,6 +89,8 @@ struct PanelHost<Content: View, Floating: View>: UIViewControllerRepresentable {
     var sideways: Panel.Sideways?
     /// Pulling it far below its lowest height, where that means something.
     var putAway: (() -> Void)?
+    /// The small bar at the top of the sheet.
+    var grabber = Color.grabber
     @ViewBuilder let content: Content
     /// Hangs from the right edge, its lower edge on the sheet's upper edge.
     @ViewBuilder let floating: Floating
@@ -126,6 +132,7 @@ struct PanelHost<Content: View, Floating: View>: UIViewControllerRepresentable {
     private func update(_ controller: PanelController) {
         controller.sideways = sideways
         controller.putAway = putAway
+        controller.color = UIColor(grabber)
         controller.use(heights)
     }
 }
@@ -144,6 +151,9 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
     private let sheet = UIView()
     private let clip = UIView()
     private let grabber = PanelGrabber()
+    var color = UIColor(Color.grabber) {
+        didSet { if color != oldValue { grabber.color = color } }
+    }
     private let haptic = UIImpactFeedbackGenerator(style: .light)
     private static let radius: CGFloat = 28
 
@@ -184,9 +194,9 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         sheet.backgroundColor = .clear
         sheet.accessibilityIdentifier = "panel"
         sheet.layer.shadowColor = UIColor(Color(hex: 0x17172F)).cgColor
-        sheet.layer.shadowOpacity = 0.1
-        sheet.layer.shadowRadius = 12
-        sheet.layer.shadowOffset = CGSize(width: 0, height: -4)
+        sheet.layer.shadowOpacity = 0.12
+        sheet.layer.shadowRadius = 8
+        sheet.layer.shadowOffset = CGSize(width: 0, height: -2)
         view.addSubview(sheet)
 
         clip.backgroundColor = .white
@@ -204,7 +214,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         grabber.step = { [weak self] step in self?.step(step) }
         sheet.addSubview(grabber)
 
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(drag))
+        let pan = PanelFinger(target: self, action: #selector(drag))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
         sheet.addGestureRecognizer(pan)
@@ -239,6 +249,8 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
 
     /// Other content can have other heights. The same sheet goes to them from wherever it is.
     func use(_ new: Panel.Heights) {
+        let isWhole = new.middle <= new.full && new.low <= new.full
+        if panel.isWhole != isWhole { panel.isWhole = isWhole }
         guard size != .zero else { heights = new; return }
         defer { fitFloating() }
         guard new != heights else { return }
@@ -292,7 +304,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
             // Carries the finger's speed on. Only a real flick swings past its stop, and only a little.
             let distance = goal - from
             let speed = abs(distance) > 1 ? min(25, max(-25, velocity / distance)) : 0
-            let response = 0.38, damping = abs(velocity) > 900 ? 0.86 : 1.0
+            let response = panel.pace, damping = abs(velocity) > 900 ? 0.86 : 1.0
             let stiffness = pow(2 * .pi / response, 2), friction = 4 * .pi * damping / response
             timing = UISpringTimingParameters(mass: 1, stiffness: stiffness, damping: friction, initialVelocity: CGVector(dx: speed, dy: speed))
             inside = .interpolatingSpring(mass: 1, stiffness: stiffness, damping: friction, initialVelocity: speed)
@@ -344,16 +356,18 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
             }
             return
         }
-        switch pan.state {
-        case .began:
+        // A very quick finger can be gone before the first word of it arrives.
+        if pan.state == .began || pan.state == .ended && held == nil {
             held = (catchIt(), panel.stop)
             // The little the finger needed to be noticed is not part of the move. All beyond it is:
             // a quick flick can be over before this is called a second time.
             pan.setTranslation(CGPoint(x: move.x, y: move.y - min(10, max(-10, move.y))), in: view)
             haptic.prepare()
-            carry(pan.translation(in: view).y)
-        case .changed: carry(move.y)
-        case .ended: release(move.y, speed.y)
+        }
+        let way = pan.translation(in: view).y
+        switch pan.state {
+        case .began, .changed: carry(way)
+        case .ended: release(way, speed.y)
         case .cancelled, .failed: settle()
         default: break
         }
@@ -373,7 +387,8 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let here = held.from + move
         // Where the same flick would bring a list to rest.
         let end = here + speed * 0.099
-        if let putAway, held.stop == .low, end > heights.low + 120 {
+        // From full height a flick comes back to where it opened, and only a finger that goes all the way puts it away.
+        if let putAway, (held.stop == .full ? here : end) > heights.low + 88 {
             self.held = nil
             haptic.impactOccurred()
             putAway()
@@ -392,7 +407,7 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func closest(to top: CGFloat) -> Panel.Stop {
-        heights.choices.min { abs(heights[$0] - top) < abs(heights[$1] - top) } ?? .low
+        heights.choices.min { abs(heights[$0] - top) < abs(heights[$1] - top) } ?? .middle
     }
 
     /// One to one between the ends, and a third as far past them.
@@ -408,13 +423,13 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
         let point = pan.location(in: content.view)
         isSideways = abs(speed.x) > abs(speed.y)
         if isSideways {
-            guard panel.stop != .full else { return false }
             if sideways != nil { return true }
+            guard panel.stop != .full else { return false }
             isSideways = false
             // A row of faces that goes on past the edge takes this finger itself.
             return !lists(at: point, in: content.view).contains { $0.contentSize.width > $0.bounds.width + 1 }
         }
-        guard panel.stop == .full, let list = lists(at: point, in: content.view).first(where: { $0.contentSize.height > $0.bounds.height }) else { return true }
+        guard panel.stop == .full || panel.isWhole, let list = lists(at: point, in: content.view).first(where: { $0.contentSize.height > $0.bounds.height }) else { return true }
         return speed.y > 0 && list.contentOffset.y <= 1 - list.adjustedContentInset.top
     }
 
@@ -439,7 +454,12 @@ final class PanelController: UIViewController, UIGestureRecognizerDelegate {
 struct ScrollsWhenOpen: ViewModifier {
     let panel: Panel
 
-    func body(content: Content) -> some View { content.scrollDisabled(panel.stop != .full) }
+    func body(content: Content) -> some View { content.scrollDisabled(panel.stop != .full && !panel.isWhole) }
+}
+
+/// Once a finger moves the sheet, no button under it can take that finger back.
+private final class PanelFinger: UIPanGestureRecognizer {
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool { other is UIPanGestureRecognizer && super.canBePrevented(by: other) }
 }
 
 /// Everything beside the sheet belongs to the map behind it.
@@ -458,10 +478,13 @@ private final class PanelGrabber: UIControl {
     var step: (Int) -> Void = { _ in }
     var stop = Panel.Stop.middle
     private let bar = UIView()
+    var color = UIColor(Color.grabber) {
+        didSet { UIView.animate(withDuration: 0.2) { self.bar.backgroundColor = self.color } }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        bar.backgroundColor = UIColor(Color.grabber)
+        bar.backgroundColor = color
         bar.layer.cornerRadius = 2.5
         bar.isUserInteractionEnabled = false
         addSubview(bar)

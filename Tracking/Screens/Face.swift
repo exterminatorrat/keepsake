@@ -7,11 +7,12 @@ struct Face: View {
     /// Dashed while their place is not current: paused, or last seen a while ago. The ring is around the face, not in it.
     var isDashed = false
     var badge: Badge?
+    /// Only a disc and a letter.
+    var isFlat = false
 
     var body: some View {
         let color = likeness.color
-        // Small ones are only a disc and a letter.
-        let hasGround = size >= 30
+        let hasGround = size >= 30 && !isFlat
         let font = Inter.font((size * 0.52).rounded(), 700)
         let line = (size * 0.73).rounded()
         let foot = hasGround ? line : (size + font.capHeight) / 2

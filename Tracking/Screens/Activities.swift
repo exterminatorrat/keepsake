@@ -28,7 +28,7 @@ final class Activities {
     init(people: any PeopleSource, yours: any SavedHistory) {
         self.people = people
         self.yours = yours
-        roads = RoadNames { [weak people] in people?.road(near: $0) }
+        roads = RoadNames(known: { [weak people] in people?.road(near: $0) }, address: { [weak people] in people?.address(near: $0) })
     }
 
     var now: Date { people.now ?? .now }
@@ -101,59 +101,5 @@ extension [ActivityItem] {
         }
         // Without saved places nobody arrives anywhere, so the journeys tell the day instead.
         return visits.isEmpty ? filter { if case .journey = $0.kind { true } else { false } } : visits
-    }
-}
-
-/// The words beside someone's name: where they are, since when, and how sure that is.
-struct Presence: Equatable {
-    enum Tag: Equatable { case paused, lastKnown }
-
-    var title: String
-    var second = ""
-    var third = ""
-    var tag: Tag?
-    var isHome = false
-
-    @MainActor
-    init(_ person: Person, journal: DayJournal?, places: [SavedPlace], roads: RoadNames, now: Date) {
-        let zone = person.timeZone
-        guard person.sharing != .paused else {
-            self.init(title: "Sharing paused", second: "\(person.name) stopped sharing.", third: "No live pin is shown.", tag: .paused)
-            return
-        }
-        guard let position = person.position else {
-            self.init(title: "No location yet", second: "It appears once a phone shares it.")
-            return
-        }
-        let place = places.first { $0.contains(position.point) }
-        let near = place.map { "At \($0.name)" } ?? roads.near(position.point)
-        guard person.isLive(now: now) else {
-            let today = person.calendar.isDate(position.seenAt, inSameDayAs: now)
-            let time = today ? "at \(Words.time(position.seenAt, zone))" : Words.day(position.seenAt, zone)
-            self.init(title: "Last known location", second: near, third: "Updated \(time)", tag: .lastKnown)
-            return
-        }
-        guard let entry = journal?.entries.last else {
-            self.init(title: near, second: "Updated \(RecordingStatus.age(position.seenAt, now: now))", isHome: place?.kind == .home)
-            return
-        }
-        // A day that starts with them already there says so, instead of naming midnight as an arrival.
-        let known = entry.id > 0 || entry.start.timeIntervalSince(person.calendar.startOfDay(for: now)) > 60
-        let since = known ? "Since \(Words.time(entry.start, zone))" : "Here all day"
-        let length = known ? Words.duration(now.timeIntervalSince(entry.start)) : ""
-        if case .journey(let journey) = entry.kind {
-            self.init(title: journey.movement.title, second: "Since \(Words.time(entry.start, zone))",
-                      third: Words.duration(now.timeIntervalSince(entry.start)))
-        } else {
-            self.init(title: near, second: since, third: length, isHome: place?.kind == .home)
-        }
-    }
-
-    init(title: String, second: String = "", third: String = "", tag: Tag? = nil, isHome: Bool = false) {
-        self.title = title
-        self.second = second
-        self.third = third
-        self.tag = tag
-        self.isHome = isHome
     }
 }

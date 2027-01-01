@@ -20,11 +20,16 @@ struct MapPin: View {
 
     var body: some View {
         let scale = size.scale, isChosen = size == .chosen
-        let ring = isChosen ? 3 : 3 * scale
+        let ring: CGFloat = 3, isBroken = isChosen && !isLive
         ZStack(alignment: .top) {
             Outline().fill(isChosen ? likeness.color.ink : .white)
-            if isChosen { Circle().fill(.white).padding(ring).frame(height: size.rawValue) }
-            Face(likeness: likeness, size: size.rawValue - ring * (isChosen ? 4 : 2), isDashed: !isLive)
+            if isChosen {
+                Circle().fill(.white).padding(isBroken ? 0 : ring)
+                    // Twenty whole dashes go around.
+                    .overlay { if isBroken { Circle().inset(by: ring / 2).stroke(likeness.color.ink, style: StrokeStyle(lineWidth: ring, dash: [7.5, 5.2235])) } }
+                    .frame(height: size.rawValue)
+            }
+            Face(likeness: likeness, size: size.rawValue - ring * (isChosen ? 4 : 2), isDashed: !isLive && !isChosen, isFlat: size == .others)
                 .frame(width: size.rawValue, height: size.rawValue)
         }
         .frame(width: size.rawValue, height: size.rawValue / 2 + size.rise)

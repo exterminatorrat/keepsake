@@ -46,35 +46,6 @@ struct HomeTop: View {
     }
 }
 
-/// The way back, and what time it is where they are.
-struct PersonTop: View {
-    let stage: Stage
-    let person: Person
-    let now: Date
-    let back: () -> Void
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            MapButton(icon: "back", label: "Back to map", action: back).padding(.leading, 16)
-            if !person.isYou, person.isLive(now: now), person.timeZone.secondsFromGMT(for: now) != TimeZone.current.secondsFromGMT(for: now) {
-                HStack(spacing: 8) {
-                    Icon("clock", 17)
-                    Text("\(Words.time(now, person.timeZone)) · \(Words.offset(person.timeZone, at: now))").inter(13, 640, line: 18)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 36)
-                .background(.white, in: .capsule)
-                .floats()
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(Words.time(now, person.timeZone)) for \(person.name)")
-            }
-        }
-        .offset(y: stage.controls)
-    }
-}
-
 /// The two buttons that ride above the panel's edge: where you are, and what the map looks like.
 struct MapButtons: View {
     nonisolated static let gap: CGFloat = 12

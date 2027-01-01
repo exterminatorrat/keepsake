@@ -177,24 +177,27 @@ struct PersonTests {
                batteryPercent: battery, lastConnected: now.addingTimeInterval(-connected * 60))
     }
 
-    private func presence(_ person: Person) -> Presence {
-        Presence(person, journal: nil, places: [], roads: RoadNames { _ in "Fulham Road" }, now: now)
+    private func words(_ person: Person) -> PersonWords {
+        PersonWords(person, journal: nil, places: [], roads: RoadNames(known: { _ in "Fulham Road" }), you: nil, now: now)
     }
 
     @Test func anOldPinNeverReadsAsLive() {
         #expect(person(seen: 1, connected: 1, .walking).isLive(now: now))
         #expect(person(seen: 90, connected: 2, .stationary).isLive(now: now))
         #expect(!person(seen: 18, connected: 2, .walking).isLive(now: now))
-        let old = presence(person(seen: 18, connected: 18, .unknown))
-        #expect(old.title == "Last known location")
-        #expect(old.tag == .lastKnown)
-        #expect(old.third.hasPrefix("Updated "))
+        let old = words(person(seen: 18, connected: 18, .unknown, battery: 40))
+        #expect(old.title == "Near Fulham Road")
+        #expect(old.state.hasPrefix("Last seen at "))
+        #expect(old.isOld && !old.isLive)
+        // What the battery was then says nothing about now.
+        #expect(old.batteryText == "40% then")
     }
 
     @Test func pausedPeopleHaveNoPlace() {
         let paused = Person(id: UUID(), name: "Theo", sharing: .paused)
-        #expect(presence(paused).title == "Sharing paused")
-        #expect(presence(paused).tag == .paused)
+        #expect(words(paused).title == "Sharing paused")
+        #expect(words(paused).second == "Only Theo can turn it back on.")
+        #expect(words(paused).battery == nil)
         #expect(!paused.isLive(now: now))
     }
 }
