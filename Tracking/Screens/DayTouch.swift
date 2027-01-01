@@ -47,7 +47,7 @@ extension DayGround {
             guard isFinished, let last = parts.last else { return CGPoint(x: frame.now, y: level) }
             if self.piece(of: last.leg)?.isMissing == true { return nil }
             // With both feet on the last place, even where it is short.
-            return inside(last.from > frame.now - 16 ? last.from + 18 : frame.now, level)
+            return CGPoint(x: min(frame.width - 10 - width / 2, last.from > frame.now - 16 ? last.from + 18 : frame.now), y: level)
         }
         if piece.isMissing { return nil }
         guard piece.way != .still else { return inside(part.middle, piece.from.y) }

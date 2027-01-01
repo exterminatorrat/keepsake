@@ -1,1 +1,1 @@
-map set set-open set-noaccess set-paused set-one sharing sharing-paused history history-all history-off group-owner group-member leave members remove account access access-off access-fine access-rough picker picker-one picker-many picker-loading picker-offline style-standard style-satellite style-automatic invite map
+person-nora person-busy person-last person-paused person-large person-car

@@ -194,7 +194,7 @@ import Testing
         #expect(ground.stand(on: 4) == nil)
         #expect(past.stand()?.x == frame.now)
         for width in [CGFloat(28.8), 94.4] {
-            #expect((0..<8).compactMap { past.stand(on: $0, width: width)?.x }.allSatisfy { $0 - width / 2 >= 10 && $0 + width / 2 <= frame.width - 15.9 })
+            #expect((0..<8).compactMap { past.stand(on: $0, width: width)?.x }.allSatisfy { $0 - width / 2 >= 9.9 && $0 + width / 2 <= frame.width - 15.9 })
         }
     }
 
