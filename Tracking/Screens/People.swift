@@ -81,7 +81,11 @@ struct Person: Identifiable, Hashable, Sendable {
     let id: UUID
     let name: String
     var isYou = false
+    /// Your own name, while you are called You.
+    var ownName: String?
     let sharing: Sharing
+    /// When they paused, if that is known.
+    var pausedAt: Date?
     var movement = Movement.unknown
     /// Nil unless they share right now. Never keep showing where someone was before they paused.
     var position: Position?

@@ -293,7 +293,6 @@ final class Sharing: PeopleSource {
         // Ages are shown by this phone's clock. If that one is wrong, the server's times move with it.
         let ahead = measured ? snapshot.serverTime.timeIntervalSinceNow : 0
         let shift = abs(ahead) > 30 ? -ahead : 0
-        let looks = [0, 1, 2, 3, 5]
         let next = snapshot.members.filter { !$0.isYou }.enumerated().map { index, member in
             Person(
                 id: member.userID, name: member.displayName ?? "Someone", sharing: Person.Sharing(member.sharing),
@@ -304,7 +303,7 @@ final class Sharing: PeopleSource {
                 },
                 batteryPercent: member.device?.batteryLevel.map { Int(($0 * 100).rounded()) },
                 lastConnected: member.device?.lastContactAt.addingTimeInterval(shift),
-                look: looks[index % looks.count], isOwner: member.role == "owner", showsDays: member.historyDays != 0
+                look: index % PersonColor.others.count, isOwner: member.role == "owner", showsDays: member.historyDays != 0
             )
         }
         if members[snapshot.group.id] != next { members[snapshot.group.id] = next }

@@ -6,38 +6,35 @@ struct Stage: Equatable {
     let size: CGSize
     /// Top rows move down by this much to clear the status bar.
     let top: CGFloat
+    /// Where the controls over the map start.
+    let controls: CGFloat
     /// What the home indicator needs, at least 8.
     let bottom: CGFloat
 
-    init(size: CGSize, insets: EdgeInsets) {
+    /// The first boards were drawn without a status bar, and pictures of those pages leave it out too.
+    init(size: CGSize, insets: EdgeInsets, isBoard: Bool = false) {
         self.size = size
-        top = max(0, insets.top - 24)
+        top = isBoard ? 0 : max(0, insets.top - 24)
+        controls = max(24, insets.top)
         bottom = max(8, insets.bottom)
     }
 
-    /// Things that hang from the bottom keep their distance to it.
-    private var drop: CGFloat { size.height - 874 + 34 - bottom }
+    static let control: CGFloat = 44
+    /// The tabs, with what the home indicator needs.
+    var tabs: CGFloat { max(49 + bottom, 64) }
+    var tabBar: CGFloat { size.height - tabs }
 
-    var tabBar: CGFloat { size.height - 62 - bottom }
-    /// The panel over the group's map. Lowest, only the group's name stands over the tabs.
+    /// The one panel over the map, about the group or about someone.
+    /// Lowest, a row of faces stands over the tabs. At full height a strip of the map still shows under the controls.
     var home: Panel.Heights {
-        let middle = 449 + drop
-        return Panel.Heights(low: tabBar - 82, middle: middle, full: min(229 + top, middle - 100))
-    }
-    /// The same panel while it is about one person.
-    var person: Panel.Heights {
-        let full = 132 + top, middle = max(323 + drop, full + 80)
-        return Panel.Heights(low: max(563 + drop, middle + 80), middle: middle, full: full)
+        let middle = tabBar - 359
+        return Panel.Heights(low: tabBar - 180, middle: middle, full: min(controls + 56, middle - 100))
     }
     /// Without a connection there is nothing above the message to pull up.
     var offline: Panel.Heights {
         let middle = tabBar - 318
         return Panel.Heights(low: tabBar - 82, middle: middle, full: middle)
     }
-    /// Where the two buttons of a person start.
-    var memberBar: CGFloat { 802 + drop }
-    /// The boards are 402 wide.
-    var wide: CGFloat { size.width / 402 }
 }
 
 /// Keeps the swipe from the left edge working without a navigation bar.

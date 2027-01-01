@@ -22,6 +22,8 @@ final class Activities {
     let roads: RoadNames
     private var days: [Key: Day] = [:]
     private var journals: [Key: DayJournal] = [:]
+    /// Made once from each day that was read, so a list can draw everyone's.
+    private var lines: [Key: DayLine] = [:]
 
     init(people: any PeopleSource, yours: any SavedHistory) {
         self.people = people
@@ -44,6 +46,10 @@ final class Activities {
         journals[key(person, group, date)]
     }
 
+    func line(_ person: Person, in group: SharingGroup.ID, on date: Date) -> DayLine? {
+        lines[key(person, group, date)]
+    }
+
     func load(_ person: Person, in group: SharingGroup.ID, on date: Date) async {
         let key = key(person, group, date)
         guard let history = person.isYou ? yours : people.history(of: person.id, in: group) else {
@@ -54,6 +60,7 @@ final class Activities {
             let journal = try await history.journal(on: date, calendar: person.calendar)
             guard journals[key] != journal || days[key] == nil || days[key] == .failed else { return }
             journals[key] = journal
+            lines[key] = DayLine(journal)
             days[key] = .ready(journal.items(for: person, places: people.places(in: group)))
         } catch {
             // A failed refresh keeps what is already on screen.

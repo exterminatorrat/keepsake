@@ -13,12 +13,16 @@ enum SampleStreets {
     static let vera = Point(latitude: 51.49064, longitude: -0.16743)
     static let otto = Point(latitude: 51.48603, longitude: -0.17403)
 
+    static let kingsRoad = Point(latitude: 51.48720, longitude: -0.16970)
+    static let overTheBridge = line([51.4700, -0.1680, 51.4752, -0.1672, 51.4823, -0.1668, 51.4850, -0.1690, 51.4868, -0.1700, 51.4905, -0.1722])
+
     static let names: [(name: String, point: Point)] = [
         ("Kew Road", start), ("Fulham Road", walk.first!), ("Fulham Road", Point(latitude: 51.4854, longitude: -0.1820)),
         ("Fulham Road", Point(latitude: 51.4867, longitude: -0.1796)), ("Fulham Road", Point(latitude: 51.4873, longitude: -0.1787)),
         ("Fulham Road", Point(latitude: 51.4894, longitude: -0.1756)), ("Dovehouse Street", home),
         ("Old Church Street", toCorner.last!), ("Park Walk", school), ("Albert Bridge Road", toPark.last!),
         ("Foulis Terrace", leon), ("Ixworth Place", vera), ("Mulberry Walk", otto),
+        ("King’s Road", kingsRoad), ("Sydney Street", overTheBridge.last!),
     ]
 
     static let drive = line([51.47444, -0.29215, 51.47421, -0.29225, 51.47386, -0.28972, 51.47366, -0.28944, 51.47341, -0.28660,

@@ -60,15 +60,32 @@
 		75BFF17608B97638C73D9870 /* MapHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5A025D1A71373F75913976 /* MapHome.swift */; };
 		A1C0DE0000000000000000A1 /* MapChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000B1 /* MapChrome.swift */; };
 		A1C0DE0000000000000000A2 /* Panel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000B2 /* Panel.swift */; };
+		A1C0DE0000000000000010A2 /* DayLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000010B2 /* DayLine.swift */; };
+		A1C0DE0000000000000011A2 /* DayLineShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000011B2 /* DayLineShapes.swift */; };
+		A1C0DE0000000000000012A2 /* PersonColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000012B2 /* PersonColor.swift */; };
+		A1C0DE0000000000000013A2 /* Face.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000013B2 /* Face.swift */; };
+		A1C0DE0000000000000014A2 /* MapPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000014B2 /* MapPin.swift */; };
+		A1C0DE0000000000000015A2 /* Buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000015B2 /* Buttons.swift */; };
+		A1C0DE0000000000000016A2 /* PersonFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000016B2 /* PersonFact.swift */; };
+		A1C0DE0000000000000017A2 /* GroupPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000017B2 /* GroupPanel.swift */; };
+		A1C0DE0000000000000018A2 /* GroupPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000018B2 /* GroupPlan.swift */; };
+		A1C0DE0000000000000019A2 /* GroupRide.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000019B2 /* GroupRide.swift */; };
+		A1C0DE000000000000001AA2 /* GroupRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000001AB2 /* GroupRow.swift */; };
+		A1C0DE000000000000001BA2 /* GroupStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000001BB2 /* GroupStrip.swift */; };
+		A1C0DE000000000000001CA2 /* SampleMorning.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000001CB2 /* SampleMorning.swift */; };
+		A1C0DE000000000000001DA2 /* GroupPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000001DB2 /* GroupPicker.swift */; };
+		A1C0DE000000000000001EA2 /* OfflineSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000001EB2 /* OfflineSheet.swift */; };
+		A1C0DE000000000000001FA2 /* TabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE000000000000001FB2 /* TabBar.swift */; };
 		A1C0DE0000000000000000A3 /* PeopleMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000B3 /* PeopleMap.swift */; };
 		56249A9617DDC1E8673C3D89 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B74326ED9562EE676E4C20 /* People.swift */; };
 		0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */; };
 		0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B001219C5F9CCF5170625B /* DayJournalTests.swift */; };
+		A1C0DE0000000000000040A2 /* DayLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000040B2 /* DayLineTests.swift */; };
+		A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000041B2 /* GroupPanelTests.swift */; };
 		48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F0AF6986479A2803DE861F /* MapFitTests.swift */; };
 		C25629DDFA285A5D27000D21 /* Activities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7D86FB4A61AFC120AA5730 /* Activities.swift */; };
 		5B2290D9451E5B49D6F5BFEF /* Activity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3B4370C39E217F229BBFEF /* Activity.swift */; };
 		9D4AD0DCD5460F8512F7682F /* Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0C859BE169F0F018908531 /* Demo.swift */; };
-		1D070560AD85E457144CB226 /* HomeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCB94A9EB277AF11D55474 /* HomeSheet.swift */; };
 		2090D3AF1207410B5ADC2CCE /* ItemScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6018B1C5D7DB8C868CF12788 /* ItemScreen.swift */; };
 		D1C57FCE0A27524C517FACCA /* MemberSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD461D72FE1CBFBE288F6B7 /* MemberSheet.swift */; };
 		4BD96E2A579172E6FF48FAD3 /* Parts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F5321FAC56C488F9B673B78 /* Parts.swift */; };
@@ -167,15 +184,32 @@
 		FC5A025D1A71373F75913976 /* MapHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapHome.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000000B1 /* MapChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapChrome.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000000B2 /* Panel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panel.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000010B2 /* DayLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLine.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000011B2 /* DayLineShapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLineShapes.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000012B2 /* PersonColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonColor.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000013B2 /* Face.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Face.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000014B2 /* MapPin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapPin.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000015B2 /* Buttons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Buttons.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000016B2 /* PersonFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonFact.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000017B2 /* GroupPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPanel.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000018B2 /* GroupPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPlan.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000019B2 /* GroupRide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupRide.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000001AB2 /* GroupRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupRow.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000001BB2 /* GroupStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupStrip.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000001CB2 /* SampleMorning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleMorning.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000001DB2 /* GroupPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPicker.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000001EB2 /* OfflineSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSheet.swift; sourceTree = "<group>"; };
+		A1C0DE000000000000001FB2 /* TabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBar.swift; sourceTree = "<group>"; };
 		A1C0DE0000000000000000B3 /* PeopleMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleMap.swift; sourceTree = "<group>"; };
 		D3B74326ED9562EE676E4C20 /* People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
 		39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStatus.swift; sourceTree = "<group>"; };
 		59B001219C5F9CCF5170625B /* DayJournalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayJournalTests.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000040B2 /* DayLineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLineTests.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000041B2 /* GroupPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPanelTests.swift; sourceTree = "<group>"; };
 		53F0AF6986479A2803DE861F /* MapFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFitTests.swift; sourceTree = "<group>"; };
 		1A7D86FB4A61AFC120AA5730 /* Activities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activities.swift; sourceTree = "<group>"; };
 		0A3B4370C39E217F229BBFEF /* Activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activity.swift; sourceTree = "<group>"; };
 		DF0C859BE169F0F018908531 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
-		BBBCB94A9EB277AF11D55474 /* HomeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSheet.swift; sourceTree = "<group>"; };
 		6018B1C5D7DB8C868CF12788 /* ItemScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemScreen.swift; sourceTree = "<group>"; };
 		2CD461D72FE1CBFBE288F6B7 /* MemberSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberSheet.swift; sourceTree = "<group>"; };
 		2F5321FAC56C488F9B673B78 /* Parts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Parts.swift; sourceTree = "<group>"; };
@@ -273,6 +307,8 @@
 				528C49F406E1E900FB39E0DC /* PhoneTestTests.swift */,
 				91FA27A85F5A945686B0578F /* Simulation */,
 				59B001219C5F9CCF5170625B /* DayJournalTests.swift */,
+				A1C0DE0000000000000040B2 /* DayLineTests.swift */,
+				A1C0DE0000000000000041B2 /* GroupPanelTests.swift */,
 				53F0AF6986479A2803DE861F /* MapFitTests.swift */,
 				CE7809BD5C56BF13BA97F633 /* TrackingPolicyTests.swift */,
 				513D9A31E9E452D77FA3140B /* TrackingRecoveryTests.swift */,
@@ -386,7 +422,6 @@
 				1A7D86FB4A61AFC120AA5730 /* Activities.swift */,
 				0A3B4370C39E217F229BBFEF /* Activity.swift */,
 				DF0C859BE169F0F018908531 /* Demo.swift */,
-				BBBCB94A9EB277AF11D55474 /* HomeSheet.swift */,
 				6018B1C5D7DB8C868CF12788 /* ItemScreen.swift */,
 				2CD461D72FE1CBFBE288F6B7 /* MemberSheet.swift */,
 				2F5321FAC56C488F9B673B78 /* Parts.swift */,
@@ -403,6 +438,22 @@
 				FC5A025D1A71373F75913976 /* MapHome.swift */,
 				A1C0DE0000000000000000B1 /* MapChrome.swift */,
 				A1C0DE0000000000000000B2 /* Panel.swift */,
+				A1C0DE0000000000000010B2 /* DayLine.swift */,
+				A1C0DE0000000000000011B2 /* DayLineShapes.swift */,
+				A1C0DE0000000000000012B2 /* PersonColor.swift */,
+				A1C0DE0000000000000013B2 /* Face.swift */,
+				A1C0DE0000000000000014B2 /* MapPin.swift */,
+				A1C0DE0000000000000015B2 /* Buttons.swift */,
+				A1C0DE0000000000000016B2 /* PersonFact.swift */,
+				A1C0DE0000000000000017B2 /* GroupPanel.swift */,
+				A1C0DE0000000000000018B2 /* GroupPlan.swift */,
+				A1C0DE0000000000000019B2 /* GroupRide.swift */,
+				A1C0DE000000000000001AB2 /* GroupRow.swift */,
+				A1C0DE000000000000001BB2 /* GroupStrip.swift */,
+				A1C0DE000000000000001CB2 /* SampleMorning.swift */,
+				A1C0DE000000000000001DB2 /* GroupPicker.swift */,
+				A1C0DE000000000000001EB2 /* OfflineSheet.swift */,
+				A1C0DE000000000000001FB2 /* TabBar.swift */,
 				A1C0DE0000000000000000B3 /* PeopleMap.swift */,
 				D3B74326ED9562EE676E4C20 /* People.swift */,
 				39C7A6D7A63097156FCAAEFC /* RecordingStatus.swift */,
@@ -564,6 +615,8 @@
 				AA0D48E14DF1C4838B0A6F2C /* SimulationTests.swift in Sources */,
 				7A36576FA6CEBF3172F9860A /* PhoneTestTests.swift in Sources */,
 				0B773BEE16AE91C256D6CDD6 /* DayJournalTests.swift in Sources */,
+				A1C0DE0000000000000040A2 /* DayLineTests.swift in Sources */,
+				A1C0DE0000000000000041A2 /* GroupPanelTests.swift in Sources */,
 				48C803B6A90E7E79B0F0002E /* MapFitTests.swift in Sources */,
 				7857312BE80F6D06689E696C /* TrackingPolicyTests.swift in Sources */,
 				C7599FEDDD3E21BBA801C877 /* TrackingRecoveryTests.swift in Sources */,
@@ -600,7 +653,6 @@
 				C25629DDFA285A5D27000D21 /* Activities.swift in Sources */,
 				5B2290D9451E5B49D6F5BFEF /* Activity.swift in Sources */,
 				9D4AD0DCD5460F8512F7682F /* Demo.swift in Sources */,
-				1D070560AD85E457144CB226 /* HomeSheet.swift in Sources */,
 				2090D3AF1207410B5ADC2CCE /* ItemScreen.swift in Sources */,
 				D1C57FCE0A27524C517FACCA /* MemberSheet.swift in Sources */,
 				4BD96E2A579172E6FF48FAD3 /* Parts.swift in Sources */,
@@ -617,6 +669,22 @@
 				75BFF17608B97638C73D9870 /* MapHome.swift in Sources */,
 				A1C0DE0000000000000000A1 /* MapChrome.swift in Sources */,
 				A1C0DE0000000000000000A2 /* Panel.swift in Sources */,
+				A1C0DE0000000000000010A2 /* DayLine.swift in Sources */,
+				A1C0DE0000000000000011A2 /* DayLineShapes.swift in Sources */,
+				A1C0DE0000000000000012A2 /* PersonColor.swift in Sources */,
+				A1C0DE0000000000000013A2 /* Face.swift in Sources */,
+				A1C0DE0000000000000014A2 /* MapPin.swift in Sources */,
+				A1C0DE0000000000000015A2 /* Buttons.swift in Sources */,
+				A1C0DE0000000000000016A2 /* PersonFact.swift in Sources */,
+				A1C0DE0000000000000017A2 /* GroupPanel.swift in Sources */,
+				A1C0DE0000000000000018A2 /* GroupPlan.swift in Sources */,
+				A1C0DE0000000000000019A2 /* GroupRide.swift in Sources */,
+				A1C0DE000000000000001AA2 /* GroupRow.swift in Sources */,
+				A1C0DE000000000000001BA2 /* GroupStrip.swift in Sources */,
+				A1C0DE000000000000001CA2 /* SampleMorning.swift in Sources */,
+				A1C0DE000000000000001DA2 /* GroupPicker.swift in Sources */,
+				A1C0DE000000000000001EA2 /* OfflineSheet.swift in Sources */,
+				A1C0DE000000000000001FA2 /* TabBar.swift in Sources */,
 				A1C0DE0000000000000000A3 /* PeopleMap.swift in Sources */,
 				56249A9617DDC1E8673C3D89 /* People.swift in Sources */,
 				0932CBC5B59D9B6FF2B1E5CF /* RecordingStatus.swift in Sources */,
