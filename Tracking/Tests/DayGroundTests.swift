@@ -78,11 +78,11 @@ struct DayGroundTests {
         for (index, leg) in board.legs.enumerated() {
             let end = MadeDay.at(leg.1, leg.2)
             func away(_ index: Int) -> Double { board.legs.indices.contains(index) ? board.legs[index].3 : 0 }
-            entries.append(switch leg.0 {
-            case nil: MadeDay.gap(start, end)
-            case .stationary: MadeDay.visit(start, end, leg.3)
-            case let movement?: MadeDay.way(movement, start, end, away(index - 1), away(index + 1))
-            })
+            switch leg.0 {
+            case nil: entries.append(MadeDay.gap(start, end))
+            case .stationary: entries.append(MadeDay.visit(start, end, leg.3))
+            case let movement?: entries.append(MadeDay.way(movement, start, end, away(index - 1), away(index + 1)))
+            }
             start = end
         }
         let ground = DayGround(MadeDay.list(entries, now: board.now), in: frame)
@@ -98,7 +98,7 @@ struct DayGroundTests {
         var entries: [DayJournal.Entry] = [], start = MadeDay.at(0)
         for leg in board.legs {
             let end = MadeDay.at(leg.1, leg.2)
-            entries.append(leg.0 == .stationary ? MadeDay.visit(start, end, leg.3) : MadeDay.way(leg.0!, start, end, 0, 0))
+            entries.append(leg.0 == .stationary ? MadeDay.visit(start, end, leg.3) : MadeDay.way(leg.0 ?? .unknown, start, end, 0, 0))
             start = end
         }
         let ground = DayGround(MadeDay.list(entries, now: board.now), in: frame)
