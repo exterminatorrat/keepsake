@@ -10,9 +10,14 @@ struct GroundPicture: Equatable {
         let way: DayLine.Way
         let path: Path
         let style: StrokeStyle
+        /// The same at full height, where the ground is lower and a face stands at the end of the line.
+        var flat: (path: Path, style: StrokeStyle)?
+
+        static func == (old: Line, new: Line) -> Bool { old.id == new.id && old.legs == new.legs && old.way == new.way && old.path == new.path && old.style == new.style }
 
         /// A chosen visit has a thick line, a chosen journey keeps its marks.
-        func style(isChosen: Bool) -> StrokeStyle {
+        func style(isChosen: Bool, isFlat: Bool = false) -> StrokeStyle {
+            let style = isFlat ? flat?.style ?? style : style
             guard isChosen, way == .still else { return style }
             return StrokeStyle(lineWidth: 2 * style.lineWidth, lineCap: .round)
         }
@@ -53,13 +58,21 @@ struct GroundPicture: Equatable {
     /// By the number of the leg.
     private(set) var lights: [Int: Light] = [:]
 
+    /// One of several days under each other: finer lines up to the middle of a face, and no words.
+    @MainActor
+    init(lane ground: DayGround, bottom: CGFloat) {
+        self.ground = ground
+        self.bottom = bottom
+        draw(to: ground.frame.width + 4, pen: 0.7, end: ground.frame.now)
+    }
+
     /// `names` are those of the ground's stops. `hour` writes a time the way the day does.
     @MainActor
     init(_ ground: DayGround, bottom: CGFloat, scale: CGFloat, names: [String?], isSparse: Bool = false, hour: (Date) -> String) {
         self.ground = ground
         self.bottom = bottom
         let frame = ground.frame
-        draw(to: frame.width + 4)
+        draw(to: frame.width + 4, pen: 1, end: frame.end)
 
         let line = 18 * scale, low = bottom - 9 - line / 2
         func width(_ text: String, _ weight: CGFloat) -> CGFloat {
@@ -83,7 +96,7 @@ struct GroundPicture: Equatable {
         for part in ground.parts { lights[part.leg] = light(part, low, hour, width) }
     }
 
-    private mutating func draw(to right: CGFloat) {
+    private mutating func draw(to right: CGFloat, pen size: CGFloat, end: CGFloat) {
         func close(_ points: [CGPoint]) {
             guard let first = points.first, let last = points.last, last.x > first.x else { return }
             earth.addLines([CGPoint(x: first.x, y: bottom)] + points + [CGPoint(x: last.x, y: bottom)])
@@ -114,22 +127,39 @@ struct GroundPicture: Equatable {
             let isLast = index == ground.pieces.count - 1
             if piece.way == .still {
                 if index == 0 { points[0].x = -4 }
-                if isLast, ground.end == .here { points[points.count - 1].x = ground.isFinished ? right : ground.frame.end }
+                if isLast, ground.end == .here { points[points.count - 1].x = ground.isFinished ? right : end }
             }
             let thread = DayThread(points), length = thread.length
             guard length > 0.5 else { continue }
-            var style = DayPen.full(piece.way, over: length).open(over: length)
+            var style = DayPen.full(piece.way, over: length / size).times(size).open(over: length)
+            // No mark is whole in a lane this narrow.
+            if size < 1, piece.way != .still, length < 11 { style.dash = [] }
             // A pause or a hole in the day is a cut and not an end.
             var isCut = index > 0 && ground.pieces[index - 1].isMissing || !isLast && ground.pieces[index + 1].isMissing
             if isLast, case .paused = ground.end { isCut = true }
             if isCut, piece.way == .still { style.lineCap = .butt }
+            var line = Line(id: index, legs: piece.legs, way: piece.way, path: thread.path, style: style)
+            line.flat = flat(thread, piece.way, cap: style.lineCap, isLast: isLast && ground.end == .here && !ground.isFinished)
             // What moves lies over what stays.
-            lines.insert(Line(id: index, legs: piece.legs, way: piece.way, path: thread.path, style: style), at: piece.way == .still ? 0 : lines.count)
+            lines.insert(line, at: piece.way == .still ? 0 : lines.count)
         }
         if case .lastSeen(let point) = ground.end, ground.frame.now > point.x + 20 {
             let from = point.x + 12, path = Path { $0.addLines([CGPoint(x: from, y: point.y), CGPoint(x: ground.frame.now, y: point.y)]) }
-            silence = Line(id: -1, legs: 0..<0, way: .unknown, path: path, style: DayPen.full(.unknown).style(over: ground.frame.now - from))
+            silence = Line(id: -1, legs: 0..<0, way: .unknown, path: path, style: DayPen.full(.unknown).times(size).style(over: ground.frame.now - from))
         }
+    }
+
+    private func flat(_ thread: DayThread, _ way: DayLine.Way, cap: CGLineCap, isLast: Bool) -> (path: Path, style: StrokeStyle) {
+        var points = thread.points
+        // The line ends under the middle of the face, or it would look out on the other side.
+        if isLast, let last = points.last {
+            if way == .still { points[points.count - 1].x = ground.frame.now } else if last.x < ground.frame.now { points.append(CGPoint(x: ground.frame.now, y: last.y)) }
+        }
+        let scale = DayPlan.flatRise / DayPlan.rise
+        let length = zip(points, points.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, ($1.1.y - $1.0.y) * scale) }
+        var style = DayPen.full(way, over: length).open(over: length)
+        style.lineCap = cap
+        return (Path { $0.addLines(points) }, style)
     }
 
     private func light(_ part: DayGround.Part, _ low: CGFloat, _ hour: (Date) -> String, _ width: (String, CGFloat) -> CGFloat) -> Light {
@@ -169,28 +199,97 @@ struct GroundPicture: Equatable {
     }
 }
 
+/// How the ground of a day gets lower and flatter on the way to full height. Every point of it goes straight up.
+struct GroundFold: Equatable, Sendable {
+    /// Where the day began at the usual and at full height.
+    let from: CGFloat
+    let to: CGFloat
+    let scale: CGFloat
+
+    /// `part` is 0 at the usual and 1 at full height.
+    func y(_ y: CGFloat, _ part: CGFloat) -> CGFloat { y + (to + (y - from) * scale - y) * part }
+    /// How much lower a point is at full height.
+    func drop(_ y: CGFloat) -> CGFloat { self.y(y, 1) - y }
+
+    fileprivate func turn(_ part: CGFloat) -> CGAffineTransform {
+        let down = 1 + (scale - 1) * part
+        return CGAffineTransform(a: 1, b: 0, c: 0, d: down, tx: 0, ty: y(0, part))
+    }
+
+    /// A path of the ground on its way, which leaves its lines as thick as they are.
+    struct Folded: Shape {
+        let path: Path
+        let fold: GroundFold?
+        var part: CGFloat
+
+        nonisolated var animatableData: CGFloat {
+            get { part }
+            set { part = newValue }
+        }
+
+        func path(in rect: CGRect) -> Path {
+            guard let fold, part > 0 else { return path }
+            return path.applying(fold.turn(min(1, part)))
+        }
+    }
+}
+
 /// The ground and the line along its edge, which is drawn by how someone got over it.
 struct GroundView: View {
     let picture: GroundPicture
     let color: PersonColor
     var leg: Int?
+    var fold: GroundFold?
+    /// How much of the way to full height.
+    var part: CGFloat = 0
+    var isFlat = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            picture.earth.fill(color.mid)
-            ForEach(picture.pale.indices, id: \.self) { Path(picture.pale[$0]).fill(color.mid.opacity(0.38)) }
-            if let leg, let light = picture.lights[leg] { light.column.fill(color.lit).id(leg).transition(.opacity) }
+            folded(picture.earth).fill(color.mid)
+            ForEach(picture.pale.indices, id: \.self) { folded(Path(picture.pale[$0])).fill(color.mid.opacity(0.38)) }
+            if let leg, let light = picture.lights[leg] { folded(light.column).fill(color.lit).id(leg).transition(.opacity) }
             ForEach(picture.lines) { line in
                 let isChosen = leg.map(line.legs.contains) ?? false
-                line.path.stroke(leg == nil || isChosen ? color.ink : color.faint, style: line.style(isChosen: isChosen)).zIndex(isChosen ? 1 : 0)
+                folded(isFlat ? line.flat?.path ?? line.path : line.path)
+                    .stroke(leg == nil || isChosen ? color.ink : color.faint, style: line.style(isChosen: isChosen, isFlat: isFlat)).zIndex(isChosen ? 1 : 0)
             }
-            if let silence = picture.silence { silence.path.stroke(leg == nil ? color.ink : color.faint, style: silence.style) }
+            if let silence = picture.silence { folded(silence.path).stroke(leg == nil ? color.ink : color.faint, style: silence.style) }
             if case .lastSeen(let point) = picture.ground.end {
                 let ring = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
-                ring.fill(.white)
-                ring.stroke(color.ink, lineWidth: 2.5)
+                ZStack(alignment: .topLeading) {
+                    ring.fill(.white)
+                    ring.stroke(color.ink, lineWidth: 2.5)
+                }
+                .modifier(Unfolding(part: part, drop: fold?.drop(point.y) ?? 0))
             }
         }
+    }
+
+    private func folded(_ path: Path) -> GroundFold.Folded { .init(path: path, fold: fold, part: part) }
+}
+
+/// Moves, fades and shrinks something on the way to full height, without laying it out again.
+struct Unfolding: ViewModifier, Animatable {
+    /// 0 at the usual and 1 at full height, and beyond both for a panel that is.
+    var part: CGFloat
+    /// How much lower it is at full height.
+    var drop: CGFloat = 0
+    /// From here on it can't be seen anymore, or only then begins to be.
+    var goes: CGFloat?
+    var comes: CGFloat?
+    var scale: CGFloat = 1
+
+    nonisolated var animatableData: CGFloat {
+        get { part }
+        set { part = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let part = min(1, max(0, part))
+        content.scaleEffect(1 + (scale - 1) * part, anchor: .bottom)
+            .opacity(goes.map { max(0, 1 - part / $0) } ?? comes.map { max(0, (part - $0) / (1 - $0)) } ?? 1)
+            .offset(y: drop * part)
     }
 }
 
@@ -198,6 +297,10 @@ struct GroundView: View {
 struct GroundWords: View {
     let picture: GroundPicture
     var leg: Int?
+    /// On the way to full height the hours stay at the foot of the scene, and the names go first.
+    var fold: GroundFold?
+    var drop: CGFloat = 0
+    var part: CGFloat = 0
 
     var body: some View {
         let light = leg.flatMap { picture.lights[$0] }
@@ -205,11 +308,15 @@ struct GroundWords: View {
         let isNow = leg == picture.ground.parts.last?.leg && !picture.ground.isFinished
         ZStack(alignment: .topLeading) {
             ForEach(picture.words) { word in
+                let isName = word.kind == .name
                 Text(word.text).inter(13, word.kind == .now ? 700 : word.kind == .hour ? 500 : 400, line: 18).fixedSize().position(word.middle)
-                    .opacity(light == nil ? 1 : light?.hidden.contains(word.id) == true ? 0 : word.kind == .name ? 0.7 : word.kind == .now && isNow ? 1 : 0.55)
+                    .opacity(light == nil ? 1 : light?.hidden.contains(word.id) == true ? 0 : isName ? 0.7 : word.kind == .now && isNow ? 1 : 0.55)
+                    .modifier(Unfolding(part: part, drop: isName ? fold?.drop(word.middle.y) ?? 0 : drop, goes: isName ? 1.0 / 3 : nil))
             }
             if let leg, let light {
-                ForEach(light.hours) { Text($0.text).inter(13, 700, line: 18).fixedSize().position($0.middle) }.id(leg).transition(.opacity)
+                ForEach(light.hours) { Text($0.text).inter(13, 700, line: 18).fixedSize().position($0.middle) }
+                    .modifier(Unfolding(part: part, drop: drop))
+                    .id(leg).transition(.opacity)
             }
         }
     }

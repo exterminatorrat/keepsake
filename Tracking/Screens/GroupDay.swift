@@ -14,16 +14,8 @@ struct GroupDay: Equatable, Sendable {
         /// Nil until the day is here.
         let list: DayList?
         let ground: DayGround
-        /// "Walking 12 min", "Cycling 10.6 km, Walking 1.2 km" or "Days aren’t shared"
-        let words: String
+        let words: LaneWords
         var id: Person.ID { person.id }
-
-        /// The same words for the minute under a finger, as far as the day knows.
-        func words(at x: CGFloat) -> String {
-            guard let list, let date = ground.date(at: x), let row = list.row(at: date), x < ground.frame.now || ground.isFinished else { return words }
-            guard row.sort == .journey, let movement = row.movement?.now else { return row.title }
-            return "\(movement) \(Words.duration(date.timeIntervalSince(row.start)))"
-        }
     }
 
     private(set) var lanes: [Lane] = []
@@ -42,7 +34,7 @@ struct GroupDay: Equatable, Sendable {
         let yours = DaySpan(day, now: now, calendar: calendar), you = members.last { $0.isYou }?.position?.point
         isFinished = yours.isFinished
         var read: [(person: Person, date: Date, state: State, list: DayList?)] = []
-        for person in Self.order(members, now: now) {
+        for person in Self.order(members) {
             let date = yours.isFinished ? Self.noon(of: day, by: calendar, for: person.calendar) : now
             let list = activities.list(person, in: group, on: date, after: previous?.lanes.first { $0.id == person.id }?.list)
             let state: State = switch activities.day(person, in: group, on: date) {
@@ -65,9 +57,7 @@ struct GroupDay: Equatable, Sendable {
             var ground = DayGround(in: frame)
             if let list = lane.list { ground = DayGround(lane: list, in: frame, from: finished ? list.span.start.addingTimeInterval(early) : usual) }
             return Lane(person: lane.person, state: lane.state, date: lane.date, list: lane.list, ground: ground,
-                        words: Self.words(lane.person, lane.state, lane.list) { journal in
-                            PersonFact(lane.person, journal: journal, places: places, roads: roads, you: you, now: now).state
-                        })
+                        words: LaneWords(lane.person, lane.state, lane.list, places: places, roads: roads, now: now))
         }
         hours = Self.hours(from: usual, to: yours.limit, width: finished ? frame.width : frame.now, calendar: calendar)
     }
@@ -78,12 +68,8 @@ struct GroupDay: Equatable, Sendable {
         for lane in lanes where !Task.isCancelled { await activities.load(lane.person, in: group, on: lane.date) }
     }
 
-    /// Whoever moves comes first, then whoever is still, then those whose days are closed, and you last.
-    /// Nothing here depends on what has loaded, so nobody changes places when a day comes in.
-    static func order(_ members: [Person], now: Date) -> [Person] {
-        func rank(_ person: Person) -> Int { person.isYou ? 2 : person.showsDays ? 0 : 1 }
-        return members.inOrder(now: now).enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
-    }
+    /// The group's own order with you last, whoever moves, so that nobody changes places.
+    static func order(_ members: [Person]) -> [Person] { members.filter { !$0.isYou } + members.filter(\.isYou) }
 
     /// The same date in someone else's calendar.
     static func noon(of day: Date, by calendar: Calendar, for other: Calendar) -> Date {
@@ -92,32 +78,58 @@ struct GroupDay: Equatable, Sendable {
         return other.date(from: parts) ?? day
     }
 
-    private static func words(_ person: Person, _ state: State, _ list: DayList?, now: (DayJournal) -> String) -> String {
-        switch state {
-        case .notShared: return "Days aren’t shared"
-        case .failed: return "Couldn’t load"
-        case .loading: return ""
-        case .ready: break
-        }
-        guard let list else { return "" }
-        // Today the newest thing anybody knows matters more than how far someone went.
-        if !list.span.isFinished { return now(list.journal) }
-        guard !list.isEmpty else { return person.isYou ? "Nothing recorded" : "Nothing shared" }
-        let distances = DayHeader.distances(list.journal)
-        guard distances.isEmpty else { return distances.map { "\($0.title) \($0.text)" }.joined(separator: ", ") }
-        return DayHeader(list, name: nil).time ?? list.rows[0].time
-    }
-
-    /// Whole hours on one even scale, four or five of them.
+    /// Every four hours on one even scale, up to where Now begins.
     static func hours(from start: Date, to end: Date, width: CGFloat, calendar: Calendar) -> [DayGround.Mark] {
         let total = end.timeIntervalSince(start)
-        guard total > 0, let first = calendar.dateInterval(of: .hour, for: start) else { return [] }
-        let step = [1, 2, 3, 4, 6].first { total / 3600 / Double($0) <= 4.6 } ?? 6
-        var marks: [DayGround.Mark] = [], hour = first.start == start ? start : first.end
-        while hour < end {
-            marks.append(.init(date: hour, x: width * hour.timeIntervalSince(start) / total))
-            hour = hour.addingTimeInterval(Double(step) * 3600)
+        guard total > 0 else { return [] }
+        return (0..<24).compactMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: start) }.filter { calendar.component(.hour, from: $0) % 4 == 2 }
+            .map { DayGround.Mark(date: $0, x: width * $0.timeIntervalSince(start) / total) }
+            .filter { $0.date >= start && $0.x <= width - 30 }
+    }
+}
+
+/// What a lane says beside the name. The place is cut where it has to be, the time never.
+struct LaneWords: Equatable, Sendable {
+    /// "Near Albert Bridge Road", or "In a car"
+    let place: String
+    /// "since 16:10", or "for 32 min"
+    var time = ""
+
+    var all: String { [place, time].filter { !$0.isEmpty }.joined(separator: " ") }
+    /// After a name.
+    var spoken: String { all.prefix(1).lowercased() + all.dropFirst() }
+
+    @MainActor
+    init(_ person: Person, _ state: GroupDay.State, _ list: DayList?, places: [SavedPlace], roads: RoadNames, now: Date) {
+        switch state {
+        case .notShared: self.init("Days aren’t shared")
+        case .failed: self.init("Couldn’t load")
+        case .loading: self.init("")
+        case .ready: if let list, list.span.isFinished { self.init(past: list, person) } else { self.init(today: list, person, places, roads, now) }
         }
-        return marks
+    }
+
+    private init(_ place: String, _ time: String = "") { (self.place, self.time) = (place, time) }
+
+    private init(past list: DayList, _ person: Person) {
+        guard let last = list.rows.first else { self.init(person.isYou ? "Nothing recorded" : "Nothing shared"); return }
+        switch last.sort {
+        case .visit, .journey: self.init(last.title, last.times == .allDay ? "all day" : "at midnight")
+        case .missing: self.init("No location", "after \(list.clock(last.start))")
+        }
+    }
+
+    @MainActor
+    private init(today list: DayList?, _ person: Person, _ places: [SavedPlace], _ roads: RoadNames, _ now: Date) {
+        func clock(_ date: Date) -> String { Words.recent(date, now: now, person.timeZone) }
+        guard person.sharing != .paused else { self.init("Paused", person.pausedAt.map { "since \(clock($0))" } ?? ""); return }
+        guard let position = person.position else { self.init("No location yet"); return }
+        let near = places.first { $0.contains(position.point) }?.name ?? roads.near(position.point), last = list?.rows.first
+        guard person.isLive(now: now) else { self.init(near, "last seen \(clock(position.seenAt))"); return }
+        if let word = person.movement.now {
+            self.init(word, last.flatMap { $0.movement == person.movement ? "for \(Words.duration(now.timeIntervalSince($0.start)))" : nil } ?? "")
+        } else if let last, last.sort == .visit {
+            self.init(near, last.times == .allDay ? "all day" : "since \(clock(last.start))")
+        } else { self.init(near) }
     }
 }

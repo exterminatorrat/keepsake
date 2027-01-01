@@ -27,6 +27,8 @@ struct MapTarget {
     var glides = true
     /// Moves without coming closer or going away.
     var keepsZoom = false
+    /// How long an even move takes. Nil is the spring of everything else.
+    var pace: Double?
 
     /// Meters shown by one point of the design's maps.
     static let scale: CGFloat = 1.92
@@ -85,13 +87,28 @@ struct MapRoute: Equatable {
     let color: PersonColor
 }
 
-/// Whether someone has moved the map by hand since it was last sent somewhere.
-@MainActor final class MapHand { var hasMoved = false }
+/// Someone's whole day on the map, and the leg of it that is chosen.
+struct MapDayLook: Equatable {
+    let day: MapDay
+    let leg: Int?
+    let names: [MapName]
+}
+
+/// What someone did with the map by hand, and how far away it stands.
+@MainActor final class MapHand {
+    /// Since the map was last sent somewhere.
+    var hasMoved = false
+    /// As `MapFit` counts it.
+    var spread: CGFloat?
+}
 
 /// Apple's map with people on it. Its size and margins never change, so nothing but a new target moves it.
 struct PeopleMap: UIViewRepresentable {
     let marks: [MapMark]
     let route: MapRoute?
+    var day: MapDayLook?
+    /// What VoiceOver calls the whole map, when it is about one thing.
+    var title: String?
     let target: MapTarget?
     let look: MapLook
     let scene: MapScene
@@ -99,8 +116,8 @@ struct PeopleMap: UIViewRepresentable {
     let bottom: CGFloat
     let hand: MapHand
     let select: (Person) -> Void
-    /// A tap on nobody.
-    let tapped: () -> Void
+    /// A tap on nobody, with the leg of the day that is there.
+    let tapped: (Int?) -> Void
 
     func makeCoordinator() -> MapDriver { MapDriver(hand: hand, scene: scene) }
 
@@ -129,6 +146,9 @@ struct PeopleMap: UIViewRepresentable {
         driver.dress(map, in: look)
         driver.show(marks, on: map, animated: animated)
         driver.show(route, on: map)
+        map.isAccessibilityElement = title != nil
+        map.accessibilityLabel = title
+        driver.show(day, scale: target.map { MapTarget.scale * $0.fit.spread }, on: map, animated: animated)
         if let target { driver.go(to: target, on: map, animated: animated) }
     }
 }
@@ -148,7 +168,7 @@ final class SteadyMap: MKMapView {
 @MainActor
 final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
     var select: (Person) -> Void = { _ in }
-    var tapped: () -> Void = {}
+    var tapped: (Int?) -> Void = { _ in }
 
     private let hand: MapHand
     private let scene: MapScene
@@ -156,6 +176,9 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     private var circles: [Person.ID: MKCircle] = [:]
     private var route: MapRoute?
     private var lines: [RouteLine] = []
+    private var day: (look: MapDayLook, drawing: DayRenderer?)?
+    private var leaving: [DayRenderer] = []
+    private var names: [MapNamePin] = []
     private let once = UITapGestureRecognizer()
     private var look: MapLook?
     private var showsPhotos = false
@@ -204,7 +227,11 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         // Flying across a city shows only grey tiles on the way.
         let isNear = MKMapPoint(map.camera.centerCoordinate).distance(to: center) < meters * map.bounds.height * 12
         guard animated, target.glides, isNear, !UIAccessibility.isReduceMotionEnabled else { map.setCamera(camera, animated: false); return }
-        UIView.animate(springDuration: 0.38, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { map.camera = camera }
+        if let pace = target.pace {
+            UIView.animate(withDuration: pace, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) { map.camera = camera }
+        } else {
+            UIView.animate(springDuration: 0.38, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { map.camera = camera }
+        }
     }
 
     /// Measured on the map itself, once for each size, because Apple doesn't say how margins move the middle.
@@ -245,7 +272,11 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     }
 
     @objc private func moved() { hand.hasMoved = true }
-    @objc private func tap() { tapped() }
+    @objc private func tap() {
+        guard let map = once.view as? MKMapView, let day = day?.look.day else { return tapped(nil) }
+        // Two fingertips' halves: whoever aims at a thin line is rarely on it.
+        tapped(day.leg(at: MKMapPoint(map.convert(once.location(in: map), toCoordinateFrom: map)), reach: 22 * unit(map)))
+    }
 
     /// A tap on someone is theirs.
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -315,6 +346,8 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
         // A line keeps its width on screen once the map has come to rest at another scale.
         for line in lines { (map.renderer(for: line) as? RouteRenderer)?.use(unit(map)) }
+        day?.drawing?.use(unit(map))
+        if let lens, lens.size == map.bounds.size { hand.spread = map.camera.centerCoordinateDistance * lens.scale / MapTarget.scale }
         guard map.window != nil, shown != nil else { return }
         if let look { dress(map, in: look) }
         scene.rest(map)
@@ -332,7 +365,9 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
                 let old = pin.mark
                 pin.mark = mark
                 if old.point != mark.point {
-                    if animated { UIView.animate(withDuration: 0.6, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { pin.coordinate = mark.point.coordinate } }
+                    // From one leg of a day to another a face is gone here and back there. It never slides across the town.
+                    if animated, old.size == .day, mark.size == .day, old.point.meters(to: mark.point) > 30 { jump(pin, to: mark.point, on: map) }
+                    else if animated { UIView.animate(withDuration: 0.6, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { pin.coordinate = mark.point.coordinate } }
                     else { pin.coordinate = mark.point.coordinate }
                 }
                 if let view = map.view(for: pin) as? PersonPinView { view.show(mark, animated: animated) }
@@ -343,6 +378,77 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
             }
         }
         circle(marks, on: map)
+    }
+
+    private func jump(_ pin: PersonPin, to point: DayJournal.Point, on map: MKMapView) {
+        guard let view = map.view(for: pin) else { pin.coordinate = point.coordinate; return }
+        UIView.animate(withDuration: 0.12, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) { view.alpha = 0 } completion: { _ in
+            pin.coordinate = pin.mark.point.coordinate
+            UIView.animate(withDuration: 0.12, delay: 0, options: .curveEaseOut) { view.alpha = 1 }
+        }
+    }
+
+    // MARK: A whole day
+
+    /// `scale` is how many meters a point will show once the map has arrived, which is how wide the lines are drawn from the start.
+    func show(_ new: MapDayLook?, scale: CGFloat?, on map: MKMapView, animated: Bool) {
+        guard new != day?.look else { return }
+        let old = day
+        name(new?.names ?? [], on: map, animated: animated)
+        guard let new else {
+            day = nil
+            if let old { leave(old.drawing, on: map, animated: animated) }
+            return
+        }
+        if let old, old.look.day == new.day {
+            old.drawing?.choose(new.leg)
+            day = (new, old.drawing)
+            return
+        }
+        let unit = scale.map { Double($0) * MKMapPointsPerMeterAtLatitude(map.centerCoordinate.latitude) } ?? unit(map)
+        // The same day with a little more in it just goes on.
+        let isLonger = old.map { $0.look.day.rings.first == new.day.rings.first } ?? false
+        let grows = animated && !isLonger && !UIAccessibility.isReduceMotionEnabled
+        let drawing = DayOverlay(new.day, unit: unit).map { DayRenderer($0, unit: unit, leg: new.leg, progress: grows ? 0 : 1) }
+        day = (new, drawing)
+        if let drawing {
+            map.addOverlay(drawing.overlay, level: .aboveRoads)
+            if grows { drawing.grow(after: 0.12) }
+        }
+        if let old { leave(old.drawing, on: map, animated: animated, isCovered: isLonger) }
+    }
+
+    /// Fades a day that is closed, or waits until the one that takes its place has been drawn.
+    private func leave(_ drawing: DayRenderer?, on map: MKMapView, animated: Bool, isCovered: Bool = false) {
+        guard let drawing else { return }
+        drawing.stop()
+        guard animated else { map.removeOverlay(drawing.overlay); return }
+        leaving.append(drawing)
+        Task {
+            // Apple fades no line by itself.
+            for step in 1...6 {
+                try? await Task.sleep(for: .milliseconds(isCovered ? 60 : 25))
+                if !isCovered { drawing.alpha = 1 - CGFloat(step) / 6 }
+            }
+            map.removeOverlay(drawing.overlay)
+            leaving.removeAll { $0 === drawing }
+        }
+    }
+
+    private func name(_ new: [MapName], on map: MKMapView, animated: Bool) {
+        guard new != names.map(\.name) else { return }
+        let old = names
+        names = new.map(MapNamePin.init)
+        for pin in old {
+            guard animated, let view = map.view(for: pin) else { map.removeAnnotation(pin); continue }
+            UIView.animate(withDuration: 0.1) { view.alpha = 0 } completion: { _ in map.removeAnnotation(pin) }
+        }
+        map.addAnnotations(names)
+        for pin in names where animated {
+            guard let view = map.view(for: pin) else { continue }
+            view.alpha = 0
+            UIView.animate(withDuration: 0.15, delay: 0.1) { view.alpha = 1 }
+        }
     }
 
     func show(_ route: MapRoute?, on map: MKMapView) {
@@ -361,7 +467,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     private func circle(_ marks: [MapMark], on map: MKMapView) {
         var wanted: [Person.ID: MKCircle] = [:]
         // Around the one you picked it only shows when it says more than the pin does.
-        for mark in marks where !mark.isLive && (mark.size != .chosen || (mark.person.position?.accuracy ?? 0) > 60) {
+        for mark in marks where !mark.isLive && mark.size != .day && (mark.size != .chosen || (mark.person.position?.accuracy ?? 0) > 60) {
             let radius = max(40, mark.person.position?.accuracy ?? 0), center = mark.point.coordinate
             if let old = circles[mark.id], old.radius == radius, old.coordinate.latitude == center.latitude, old.coordinate.longitude == center.longitude {
                 wanted[mark.id] = old
@@ -377,6 +483,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
     // MARK: Apple's questions
 
     func mapView(_ map: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+        if let pin = annotation as? MapNamePin { return MapNameView(pin) }
         guard let pin = annotation as? PersonPin else { return nil }
         let view = PersonPinView(annotation: pin, reuseIdentifier: nil)
         view.tapped = { [weak self, weak pin] in if let pin { self?.select(pin.mark.person) } }
@@ -386,6 +493,7 @@ final class MapDriver: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
 
     func mapView(_ map: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
         if let line = overlay as? RouteLine, let route { return RouteRenderer(line, pen: .full(route.way), color: UIColor(route.color.ink), unit: unit(map)) }
+        if let drawing = (leaving + [day?.drawing].compactMap { $0 }).first(where: { $0.overlay === overlay }) { return drawing }
         guard let circle = overlay as? MKCircle else { return MKOverlayRenderer(overlay: overlay) }
         let drawn = MKCircleRenderer(circle: circle)
         drawn.fillColor = UIColor(Color(hex: 0x75481A, 0.12))
@@ -500,7 +608,7 @@ private final class PersonPinView: MKAnnotationView {
             host.view.transform = CGAffineTransform(scaleX: scale, y: scale)
             UIView.animate(springDuration: 0.38, bounce: 0.12, options: .allowUserInteraction) { self.host.view.transform = .identity }
         }
-        zPriority = mark.size == .chosen ? .max : .defaultUnselected
+        zPriority = mark.size == .chosen || mark.size == .day ? .max : .defaultUnselected
         accessibilityLabel = "\(mark.person.name), \(mark.isLive ? "live" : "last known location")"
     }
 

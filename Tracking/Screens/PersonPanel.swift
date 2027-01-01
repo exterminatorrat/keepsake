@@ -4,6 +4,17 @@ import SwiftUI
 struct PersonDetail: Equatable {
     enum Day: Equatable { case loading, failed, notShared, ready(DayJournal) }
 
+    struct Key: Hashable {
+        let person: Person
+        let you: DayJournal.Point?
+        let group: SharingGroup.ID
+        let width: CGFloat
+        let scale: CGFloat
+        /// Words about time are right for half a minute.
+        let time: Int
+        let status: [String?]
+    }
+
     let person: Person
     let words: PersonWords
     /// Nil where nobody stands.
@@ -45,15 +56,18 @@ struct PersonDetail: Equatable {
         let rise = ScenePlan.rise(isYou: person.isYou)
         plan = ScenePlan(words, isYou: person.isYou, figure: stander, stands: -lay(.init(width: width, base: 0, rise: rise)).level, width: width, scale: scale)
         let ground = lay(plan.ground)
-        func name(_ point: DayJournal.Point) -> String? { saved.first { $0.contains(point) }?.name }
-        let names = Self.once(ground.stops.map { name($0.place) ?? roads.address(near: $0.place)?.area }, widths: ground.stops.map(\.width))
-        picture = GroundPicture(ground, bottom: plan.height, scale: scale, names: names, isSparse: textScale > 1.5) { Words.recent($0, now: now, person.timeZone) }
+        picture = GroundPicture(ground, bottom: plan.height, scale: scale, names: Self.names(ground, places: saved, roads: roads), isSparse: textScale > 1.5) { list.clock($0) }
         day = switch activities.day(person, in: group, on: now) {
         case .loading: .loading
         case .failed: .failed
         case .notShared: .notShared
         case .ready: journal.map { .ready($0) } ?? .loading
         }
+    }
+
+    /// The part of town each stop of a ground is in, or your own name for the place.
+    static func names(_ ground: DayGround, places: [SavedPlace], roads: RoadNames) -> [String?] {
+        once(ground.stops.map { stop in places.first { $0.contains(stop.place) }?.name ?? roads.address(near: stop.place)?.area }, widths: ground.stops.map(\.width))
     }
 
     /// Two stops in the same part of town say its name once, where there is more room for it.
@@ -66,25 +80,14 @@ struct PersonDetail: Equatable {
     }
 }
 
-/// Keeps what was worked out about people until something about them changes, so that a panel opens with work already done.
+/// Keeps what was worked out about people and their days until something about them changes, so that a panel opens with work already done.
 @Observable @MainActor
-final class DetailShelf {
-    struct Key: Hashable {
-        let person: Person
-        let you: DayJournal.Point?
-        let group: SharingGroup.ID
-        let width: CGFloat
-        let scale: CGFloat
-        /// Words about time are right for half a minute.
-        let time: Int
-        let status: [String?]
-    }
-
-    @ObservationIgnored private var kept: [Key: PersonDetail] = [:]
+final class DetailShelf<Key: Hashable, Detail> {
+    @ObservationIgnored private var kept: [Key: Detail] = [:]
     /// Goes up when something that was read for these changes, which draws them again.
     private var version = 0
 
-    func detail(_ key: Key, make: () -> PersonDetail) -> PersonDetail {
+    func detail(_ key: Key, make: () -> Detail) -> Detail {
         _ = version
         if let ready = kept[key] { return ready }
         let new = withObservationTracking(make) { [weak self] in Task { @MainActor in self?.clear() } }
@@ -336,6 +339,9 @@ private struct PersonPage: View {
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 1), value: isOpen)
     }
 
+    /// Someone who keeps past days private has no day to open.
+    private var hasDay: Bool { detail.day != .notShared }
+
     private var viewDay: some View {
         PersonButton(title: "View day", isMain: false, height: detail.button, action: actions.openDay)
             .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .opacity.animation(.easeOut(duration: 0.12))))
@@ -343,10 +349,10 @@ private struct PersonPage: View {
 
     @ViewBuilder private var buttons: some View {
         let layout = detail.isStacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-        if detail.hasDirections || !isOpen {
+        if detail.hasDirections || !isOpen && hasDay {
             layout {
                 if detail.hasDirections { PersonButton(title: "Directions", isMain: true, height: detail.button, action: actions.directions) }
-                if !isOpen { viewDay }
+                if !isOpen, hasDay { viewDay }
             }
             .padding(.top, 16)
             .padding(.horizontal, ScenePlan.margin)
