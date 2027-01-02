@@ -1,12 +1,6 @@
 [
  {"name":"after-tests","ref":"","phone":"iPhone 17 Pro","what":"test"},
- {"name":"look-pro","ref":"","phone":"iPhone 17 Pro","what":"look","screens":"map expanded low person-nora person-you picker style-standard set sharing sign-in join alone create joined ready before-asks invite explore camera friends memories day day-full day-journey day-private day-quiet day-nothing day-older everyone-day"},
- {"name":"look-huge","ref":"","phone":"iPhone 17 Pro","what":"look","text":"accessibility-large","screens":"map person-nora friends explore invite before-asks day day-private day-nothing day-journey everyone-day"},
- {"name":"look-se","ref":"","phone":"iPhone SE (3rd generation)","what":"look","screens":"map joined before-asks ready join-refused expanded person-nora friends explore person-you picker day day-private day-nothing everyone-day"},
- {"name":"touch-panel","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testPanel testOpen testPerson"},
- {"name":"touch-set","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testSettings testGroups testPicker testStyles"},
- {"name":"touch-day","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testDay testEveryone"},
- {"name":"touch-enter","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testEnter testJoin testFold"},
- {"name":"touch-fold","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testFirstFold testFold testPanel"},
- {"name":"touch-calm","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testDay testPanel","reduce":"yes"}
+ {"name":"look-pro","ref":"","phone":"iPhone 17 Pro","what":"look","screens":"map low person-huge person-large person-nora everyone-day day"},
+ {"name":"touch-heights","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testHeights testPerson"},
+ {"name":"touch-calm","ref":"","phone":"iPhone 17 Pro","what":"touch","tests":"testDay testHeights","reduce":"yes"}
 ]

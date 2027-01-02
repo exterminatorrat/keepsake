@@ -31,7 +31,7 @@ struct GroupDay: Equatable, Sendable {
     init(_ members: [Person], in group: SharingGroup.ID, on day: Date, activities: Activities, frame: DayGround.Frame, calendar: Calendar = .current,
          after previous: GroupDay? = nil) {
         let now = activities.now, places = activities.people.places(in: group), roads = activities.roads
-        let yours = DaySpan(day, now: now, calendar: calendar), you = members.last { $0.isYou }?.position?.point
+        let yours = DaySpan(day, now: now, calendar: calendar)
         isFinished = yours.isFinished
         var read: [(person: Person, date: Date, state: State, list: DayList?)] = []
         for person in Self.order(members) {
