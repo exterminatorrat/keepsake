@@ -152,16 +152,18 @@ struct SharingScreen: View {
                     RoundButton(icon: "back.settings", label: "Back", iconSize: 22) { dismiss() }.offset(x: 18, y: 24)
                     VStack(spacing: 21) {
                         GroupMenu(group: $group, groups: people.groups) { name in
-                            Text(name).inter(18, 650, line: 25)
-                                .overlay(alignment: .trailing) { Icon("chevron.date", 14, .teal).offset(x: 31, y: 3.5) }
-                                .offset(x: -5)
+                            HStack(spacing: Design.Space.xs) {
+                                Text(name).type(.row)
+                                Icon("chevron.date", 14, Design.Palette.action)
+                            }
+                            .padding(.horizontal, 66)
                         }
                         .frame(maxWidth: .infinity)
                         AvatarStack(looks: (people.people(in: group.id) + [you]).prefix(4).map(\.look), size: 36, step: 28, border: 2, borderColor: .surface)
                     }
                     .padding(.top, 35)
                 }
-                .frame(height: 130, alignment: .top)
+                .frame(minHeight: 130, alignment: .top)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Location Sharing").type(.heading).padding(.leading, 6).accessibilityAddTraits(.isHeader)

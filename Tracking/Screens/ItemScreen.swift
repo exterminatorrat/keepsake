@@ -7,6 +7,8 @@ struct ItemScreen: View {
     let item: ActivityItem
     let roads: RoadNames
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsMap = false
 
     private var zone: TimeZone { item.person.timeZone }
@@ -15,12 +17,13 @@ struct ItemScreen: View {
         GeometryReader { proxy in
             let stage = MapHome.stage(proxy)
             let height = stage.size.height
-            let sheetTop = showsMap ? height - 34 - 46 : height - 445
+            let sheetTop = showsMap ? height - stage.bottom - Design.Size.button
+                : textSize >= .xxxLarge ? stage.chromeTop + Design.Size.tap + Design.Space.md : height - 445
             ZStack(alignment: .topLeading) {
                 // The map keeps the place it first gets, so it waits for a real size.
                 if proxy.size.width > 0, proxy.size.height > 0 {
                     map(stage).safeAreaPadding(EdgeInsets(top: 76 + stage.top, leading: 6, bottom: height - sheetTop + 6, trailing: 6))
-                        .animation(.smooth(duration: 0.35), value: showsMap)
+                        .animation(reduceMotion ? nil : Design.Motion.settle(0.35), value: showsMap)
                 }
                 HStack {
                     RoundButton(icon: "back.day", label: "Back", color: Design.Palette.ink) { dismiss() }
@@ -34,12 +37,15 @@ struct ItemScreen: View {
                     .accessibilityLabel("More")
                 }
                 .padding(.horizontal, 16)
-                .offset(y: 28 + stage.top)
-                sheet.frame(height: 445 + 40, alignment: .top)
+                .offset(y: stage.chromeTop)
+                sheet.frame(height: height - sheetTop, alignment: .top)
                     .frame(maxWidth: .infinity)
-                    .background(Design.Palette.canvas, in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .circular))
+                    .background {
+                        UnevenRoundedRectangle(topLeadingRadius: Design.Radius.sheet, topTrailingRadius: Design.Radius.sheet)
+                            .fill(Design.Palette.canvas).raised(.sheet)
+                    }
                     .offset(y: sheetTop)
-                    .animation(.smooth(duration: 0.35), value: showsMap)
+                    .animation(reduceMotion ? nil : Design.Motion.settle(0.35), value: showsMap)
             }
             .ignoresSafeArea()
         }
@@ -100,7 +106,7 @@ struct ItemScreen: View {
                 }
             } else if let point = points.first {
                 Annotation(title, coordinate: point.coordinate) {
-                    Icon(item.icon, 20, .teal).frame(width: 44, height: 44).background(.white, in: .circle)
+                    Icon(item.icon, 20, .teal).frame(width: 44, height: 44).background(Color.surface, in: .circle)
                         .overlay(Circle().strokeBorder(Color.teal, lineWidth: 2))
                         .raised(.float)
                         .background {
@@ -153,32 +159,29 @@ struct ItemScreen: View {
     }
 
     private var sheet: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 0) {
             Button { showsMap.toggle() } label: {
-                Capsule().fill(Design.Palette.grabber).frame(width: 40, height: 4).frame(maxWidth: .infinity).frame(height: 36).offset(y: -3)
+                Capsule().fill(Design.Palette.grabber).frame(width: Design.Size.grip.width, height: Design.Size.grip.height)
+                    .frame(maxWidth: .infinity, minHeight: Design.Size.tap).contentShape(.rect)
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(showsMap ? "Show details" : "Show the map")
-            Text(title).type(.heading, Design.Palette.ink).minimumScaleFactor(0.75).offset(y: -0.5).accessibilityAddTraits(.isHeader)
-            Text(subtitle).type(.caption, Design.Palette.secondary).padding(.top, 6)
-            if case .journey(let journey) = item.kind { journeyBody(journey) } else { visitBody }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 24)
-        .frame(height: 369, alignment: .top)
-        .overlay(alignment: .bottom) {
-            if !points.isEmpty {
-                Button { showsMap.toggle() } label: {
-                    HStack(spacing: 10) {
-                        Icon("map", 20, .teal)
-                        Text("View on map").type(.button, .teal)
+            if !showsMap {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title).type(.heading).accessibilityAddTraits(.isHeader)
+                        Text(subtitle).type(.caption, .quiet).padding(.top, Design.Space.xs)
+                        if case .journey(let journey) = item.kind { journeyBody(journey) } else { visitBody }
                     }
-                    .frame(maxWidth: .infinity).frame(height: 52)
-                    .background(Color.mint, in: .rect(cornerRadius: 17, style: .circular))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Design.Space.xl)
                 }
-                .buttonStyle(PressStyle())
-                .padding(.horizontal, 24)
-                .offset(y: 52)
+                .scrollBounceBehavior(.basedOnSize)
+                if !points.isEmpty {
+                    WideButton(title: "View on map", icon: "map", look: .plain) { showsMap.toggle() }
+                        .padding(.horizontal, Design.Space.xl)
+                }
+                Spacer(minLength: Design.Space.xs)
             }
         }
     }
@@ -193,16 +196,17 @@ struct ItemScreen: View {
 
     private func journeyBody(_ journey: DayJournal.Journey) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
+            let facts = textSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: Design.Space.md)) : AnyLayout(HStackLayout(spacing: 0))
+            facts {
                 fact("row.clock", Words.duration(item.duration))
-                rule
+                if textSize < .xxxLarge { rule }
                 fact(item.rowIcon, journey.movement.journeyTitle)
-                rule
+                if textSize < .xxxLarge { rule }
                 fact("row.place", roads.road(journey) ?? Words.distance(journey.meters))
             }
-            .padding(.horizontal, 7)
-            .frame(height: 94)
-            .background(Design.Palette.tint, in: .rect(cornerRadius: 18, style: .circular))
+            .padding(Design.Space.sm)
+            .frame(minHeight: 94)
+            .card(fill: Design.Palette.tint)
             .padding(.top, 23)
             VStack(spacing: 0) {
                 endpoint(item.start, journey.movement.began, points.first, isStart: true)
@@ -219,7 +223,7 @@ struct ItemScreen: View {
         VStack(spacing: 4) {
             Icon(icon, 20, .teal)
             Text(value).type(.row, Design.Palette.ink).minimumScaleFactor(0.7)
-            if let name { Text(name).type(.meta, Design.Palette.secondary) }
+            if let name { Text(name).type(.meta) }
         }
         .frame(maxWidth: .infinity)
     }
@@ -235,31 +239,34 @@ struct ItemScreen: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(height: 63)
+        .padding(.vertical, Design.Space.xs)
+        .frame(minHeight: 63)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var visitBody: some View {
-        HStack(spacing: 0) {
+        let facts = textSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: Design.Space.md)) : AnyLayout(HStackLayout(spacing: 0))
+        facts {
             switch item.kind {
             case .left:
                 fact("row.clock", Words.time(item.start, zone), "Departure")
             case .gap:
                 fact("row.clock", Words.duration(item.duration), "Missing")
-                rule
+                if textSize < .xxxLarge { rule }
                 fact("row.place", Words.time(item.start, zone), "From")
-                rule
+                if textSize < .xxxLarge { rule }
                 fact("row.place", Words.time(item.end, zone), "Until")
             default:
                 fact("row.clock", Words.duration(item.duration), "Duration")
-                rule
+                if textSize < .xxxLarge { rule }
                 fact("row.place", Words.time(item.start, zone), "Arrival")
-                rule
+                if textSize < .xxxLarge { rule }
                 fact("row.place", item.isOngoing ? "Still here" : Words.time(item.end, zone), "Departure")
             }
         }
         .padding(.horizontal, 7)
-        .frame(height: 88)
+        .padding(.vertical, Design.Space.xs)
+        .frame(minHeight: 88)
         .overlay(alignment: .bottom) { Design.Palette.divider.frame(height: 1) }
         .padding(.top, 18)
     }

@@ -56,7 +56,7 @@ struct TitledPage<Content: View, Footer: View>: View {
                 footer.padding(.bottom, max(end, stage.bottom - 7))
             }
             .padding(.top, stage.top)
-            .ignoresSafeArea()
+            .ignoresSafeArea(.container)
         }
         .page(fill)
     }
@@ -154,49 +154,50 @@ struct BigField: View {
     var isWrong = false
     var clears = true
     var pastes = false
+    var focus: FocusState<Bool>.Binding?
     @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Design.Space.xxs) {
             Text(prompt).type(.caption).accessibilityHidden(true)
             HStack(spacing: Design.Space.xs) {
-            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.quiet))
-                .type(.body, wraps: false)
-                .focused($focused)
-                .accessibilityLabel(prompt)
-            if clears, !text.isEmpty {
-                Button { text = "" } label: {
-                    Icon("close", 12, .quiet).frame(width: 22, height: 22)
-                        .background(Design.Palette.tint, in: .circle)
-                        .frame(width: Design.Size.tap, height: Design.Size.tap)
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("Clear")
-            } else if pastes {
-                // iOS's own button, because any other one makes iOS ask for permission first.
-                // A copied link can be a web address, text or both.
-                PasteButton(supportedContentTypes: [.url, .plainText]) { @Sendable [text = $text] copied in
-                    guard let item = copied.first else { return }
-                    @Sendable func put(_ found: String?) {
-                        guard let found else { return }
-                        Task { @MainActor in text.wrappedValue = found }
+                TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.quiet))
+                    .type(.body, wraps: false)
+                    .focused(focus ?? $focused)
+                    .accessibilityLabel(prompt)
+                if clears, !text.isEmpty {
+                    Button { text = "" } label: {
+                        Icon("close", 12, .quiet).frame(width: 22, height: 22)
+                            .background(Design.Palette.tint, in: .circle)
+                            .frame(width: Design.Size.tap, height: Design.Size.tap)
                     }
-                    if item.canLoadObject(ofClass: URL.self) {
-                        _ = item.loadObject(ofClass: URL.self) { link, _ in put(link?.absoluteString) }
-                    } else {
-                        _ = item.loadObject(ofClass: String.self) { found, _ in put(found) }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("Clear")
+                } else if pastes {
+                    // iOS's own button, because any other one makes iOS ask for permission first.
+                    // A copied link can be a web address, text or both.
+                    PasteButton(supportedContentTypes: [.url, .plainText]) { @Sendable [text = $text] copied in
+                        guard let item = copied.first else { return }
+                        @Sendable func put(_ found: String?) {
+                            guard let found else { return }
+                            Task { @MainActor in text.wrappedValue = found }
+                        }
+                        if item.canLoadObject(ofClass: URL.self) {
+                            _ = item.loadObject(ofClass: URL.self) { link, _ in put(link?.absoluteString) }
+                        } else {
+                            _ = item.loadObject(ofClass: String.self) { found, _ in put(found) }
+                        }
                     }
+                    .labelStyle(.titleOnly)
+                    .buttonBorderShape(.capsule)
+                    .tint(Design.Palette.action)
                 }
-                .labelStyle(.titleOnly)
-                .buttonBorderShape(.capsule)
-                .tint(.teal)
-            }
             }
             .padding(.horizontal, Design.Space.md)
             .frame(minHeight: Design.Size.field)
             .card(Design.Radius.field, border: isWrong ? Design.Palette.destructive : nil)
             .overlay {
-                if focused {
+                if (focus ?? $focused).wrappedValue {
                     RoundedRectangle(cornerRadius: Design.Radius.field + 2)
                         .strokeBorder(Design.Palette.focus, lineWidth: 2).padding(-4)
                         .allowsHitTesting(false)
@@ -228,37 +229,11 @@ struct QuestionDialog: View {
     var body: some View {
         ZStack {
             Design.Palette.modalScrim.ignoresSafeArea().onTapGesture { if !isWorking { close() } }.accessibilityHidden(true)
-            ScrollView {
-              VStack(spacing: Design.Space.sm) {
-                Icon(question.icon, 23, question.isRed ? Design.Palette.destructive : .ink)
-                    .frame(width: 47, height: 47).background(Design.Palette.tint, in: .circle)
-                Text(question.title).type(.title).multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
-                Text(problem ?? question.text).type(.body, problem == nil ? .quiet : Design.Palette.destructive)
-                    .multilineTextAlignment(.center)
-                VStack(spacing: Design.Space.xs) {
-                    let fill = question.isRed ? Design.Palette.destructive : Design.Palette.action
-                    button(question.yes, Design.Palette.onAction, fill) {
-                        isWorking = true
-                        Task {
-                            do {
-                                try await question.act()
-                                close()
-                            } catch { problem = GroupProblem(any: error).message }
-                            isWorking = false
-                        }
-                    }
-                    button("Cancel", .ink, Design.Palette.tint, action: close)
-                }
-                .padding(.top, 5)
-                .disabled(isWorking)
-                .opacity(isWorking ? 0.6 : 1)
-              }
-              .padding(Design.Space.lg)
+            ViewThatFits(in: .vertical) {
+                panel.fixedSize(horizontal: false, vertical: true)
+                ScrollView { panel }.scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: 330)
-            .fixedSize(horizontal: false, vertical: true)
             .background(Color.surface, in: .rect(cornerRadius: Design.Radius.alert))
             .padding(Design.Space.md)
             .accessibilityAddTraits(.isModal)
@@ -267,6 +242,37 @@ struct QuestionDialog: View {
         }
         // In the middle of the screen, not of what the bars leave free.
         .ignoresSafeArea()
+    }
+
+    private var panel: some View {
+        VStack(spacing: Design.Space.sm) {
+            Icon(question.icon, 23, question.isRed ? Design.Palette.destructive : .ink)
+                .frame(width: 47, height: 47).background(Design.Palette.tint, in: .circle)
+            Text(question.title).type(.title).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            if let problem {
+                ProblemText(text: problem)
+            } else {
+                Text(question.text).type(.body, .quiet).multilineTextAlignment(.center)
+            }
+            VStack(spacing: Design.Space.xs) {
+                let fill = question.isRed ? Design.Palette.destructive : Design.Palette.action
+                button(question.yes, Design.Palette.onAction, fill) {
+                    isWorking = true
+                    Task {
+                        do {
+                            try await question.act()
+                            close()
+                        } catch { problem = GroupProblem(any: error).message }
+                        isWorking = false
+                    }
+                }
+                button("Cancel", .ink, Design.Palette.tint, action: close)
+            }
+            .disabled(isWorking)
+            .opacity(isWorking ? 0.6 : 1)
+        }
+        .padding(Design.Space.lg)
     }
 
     private func button(_ title: String, _ color: Color, _ fill: Color, action: @escaping () -> Void) -> some View {
@@ -282,6 +288,7 @@ struct QuestionDialog: View {
 extension View {
     func asks(_ question: Binding<Question?>) -> some View {
         accessibilityHidden(question.wrappedValue != nil)
+            .allowsHitTesting(question.wrappedValue == nil)
             .overlay { if let asked = question.wrappedValue { QuestionDialog(question: asked) { question.wrappedValue = nil } } }
     }
 }
@@ -296,14 +303,10 @@ struct Cover: View {
     let look: Int
     let size: CGFloat
 
-    nonisolated static let count = 4
-    private static let looks: [(sky: UInt32, low: UInt32, sun: UInt32, far: UInt32, near: UInt32)] = [
-        (0x9FC3D6, 0xE9F0EE, 0xFFF6DC, 0x6F93A3, 0x2F5D5B), (0xB9D7C6, 0xEFF5E8, 0xFFF3CF, 0x6FA287, 0x2E6048),
-        (0xE8C6A8, 0xF9EBDD, 0xFFF8E8, 0xB5806A, 0x6B4A52), (0xA9B8DC, 0xEDE7F1, 0xFFF1E0, 0x7580AE, 0x39426E),
-    ]
+    nonisolated static let count = Design.Palette.placeholderCovers.count
 
     var body: some View {
-        let look = Self.looks[look % Self.count]
+        let look = Design.Palette.placeholderCovers[look % Self.count]
         Canvas { context, canvas in
             let s = canvas.width
             func hill(_ points: [(CGFloat, CGFloat)]) -> Path {

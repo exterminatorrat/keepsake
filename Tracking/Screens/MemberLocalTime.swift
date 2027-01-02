@@ -89,14 +89,17 @@ struct MemberLocalTime: View {
 
     var body: some View {
         if let clock = RemoteClock(now: now, zone: zone, viewer: .autoupdatingCurrent, locale: locale) {
-            Text("\(clock.time) · \(clock.zone)")
-                .mapType(.clock)
-                .foregroundStyle(Color.ink)
+            Text("\(clock.time) \(clock.zone)")
+                .monospacedDigit()
+                .type(.clock)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .frame(minHeight: 37)
+                .padding(.leading, 44)
+                .padding(.trailing, 17)
+                .padding(.vertical, Design.Space.xs)
+                .frame(minHeight: Design.Size.tap)
+                .overlay(alignment: .leading) { Icon("clock", 19).padding(.leading, 17) }
                 .background(Color.surface, in: .capsule)
+                .raised(.float)
                 .accessibilityLabel("\(person.name)’s local time: \(clock.time), \(clock.zone)")
                 .accessibilityIdentifier("member-local-time")
         }

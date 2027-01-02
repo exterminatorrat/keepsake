@@ -34,7 +34,8 @@ struct AccountScreen: View {
                     Icon("chevron.settings", 15, Design.Palette.secondary).offset(y: 1)
                 }
                 .padding(.horizontal, 15)
-                .frame(height: 113)
+                .padding(.vertical, Design.Space.sm)
+                .frame(minHeight: 113)
                 .card()
             }
             .buttonStyle(PressStyle())
@@ -55,8 +56,9 @@ struct AccountScreen: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 16)
-                .frame(height: 57)
-                .background(Design.Palette.tint, in: .rect(cornerRadius: 18, style: .circular))
+                .padding(.vertical, Design.Space.xs)
+                .frame(minHeight: 57)
+                .card()
             }
             .buttonStyle(PressStyle())
             .padding(.top, 23)
@@ -76,7 +78,8 @@ struct AccountScreen: View {
                     }
                     .padding(.leading, 17)
                     .padding(.trailing, 11)
-                    .frame(height: 59)
+                    .padding(.vertical, Design.Space.xs)
+                    .frame(minHeight: 59)
                     .overlay(alignment: .bottom) { if name != rows.last?.1 { Design.Palette.divider.frame(height: 1).padding(.leading, 55) } }
                 }
                 .buttonStyle(PressStyle())
@@ -99,8 +102,7 @@ struct NameScreen: View {
     var body: some View {
         PlainPage(icon: "pencil", title: isNew ? "What should people call you?" : "Your name",
                   text: "Everyone in your groups sees this name on the map.", back: isNew ? nil : { dismiss() }) {
-            BigField(prompt: "Your name", text: $name)
-                .focused($isTyping)
+            BigField(prompt: "Your name", text: $name, focus: $isTyping)
                 .textContentType(.givenName)
                 .submitLabel(.done)
                 .onSubmit(submit)
@@ -137,7 +139,7 @@ struct SignInScreen: View {
         switch form.step {
         case .email:
             PlainPage(icon: "mail", title: "Sign in to Keepsake", text: "We’ll email you a link. No password, and no account to set up first.") {
-                BigField(prompt: "Email", text: $email)
+                BigField(prompt: "Email", text: $email, isWrong: form.errorMessage != nil)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -171,7 +173,7 @@ struct SignInScreen: View {
                         Task { await sendCode(form.email) }
                     } label: {
                         Text(wait > 0 ? "Send a new email in \(wait) s" : "Send a new email").type(.button, wait > 0 ? Design.Palette.secondary : .teal)
-                            .frame(height: 44)
+                            .frame(minHeight: Design.Size.tap)
                     }
                     .buttonStyle(PressStyle())
                     .disabled(wait > 0 || form.isWorking)

@@ -134,28 +134,28 @@ struct HomeSheet: View {
     }
 
     private var segments: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 10) {
-                segment("people", "People", selected: true) {
-                    if progress < 1 { toggle() }
-                }
-                segment("chat", "Chat") { comesLater("Chat") }
-                segment("pin", "Saved Places") { comesLater("Saved Places") }
-                segment("calendar", "Group activity") { open(.activity) }
-                segment("manage", "Manage group") { open(.page(group.id == Activities.you ? .start : .manage)) }
+        HStack(spacing: Design.Size.controlGap) {
+            segment("people", "People", selected: true) {
+                if progress < 1 { toggle() }
             }
-            .padding(.horizontal, Design.Space.lg)
+            segment("chat", "Chat") { comesLater("Chat") }
+            segment("pin", "Saved Places") { comesLater("Saved Places") }
+            segment("calendar", "Group activity") { open(.activity) }
+            segment("manage", "Manage group") { open(.page(group.id == Activities.you ? .start : .manage)) }
+            Spacer(minLength: 0)
         }
-        .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .padding(.horizontal, min(Design.Space.lg, max(Design.Space.sm, (stage.size.width - 280) / 2)))
     }
 
     private func segment(_ icon: String, _ name: String, selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Icon(icon, 23, selected ? .surface : .quiet)
-                if selected { Text(name).type(.button, .surface, wraps: false) }
+                if selected, textSize < .xxxLarge, stage.size.width >= 390 {
+                    Text(name).type(.button, .surface, wraps: false)
+                }
             }
-            .padding(.horizontal, selected ? Design.Space.md : 0)
+            .padding(.horizontal, selected && textSize < .xxxLarge ? Design.Space.sm : 0)
             .frame(minWidth: 48, minHeight: 40)
             .background(selected ? Color.ink : .surface, in: .capsule)
             .raised(.row, enabled: !selected)
@@ -165,6 +165,7 @@ struct HomeSheet: View {
         .buttonStyle(PressStyle())
         .accessibilityLabel(name)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Label(name, image: icon) }
     }
 
     private var today: some View {
@@ -248,33 +249,11 @@ struct GroupPicker: View {
 
     var body: some View {
         VStack(spacing: Design.Space.xs) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                        Button { choose(group.id) } label: {
-                            HStack(spacing: Design.Space.sm) {
-                                AvatarStack(looks: Array(looks[index].prefix(2)), size: 37, step: 23, border: 2)
-                                    .frame(width: 60, alignment: .leading)
-                                Text(group.name).type(.row)
-                                Spacer(minLength: 0)
-                                if group.id == selected {
-                                    Icon("check", 18, Design.Palette.action).frame(width: 24)
-                                }
-                            }
-                            .padding(.vertical, Design.Space.xxs)
-                            .padding(.horizontal, Design.Space.xs)
-                            .frame(minHeight: Design.Size.pickerRow)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(PressStyle())
-                        .accessibilityLabel(group.name)
-                        .accessibilityValue(group.members)
-                        .accessibilityAddTraits(group.id == selected ? .isSelected : [])
-                    }
-                }
+            ViewThatFits(in: .vertical) {
+                rows.fixedSize(horizontal: false, vertical: true)
+                ScrollView { rows }.scrollBounceBehavior(.basedOnSize)
             }
-            .frame(maxHeight: textSize.isAccessibilitySize ? 270 : min(228, CGFloat(groups.count) * Design.Size.pickerRow))
-            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: textSize.isAccessibilitySize ? 270 : 228)
             let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 action("Create group", .create)
@@ -285,6 +264,30 @@ struct GroupPicker: View {
         .padding(.bottom, Design.Space.md)
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("circle-picker")
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                Button { choose(group.id) } label: {
+                    HStack(spacing: Design.Space.sm) {
+                        AvatarStack(looks: Array(looks[index].prefix(2)), size: 37, step: 23, border: 2)
+                            .frame(width: 60, alignment: .leading)
+                        Text(group.name).type(.row)
+                        Spacer(minLength: 0)
+                        if group.id == selected { Icon("check", 18, Design.Palette.action).frame(width: 24) }
+                    }
+                    .padding(.vertical, Design.Space.xxs)
+                    .padding(.horizontal, Design.Space.xs)
+                    .frame(minHeight: Design.Size.pickerRow)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(group.name)
+                .accessibilityValue(group.members)
+                .accessibilityAddTraits(group.id == selected ? .isSelected : [])
+            }
+        }
     }
 
     private func action(_ name: String, _ page: GroupPage) -> some View {
@@ -298,6 +301,28 @@ struct GroupPicker: View {
                 .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
+    }
+}
+
+struct GroupTitleLabel: View {
+    let name: String
+    let expanded: Bool
+    var maximumWidth: CGFloat
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image("Fold").resizable().scaledToFit().frame(width: 23, height: 23)
+                .clipShape(.rect(cornerRadius: 5)).accessibilityHidden(true)
+            Text(name.trimmingCharacters(in: .whitespacesAndNewlines))
+                .type(.row, wraps: false)
+                .layoutPriority(-1)
+            Icon(expanded ? "chevron.up" : "chevron.down", 17)
+        }
+        .padding(.horizontal, Design.Space.sm)
+        .frame(maxWidth: maximumWidth)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: Design.Size.tap)
+        .contentShape(.rect)
     }
 }
 

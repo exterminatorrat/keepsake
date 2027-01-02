@@ -52,11 +52,17 @@ jobs:
             sleep "${3:-9}"
             xcrun simctl io "$DEVICE" screenshot "pictures/$2.png"
           }
+          xcrun simctl ui "$DEVICE" appearance light
           shoot map warm-up 30 && rm pictures/warm-up.png
-          for screen in map expanded people-compact member-card detail activity day journey selector settings interaction-map interaction-compact interaction-remote; do
+          for screen in map expanded people-compact member-card detail activity day journey visit selector settings interaction-map interaction-compact interaction-remote sign-in create join manage account location-sharing location-access offline paused last-known not-shared; do
             shoot "$screen" "$screen"
           done
-          xcrun simctl ui "$DEVICE" content_size accessibility-large
+          xcrun simctl ui "$DEVICE" appearance dark
+          for screen in interaction-map member-card interaction-remote detail selector settings; do shoot "$screen" "$screen-dark"; done
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl ui "$DEVICE" content_size extra-extra-extra-large
+          for screen in map detail settings; do shoot "$screen" "$screen-xxxl"; done
+          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
           for screen in map detail activity day selector settings interaction-remote; do shoot "$screen" "$screen-large-text"; done
           xcrun simctl ui "$DEVICE" content_size large
       - name: Exercise and record map interactions

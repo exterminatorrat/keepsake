@@ -33,31 +33,33 @@ struct Pin: View {
     var glows = true
     var mapPhotoDiameter: CGFloat? = nil
 
-    /// Circle, picture, dot, the dot's corner, its border, its color.
-    private var spec: (CGFloat, CGFloat, CGFloat, CGPoint, CGFloat, UInt32) {
-        switch style {
-        case .home: (49, 45, 11, CGPoint(x: 35, y: 35), 1.5, 0x31AD69)
-        case .homeSelected: (73, 64, 20, CGPoint(x: 49, y: 50), 2, 0x31AD69)
-        case .expanded: (53, 47, 11, CGPoint(x: 41, y: 41), 1.5, 0x08776E)
-        case .member: (45, 39, 11, CGPoint(x: 33, y: 33), 1.5, 0x08776E)
-        case .memberSelected: (65, 59, 17, CGPoint(x: 44, y: 47), 2, 0x35A86C)
-        }
-    }
-
     var body: some View {
-        let (size, photo, dot, corner, border, color) = spec
         let selected = style == .homeSelected || style == .memberSelected
-        Avatar(look: person.look, size: photo)
-            .frame(width: size, height: size)
-            .background(.white, in: .circle)
-            .shade(selected ? 0x08776E : 0x252A3C, glows ? selected ? 0.29 : 0.23 : 0, y: selected ? 0 : 3, blur: selected ? 15 : 11)
-            .overlay(alignment: .topLeading) {
-                if isLive {
-                    Circle().fill(Color(hex: color)).strokeBorder(.white, lineWidth: border)
-                        .frame(width: dot, height: dot).offset(x: corner.x, y: corner.y)
+        let size = selected ? Design.Size.selectedPin : mapPhotoDiameter ?? Design.Size.pin
+        let ring = selected ? Design.Palette.iris : Design.Palette.memberRings[person.look % Design.Palette.memberRings.count]
+        Avatar(look: person.look, size: size - 10)
+            .padding(2).background(Design.Palette.avatarKeyline, in: .circle)
+            .padding(3).background(ring, in: .circle)
+            .overlay { Circle().strokeBorder(Design.Palette.avatarKeyline, lineWidth: 1) }
+            .raised(.float, enabled: glows)
+            .background {
+                if selected, glows {
+                    Circle().fill(Design.Palette.iris.opacity(0.14)).frame(width: size + 42, height: size + 42)
                 }
             }
-            .scaleEffect(mapPhotoDiameter.map { $0 / photo } ?? 1)
+            .overlay(alignment: .bottom) {
+                if glows {
+                    VStack(spacing: 1) {
+                        UnevenRoundedRectangle(bottomLeadingRadius: 3, bottomTrailingRadius: 3)
+                            .fill(ring).frame(width: 8, height: 8).rotationEffect(.degrees(45))
+                        Circle().fill(isLive ? ring : Design.Palette.offline)
+                            .strokeBorder(Design.Palette.avatarKeyline, lineWidth: 1.5)
+                            .frame(width: 10, height: 10)
+                    }
+                    .offset(y: 17)
+                    .allowsHitTesting(false)
+                }
+            }
     }
 }
 
@@ -154,8 +156,8 @@ struct TabBar: View {
                                 .keyframeAnimator(initialValue: CGFloat(0), trigger: bounce) { content, lift in
                                     content.offset(y: -3 * lift).scaleEffect(1 + 0.12 * lift)
                                 } keyframes: { _ in
-                                    CubicKeyframe(1, duration: 0.16)
-                                    CubicKeyframe(0, duration: 0.16)
+                                    CubicKeyframe(1, duration: Design.Motion.tabHalf)
+                                    CubicKeyframe(0, duration: Design.Motion.tabHalf)
                                 }
                                 .accessibilityHidden(true)
                         } else {
@@ -189,27 +191,34 @@ extension EnvironmentValues {
 struct LaterDialog: View {
     let name: String
     let close: () -> Void
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         ZStack {
-            Color(hex: 0x17172F, 0.38).ignoresSafeArea().onTapGesture(perform: close)
-            VStack(spacing: 12) {
-                Icon("clock", 23).frame(width: 47, height: 47).background(Color.mint, in: .circle)
-                Text("\(name) comes later").inter(20, 720, line: 26, tracking: -0.36, wraps: true).multilineTextAlignment(.center)
-                Text("This version is about seeing each other and each day’s activity.")
-                    .inter(14, 460, Color(hex: 0x656C80), line: 18, wraps: true).multilineTextAlignment(.center)
-                Button(action: close) {
-                    Text("OK").inter(15, 650, .white, line: 20).frame(maxWidth: .infinity).frame(height: 48)
-                        .background(Color(hex: 0x172132), in: .rect(cornerRadius: 14, style: .circular))
-                }
-                .buttonStyle(PressStyle())
-                .padding(.top, 5)
+            Design.Palette.modalScrim.ignoresSafeArea().onTapGesture(perform: close).accessibilityHidden(true)
+            ViewThatFits(in: .vertical) {
+                panel.fixedSize(horizontal: false, vertical: true)
+                ScrollView { panel }.scrollBounceBehavior(.basedOnSize)
             }
-            .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
-            .frame(width: 330)
-            .background(.white, in: .rect(cornerRadius: 23, style: .circular))
+            .frame(maxWidth: 330)
+            .background(Color.surface, in: .rect(cornerRadius: Design.Radius.alert))
+            .padding(Design.Space.md)
             .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape, close)
+            .onAppear { titleFocused = true }
         }
+    }
+
+    private var panel: some View {
+        VStack(spacing: Design.Space.sm) {
+            Icon("clock", 23).frame(width: 47, height: 47).background(Design.Palette.tint, in: .circle)
+            Text("\(name) comes later").type(.title).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            Text("This version is about seeing each other and each day’s activity.")
+                .type(.body, .quiet).multilineTextAlignment(.center)
+            WideButton(title: "OK", action: close)
+        }
+        .padding(Design.Space.lg)
     }
 }
 

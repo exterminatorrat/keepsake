@@ -32,12 +32,17 @@ enum Design {
         static let destructive = adaptive(0xAB243D, 0xFF9CAD)
         static let batteryBar = adaptive(0x2DA36B, 0x6BDCA1)
         static let notification = adaptive(0xF05547, 0xFF94A2)
+        static let offlineScrim = Color(hex: 0x181521, 0.16)
         static let sheetScrim = Color(hex: 0x181521, 0.49)
         static let modalScrim = Color(hex: 0x181521, 0.69)
         static let grabber = secondary.opacity(0.35)
         static let avatarKeyline = Color.white
         static let memberRings: [Color] = [0x7569F6, 0x3784DC, 0xE46E52, 0x299583, 0xA15BC1, 0x976530]
             .map { Color(hex: $0) }
+        static let placeholderCovers: [(sky: UInt32, low: UInt32, sun: UInt32, far: UInt32, near: UInt32)] = [
+            (0x9FC3D6, 0xE9F0EE, 0xFFF6DC, 0x6F93A3, 0x2F5D5B), (0xB9D7C6, 0xEFF5E8, 0xFFF3CF, 0x6FA287, 0x2E6048),
+            (0xE8C6A8, 0xF9EBDD, 0xFFF8E8, 0xB5806A, 0x6B4A52), (0xA9B8DC, 0xEDE7F1, 0xFFF1E0, 0x7580AE, 0x39426E),
+        ]
     }
 
     enum Space {
@@ -62,6 +67,8 @@ enum Design {
     }
 
     enum Size {
+        static let referenceWidth: CGFloat = 402
+        static let referenceHeight: CGFloat = 874
         static let tap: CGFloat = 44
         static let button: CGFloat = 48
         static let field: CGFloat = 52
@@ -79,6 +86,15 @@ enum Design {
         static let settingsSection: CGFloat = 32
         static let pickerRow: CGFloat = 57
         static let pickerAction: CGFloat = 40
+        static let mapInset: CGFloat = 14
+        static let controlGap: CGFloat = 10
+        static let edgeSpacing: CGFloat = 3
+        static let edgeMerge: CGFloat = 46
+        static let edgeInset: CGFloat = 3
+        static let homeRest: CGFloat = 491
+        static let homeCompact: CGFloat = 586
+        static let memberMiddle: CGFloat = 493
+        static let memberCompact: CGFloat = 634
     }
 
     enum Shadow {
@@ -128,7 +144,7 @@ enum Design {
         static let press = out(0.09)
         static let selection = out(0.18)
         static let alert = out(0.18)
-        static let tab = out(0.32)
+        static let tabHalf = 0.16
     }
 }
 
@@ -158,8 +174,8 @@ enum MapStyleTokens {
     static let pickerRadius = Design.Radius.picker
     static let cardInset = Design.Space.lg
     static let pageGutter: CGFloat = 10
-    static let pinTarget: CGFloat = 60
-    static let mapAvatarDiameter: CGFloat = 60
+    static let pinTarget = Design.Size.selectedPin
+    static let mapAvatarDiameter = Design.Size.pin
     static let memberTitleCompact: CGFloat = 30
     static let memberTitleExpanded: CGFloat = 30
     static let memberTitleWeight: CGFloat = 900

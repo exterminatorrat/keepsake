@@ -56,7 +56,7 @@ struct GroupActivity: View {
             Spacer()
         }
         .padding(EdgeInsets(top: 26, leading: 16, bottom: 14, trailing: 16))
-        .frame(height: 97)
+        .frame(minHeight: 97)
         .overlay(alignment: .bottom) { Design.Palette.divider.frame(height: 1).offset(y: 1) }
         .padding(.bottom, 1)
     }
@@ -67,28 +67,43 @@ struct WeekPicker: View {
     @Binding var date: Date
     let now: Date
     let calendar: Calendar
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(spacing: 0) {
+        if textSize >= .xxxLarge {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { week }
+                    .scrollIndicators(.hidden)
+                    .onAppear { proxy.scrollTo(0, anchor: .center) }
+                    .onChange(of: date) { _, _ in proxy.scrollTo(0, anchor: .center) }
+            }
+        } else { week }
+    }
+
+    private var week: some View {
+        HStack(spacing: textSize >= .xxxLarge ? Design.Space.xs : 0) {
             ForEach(-4..<3, id: \.self) { offset in
                 let day = calendar.date(byAdding: .day, value: offset, to: date) ?? date
                 let isFuture = calendar.startOfDay(for: day) > now
                 Button { date = day } label: {
                     VStack(spacing: 2) {
-                        Text(label(day, .dateTime.weekday(.abbreviated))).type(.tab, offset == 0 ? .teal : Design.Palette.secondary)
-                        Text(label(day, .dateTime.day())).type(.row, offset == 0 ? .teal : Design.Palette.ink)
+                        Text(label(day, .dateTime.weekday(.abbreviated))).type(.tab, offset == 0 ? .ink : .quiet)
+                        Text(label(day, .dateTime.day())).type(.row, .ink)
                     }
-                    .frame(width: 45, height: 52)
-                    .background(offset == 0 ? Color.mint : .clear, in: .rect(cornerRadius: 19, style: .circular))
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, Design.Space.xxs).padding(.vertical, Design.Space.xs)
+                    .frame(minWidth: Design.Size.tap, minHeight: 52)
+                    .background(offset == 0 ? Design.Palette.tint : .clear, in: .capsule)
                 }
                 .buttonStyle(PressStyle())
                 .disabled(isFuture)
                 .accessibilityLabel(label(day, .dateTime.weekday(.wide).month(.wide).day()))
                 .accessibilityAddTraits(offset == 0 ? .isSelected : [])
+                .id(offset)
                 if offset < 2 { Spacer(minLength: 0) }
             }
         }
-        .frame(height: 56)
+        .frame(minHeight: 56)
     }
 
     private func label(_ day: Date, _ style: Date.FormatStyle) -> String {
@@ -113,6 +128,8 @@ private struct DateButton: View {
                 Text(Words.day(date, person.timeZone)).type(.meta, Design.Palette.secondary)
                 if hasChevron { Icon("chevron.date", 16, .teal) }
             }
+            .frame(minHeight: Design.Size.tap)
+            .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
         .accessibilityHint("Opens a calendar")
@@ -138,26 +155,25 @@ struct DayHistoryScreen: View {
     @State var date: Date
     let open: (Route) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         GeometryReader { proxy in
             let stage = MapHome.stage(proxy)
             let day = activities.day(person, in: group.id, on: date)
             VStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    RoundButton(icon: "back.day", label: "Back", color: Design.Palette.ink) { dismiss() }.offset(x: 16, y: 28)
-                    HStack(spacing: 12) {
-                        Avatar(look: person.look, size: 53)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(person.isYou ? "Your day" : person.name).type(.title, Design.Palette.ink)
-                                .accessibilityAddTraits(.isHeader)
-                            DateButton(date: $date, now: activities.now, person: person)
-                        }
+                HStack(alignment: .top, spacing: Design.Space.sm) {
+                    RoundButton(icon: "back.day", label: "Back") { dismiss() }
+                    if textSize < .xxxLarge { Avatar(look: person.look, size: 53) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(person.isYou ? "Your day" : person.name).type(.title).accessibilityAddTraits(.isHeader)
+                        DateButton(date: $date, now: activities.now, person: person)
                     }
-                    .offset(x: 80, y: 28)
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal, Design.Space.md).padding(.top, Design.Space.xl)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                .frame(height: 107, alignment: .top)
+                .frame(minHeight: 107, alignment: .top)
                 WeekPicker(date: $date, now: activities.now, calendar: person.calendar).padding(.horizontal, 24)
                 content(day, stage: stage)
             }
@@ -172,7 +188,8 @@ struct DayHistoryScreen: View {
         switch day {
         case .loading: LoadBlock(what: "this day", retry: nil).padding(.top, 180)
         case .failed: LoadBlock(what: "this day") { Task { await activities.load(person, in: group.id, on: date) } }.padding(.top, 120)
-        case .notShared: notShared.padding(.top, 117)
+        case .notShared:
+            ScrollView { notShared.padding(.vertical, textSize >= .xxxLarge ? 24 : 97) }
         case .ready(let items):
             let rows = items.rows
             if rows.isEmpty {
@@ -197,19 +214,23 @@ struct DayHistoryScreen: View {
         let isTeal = isFirst && item.isJourney
         let (title, detail) = words(item, roads)
         return Button { open(.item(item.journeyAfterLeaving(in: activities.items(person, in: group.id, on: date)) ?? item)) } label: {
-            HStack(spacing: 9) {
-                Text(Words.time(item.start, person.timeZone)).type(.meta, Design.Palette.secondary).frame(width: 65, alignment: .leading)
-                TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 79)
+            HStack(spacing: Design.Space.xs) {
+                if textSize < .xxxLarge {
+                    Text(Words.time(item.start, person.timeZone)).type(.meta, .quiet).frame(width: 65, alignment: .leading)
+                    TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 79)
+                }
                 Icon(item.rowIcon, 20, isTeal ? .teal : Design.Palette.ink).frame(width: 40, height: 40)
-                    .background(isTeal ? Color.mint : Design.Palette.tint, in: .circle)
+                    .background(Design.Palette.tint, in: .rect(cornerRadius: Design.Radius.tile))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).type(.caption, Design.Palette.ink)
-                    Text(detail).type(.meta, Design.Palette.secondary)
+                    Text(title).type(.row)
+                    Text(detail).type(.meta, .quiet)
+                    if textSize >= .xxxLarge { Text(Words.time(item.start, person.timeZone)).type(.meta, .quiet) }
                 }
                 Spacer(minLength: 0)
                 Icon("chevron.right", 16, Design.Palette.secondary)
             }
-            .frame(height: 79)
+            .padding(.vertical, Design.Space.xxs)
+            .frame(minHeight: 79)
             .overlay(alignment: .bottom) { if !isLast { Design.Palette.divider.frame(height: 1) } }
         }
         .buttonStyle(PressStyle())
@@ -233,16 +254,14 @@ struct DayHistoryScreen: View {
 
     private var notShared: some View {
         VStack(spacing: 12) {
-            Text("History isn’t shared").type(.heading, Design.Palette.ink)
+            Icon("lock", 40, Design.Palette.offline)
+            Text("History isn’t shared").type(.heading).accessibilityAddTraits(.isHeader)
             Text("\(person.name) hasn’t shared activity for this day with \(group.name). Live location is controlled separately.")
-                .type(.caption, Design.Palette.secondary).multilineTextAlignment(.center).frame(width: 298)
-            Button { dismiss() } label: {
-                Text("Back to member").type(.caption, Design.Palette.onAction).frame(width: 220, height: 47)
-                    .background(Design.Palette.action, in: .rect(cornerRadius: 14, style: .circular))
-            }
-            .buttonStyle(PressStyle())
+                .type(.body, .quiet).multilineTextAlignment(.center)
+            WideButton(title: "Back to member") { dismiss() }.frame(maxWidth: 250)
         }
-        .frame(width: 332)
+        .frame(maxWidth: 332)
+        .padding(.horizontal, Design.Space.xl)
     }
 }
 
@@ -349,7 +368,7 @@ struct GroupDayScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 31)
                 }
-                .frame(height: 146, alignment: .top)
+                .frame(minHeight: 146, alignment: .top)
                 WeekPicker(date: $date, now: activities.now, calendar: members[0].calendar).padding(.horizontal, 24)
                 if rows.isEmpty {
                     if isLoading { LoadBlock(what: "this day", retry: nil).padding(.top, 140) } else {
@@ -398,7 +417,8 @@ struct GroupDayScreen: View {
                 Spacer(minLength: 0)
                 Icon("chevron.right", 16, Design.Palette.secondary)
             }
-            .frame(height: 77)
+            .padding(.vertical, Design.Space.xs)
+            .frame(minHeight: 77)
             .overlay(alignment: .bottom) { if !isLast { Design.Palette.divider.frame(height: 1) } }
         }
         .buttonStyle(PressStyle())

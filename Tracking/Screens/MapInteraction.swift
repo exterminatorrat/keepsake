@@ -54,11 +54,11 @@ struct MapEdgeLayout {
         let compactness: CGFloat
     }
 
-    static let diameter: CGFloat = 22
-    static let touch: CGFloat = 44
-    static let spacing: CGFloat = 3
-    static let mergeDistance: CGFloat = 46
-    static let inset: CGFloat = 3
+    static let diameter = Design.Size.edgeAvatar
+    static let touch = Design.Size.tap
+    static let spacing = Design.Size.edgeSpacing
+    static let mergeDistance = Design.Size.edgeMerge
+    static let inset = Design.Size.edgeInset
 
     static func attribution(atFloor floor: CGFloat, actualMapFloor: CGFloat) -> CGRect {
         CGRect(x: 0, y: min(floor, actualMapFloor) - 38, width: 112, height: abs(floor - actualMapFloor) + 38)

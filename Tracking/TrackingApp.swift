@@ -175,8 +175,8 @@ struct RecordingControls: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(status).font(.headline)
-                    if let problem = tracker.problem { Text(problem) }
+                    Text(status).type(.row)
+                    if let problem = tracker.problem { ProblemText(text: problem) }
                     if tracker.canStop {
                         Button(tracker.state == .unconfirmed ? "Verify Stop" : "Stop recording", role: .destructive) {
                             Task { await tracker.stop() }
@@ -246,6 +246,9 @@ struct RecordingControls: View {
                 }
                 if tracker.maintenanceFailed { Text("Storage cleanup is pending.") }
             }
+            .scrollContentBackground(.hidden)
+            .background(Design.Palette.canvas)
+            .tint(Design.Palette.action)
             .navigationTitle("Recording")
             .toolbar { Button("Done") { dismiss() } }
             .sheet(isPresented: $showReport) { HistoryReport(tracker: tracker) }

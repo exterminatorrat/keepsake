@@ -156,7 +156,11 @@ struct PressStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed && enabled ? Design.Palette.tint : .clear)
+            .overlay {
+                if configuration.isPressed && enabled {
+                    Design.Palette.ink.opacity(0.08).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
             .contentShape(.rect)
             .animation(reduceMotion ? nil : Design.Motion.press, value: configuration.isPressed)
     }
