@@ -123,16 +123,16 @@ struct MapHome: View {
             if accessible, memberID != nil { stop = .detail }
         }
         .onChange(of: ringRoster, initial: true) { _, roster in
-            guard !Demo.isOn, !isAlone else { return }
+            guard let roster else { return }
             let ordered = people.people(in: group.id) + [you]
             guard ordered.count == group.memberCount else { return }
             memberRings = MemberRingSlots(group: roster.group, orderedPeople: ordered).values
         }
         .onChange(of: showSettings) { wasOpen, open in
-            if wasOpen && !open && path.isEmpty { focusedHomeControl = .settings }
+            if UIAccessibility.isVoiceOverRunning, wasOpen && !open && path.isEmpty { focusedHomeControl = .settings }
         }
         .onChange(of: choosing) { _, _ in
-            if path.isEmpty { focusedHomeControl = .group }
+            if UIAccessibility.isVoiceOverRunning, path.isEmpty { focusedHomeControl = .group }
         }
     }
 
@@ -174,8 +174,9 @@ struct MapHome: View {
         let expectedCount: Int
     }
 
-    private var ringRoster: RingRoster {
-        RingRoster(group: group.id, people: people.people(in: group.id).map(\.id), expectedCount: group.memberCount)
+    private var ringRoster: RingRoster? {
+        guard !Demo.isOn, !isAlone else { return nil }
+        return RingRoster(group: group.id, people: people.people(in: group.id).map(\.id), expectedCount: group.memberCount)
     }
 
     private var you: Person {

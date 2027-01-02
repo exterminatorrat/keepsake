@@ -248,11 +248,9 @@ struct GroupPicker: View {
 
     var body: some View {
         VStack(spacing: Design.Space.xs) {
-            ViewThatFits(in: .vertical) {
-                rows.fixedSize(horizontal: false, vertical: true)
-                ScrollView { rows }.scrollBounceBehavior(.basedOnSize)
-            }
-            .frame(maxHeight: textSize.isAccessibilitySize ? 270 : 228)
+            ScrollView { rows }
+                .frame(maxHeight: textSize >= .xxxLarge ? 270 : min(285, CGFloat(groups.count) * Design.Size.pickerRow))
+                .scrollBounceBehavior(.basedOnSize)
             let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 action("Create group", .create)
@@ -310,17 +308,6 @@ struct GroupTitleLabel: View {
     var maximumWidth: CGFloat
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            label.fixedSize(horizontal: true, vertical: false)
-            label
-        }
-        .frame(maxWidth: maximumWidth)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(minHeight: Design.Size.tap)
-        .contentShape(.rect)
-    }
-
-    private var label: some View {
         HStack(spacing: 10) {
             Image("Fold").resizable().scaledToFit().frame(width: 23, height: 23)
                 .clipShape(.rect(cornerRadius: 5)).accessibilityHidden(true)
@@ -330,6 +317,9 @@ struct GroupTitleLabel: View {
             Icon(expanded ? "chevron.up" : "chevron.down", 17)
         }
         .padding(.horizontal, Design.Space.sm)
+        .frame(maxWidth: maximumWidth)
+        .frame(minHeight: Design.Size.tap)
+        .contentShape(.rect)
     }
 }
 
