@@ -34,6 +34,24 @@ struct MapInteractionTests {
         #expect((MapFlight.arc(hop: 15_000, destination: 2_000)?.travel ?? 1) < 1)
     }
 
+    @Test func cameraArcZoomsFromCurrentDistanceAndConvergesOnDestination() throws {
+        let arc = try #require(MapFlight.arc(hop: 10_000_000, destination: 4_000))
+        let distances = (0...24).map { arc.distance(from: 3_000, to: 4_000, at: Double($0) / 24) }
+        #expect(distances[0] == 3_000)
+        #expect(abs(distances[12] - arc.altitude) < 0.01)
+        #expect(distances[24] == 4_000)
+        #expect(zip(distances[0..<12], distances[1...12]).allSatisfy { $0 < $1 })
+        #expect(zip(distances[12..<24], distances[13...24]).allSatisfy { $0 > $1 })
+    }
+
+    @Test func onlyTheDestinationAndDeparturePrecedeOrdinaryPins() {
+        let destination = MapFlight.pinOrder(isSelected: true, isDeparture: false)
+        let departure = MapFlight.pinOrder(isSelected: false, isDeparture: true)
+        let ordinary = MapFlight.pinOrder(isSelected: false, isDeparture: false)
+        #expect(destination > departure)
+        #expect(departure > ordinary)
+    }
+
     @Test func edgeBadgesFollowBearingAndMerge() throws {
         let viewport = CGRect(x: 0, y: 100, width: 400, height: 300)
         let farLeft = CGPoint(x: -800, y: 250)
@@ -65,6 +83,16 @@ struct MapInteractionTests {
             #expect(!controls.intersects(target))
             #expect(!targets.dropFirst(index + 1).contains(where: { $0.intersects(target) }))
         }
+    }
+
+    @Test func lowerLeftBadgeClearsAttributionDuringSheetTravel() throws {
+        let viewport = CGRect(x: 0, y: 100, width: 390, height: 310)
+        let legal = MapEdgeLayout.attribution(atFloor: 410, actualMapFloor: 434)
+        let badges = MapEdgeLayout.badges(for: [CGPoint(x: -60, y: 650)], in: viewport, avoiding: [legal])
+        let badge = try #require(badges[0])
+        let touch = CGRect(x: badge.target.x - 22, y: badge.target.y - 22, width: 44, height: 44)
+        #expect(viewport.contains(touch))
+        #expect(!touch.intersects(legal))
     }
 
     @Test func zoneGridLooksUpLandAndOmitsOcean() throws {

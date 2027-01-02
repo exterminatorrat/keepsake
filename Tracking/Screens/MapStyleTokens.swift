@@ -15,11 +15,12 @@ enum MapStyleTokens {
     }
 
     static let memberSnap = Animation.spring(duration: 0.43, bounce: 0.04)
-    static let memberPresentation = Animation.easeOut(duration: 0.25)
+    static let chromeExit = Animation.easeIn(duration: 0.1)
+    static let chromeEnter = Animation.easeOut(duration: 0.15)
     static let detentSnap = Animation.spring(duration: 0.38, bounce: 0.08)
     static let mapReveal = Animation.easeOut(duration: 0.2)
-    static func cameraDepartureTime(_ travel: Double) -> Double { 0.34 + travel * 0.58 }
-    static func cameraArrivalTime(_ travel: Double) -> Double { 0.52 + travel * 0.9 }
+    static func cameraFlightTime(_ travel: Double) -> Double { 0.9 + travel * 1.55 }
+    static let cameraRetargetTime = 0.26
     static let circleOpen = Animation.easeOut(duration: 0.21)
     static let circleClose = Animation.easeOut(duration: 0.18)
     static let circleRevealOffset: CGFloat = -12

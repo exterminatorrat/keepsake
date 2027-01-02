@@ -66,6 +66,65 @@ enum Demo {
     #endif
 }
 
+#if DEBUG && targetEnvironment(simulator)
+@MainActor
+final class DemoCameraTrace {
+    private struct Sample: Encodable {
+        let seconds: Double
+        let latitude: Double
+        let longitude: Double
+        let distance: Double
+
+        init(_ camera: MapCamera, seconds: Double) {
+            self.seconds = seconds
+            latitude = camera.centerCoordinate.latitude
+            longitude = camera.centerCoordinate.longitude
+            distance = camera.distance
+        }
+    }
+
+    private struct Flight: Encodable {
+        let demo: String
+        let plannedSeconds: Double
+        let destination: Sample
+        let outcome: String
+        let samples: [Sample]
+    }
+
+    private var start: TimeInterval?
+    private var destination: Sample?
+    private var samples: [Sample] = []
+
+    func begin(camera: MapCamera, destination: MapCamera, seconds: Double) {
+        guard Demo.screen?.hasPrefix("interaction-") == true,
+              UserDefaults.standard.bool(forKey: "trace-camera") else { return }
+        finish("superseded")
+        start = ProcessInfo.processInfo.systemUptime
+        self.destination = Sample(destination, seconds: seconds)
+        samples = [Sample(camera, seconds: 0)]
+    }
+
+    func update(_ camera: MapCamera) {
+        guard let start else { return }
+        samples.append(Sample(camera, seconds: ProcessInfo.processInfo.systemUptime - start))
+    }
+
+    func finish(_ outcome: String) {
+        guard let destination, let demo = Demo.screen else { return }
+        start = nil
+        self.destination = nil
+        let flight = Flight(demo: demo, plannedSeconds: destination.seconds, destination: destination, outcome: outcome, samples: samples)
+        samples = []
+        guard var line = try? JSONEncoder().encode(flight) else { return }
+        line.append(0x0A)
+        let file = URL.documentsDirectory.appending(path: "flight-camera.jsonl")
+        var data = (try? Data(contentsOf: file)) ?? Data()
+        data.append(line)
+        try? data.write(to: file, options: .atomic)
+    }
+}
+#endif
+
 #if DEBUG
 private struct DemoRoot: View {
     let name: String

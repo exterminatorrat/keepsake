@@ -78,6 +78,11 @@ jobs:
           record member-paging testSwipeAcrossEveryHeight
           record edge-avatars testMapPanAndEdgeAvatarSelection
           record circle-and-settings testCircleAndSettingsOverTheSameMap
+          if container=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data); then
+            if [ -f "$container/Documents/flight-camera.jsonl" ]; then
+              cp "$container/Documents/flight-camera.jsonl" recordings/
+            fi
+          fi
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()

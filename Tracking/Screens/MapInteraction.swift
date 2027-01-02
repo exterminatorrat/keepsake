@@ -24,6 +24,14 @@ struct MapFlight: Equatable {
     struct Arc {
         let altitude: Double
         let travel: Double
+
+        func distance(from start: Double, to end: Double, at progress: Double) -> Double {
+            let peak = max(altitude, start, end)
+            let fraction = progress <= 0.5 ? progress * 2 : (1 - progress) * 2
+            let eased = fraction * fraction * (3 - 2 * fraction)
+            let base = max(1, progress <= 0.5 ? start : end)
+            return base * pow(peak / base, eased)
+        }
     }
 
     static func arc(hop: Double, destination: Double) -> Arc? {
@@ -33,6 +41,10 @@ struct MapFlight: Equatable {
     }
 
     func isCurrent(_ latest: Self?, cancelled: Bool) -> Bool { !cancelled && self == latest }
+
+    static func pinOrder(isSelected: Bool, isDeparture: Bool) -> Int {
+        isSelected ? 2 : isDeparture ? 1 : 0
+    }
 }
 
 struct MapEdgeLayout {
@@ -47,6 +59,10 @@ struct MapEdgeLayout {
     static let spacing: CGFloat = 3
     static let mergeDistance: CGFloat = 46
     static let inset: CGFloat = 3
+
+    static func attribution(atFloor floor: CGFloat, actualMapFloor: CGFloat) -> CGRect {
+        CGRect(x: 0, y: min(floor, actualMapFloor) - 38, width: 112, height: abs(floor - actualMapFloor) + 38)
+    }
 
     static func badges(for points: [CGPoint], in viewport: CGRect, avoiding obstacles: [CGRect]) -> [Badge?] {
         let half = touch / 2

@@ -47,6 +47,8 @@ final class MapInteractionUITests: XCTestCase {
         let name = app.staticTexts["member-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 8))
         XCTAssertEqual(name.label, "Leon")
+        XCTAssertTrue(app.buttons["circle-menu"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["member-local-time"].exists)
     }
 
     func testCircleAndSettingsOverTheSameMap() {
@@ -72,7 +74,7 @@ final class MapInteractionUITests: XCTestCase {
 
     private func open(_ screen: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", screen]
+        app.launchArguments = ["-demo", screen, "-trace-camera", "YES"]
         app.launch()
         return app
     }
