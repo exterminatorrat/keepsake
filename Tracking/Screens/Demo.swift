@@ -3,14 +3,20 @@ import MapKit
 import SwiftUI
 import UIKit
 
-/// Pictures of every designed state, for debug builds: `-demo member-card`, and `-boards YES` to leave out
-/// the status bar like the design's boards do. A release build is never a demo.
+/// The standalone Debug app opens the interaction map. Debug simulators also accept picture arguments.
 @MainActor
 enum Demo {
     #if DEBUG
-    static let screen = UserDefaults.standard.string(forKey: "demo")
-    static let isBoard = UserDefaults.standard.bool(forKey: "boards")
+    static let isStandalone = Bundle.main.bundleIdentifier == "com.exterminatorrat.keepsake.demo"
+    #if targetEnvironment(simulator)
+    static let screen = isStandalone ? "interaction-map" : UserDefaults.standard.string(forKey: "demo")
+    static let isBoard = !isStandalone && UserDefaults.standard.bool(forKey: "boards")
     #else
+    static let screen: String? = isStandalone ? "interaction-map" : nil
+    static let isBoard = false
+    #endif
+    #else
+    static let isStandalone = false
     static let screen: String? = nil
     static let isBoard = false
     #endif
@@ -22,6 +28,15 @@ enum Demo {
     /// Tuesday, September 29, 2026, at 9:41 AM in London. The design's own day.
     private static let morning = Date(timeIntervalSince1970: 1_790_671_260)
     private static let night = morning.addingTimeInterval(12 * 3600)
+
+    static func makeTracker() -> TrackingService {
+        let inputs = DemoRecorderInputs()
+        return TrackingService(
+            observer: LocationAuthorizationObserver(authorizationClient: inputs, servicesStatusSource: inputs),
+            upstream: inputs, openArchive: { _ in nil }, anchors: inputs, environment: inputs,
+            servicesEnabled: { false }, foreground: { false }
+        )
+    }
 
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
@@ -65,6 +80,34 @@ enum Demo {
     }
     #endif
 }
+
+#if DEBUG
+@MainActor
+private final class DemoRecorderInputs: LocationAuthorizationClient, LocationServicesStatusSource, WakeAnchoring,
+                                        TrackingSurroundings, RecorderLocationUpdateSource {
+    let authorization = LocationAuthorization.denied
+    let fullAccuracy = false
+    let isBackground = false
+    let isLowPower = false
+    let canRefreshInBackground = false
+    var onChange: (() -> Void)?
+    var onWake: ((WakeEvent) -> Void)?
+
+    func requestWhenInUseAuthorization() {}
+    nonisolated func servicesEnabled() async -> Bool { false }
+    func arm(around center: CLLocationCoordinate2D?) {}
+    func disarm() {}
+    func stayAwake(_ reason: String) -> @MainActor () -> Void { {} }
+    func begin() {}
+    func end() {}
+    func enableMotion() {}
+    func refreshMotion() {}
+    func conditions(precise: Bool) -> TrackingConditions {
+        TrackingConditions(precise: false, background: false, lowPower: false, lowBattery: false, thermalPressure: false, motion: nil)
+    }
+    func collect(_ receive: @escaping @MainActor (RecorderLocationUpdate) async -> Bool) async throws {}
+}
+#endif
 
 #if DEBUG && targetEnvironment(simulator)
 @MainActor

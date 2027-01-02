@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>Keepsake</string>
+    <string>$(KEEPSAKE_TRACKING_DISPLAY_NAME)</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -12,7 +12,7 @@
             <key>CFBundleURLName</key>
             <string>$(PRODUCT_BUNDLE_IDENTIFIER).sign-in</string>
             <key>CFBundleURLSchemes</key>
-            <array><string>keepsake</string></array>
+            <array><string>$(KEEPSAKE_TRACKING_URL_SCHEME)</string></array>
         </dict>
     </array>
     <key>NSLocationWhenInUseUsageDescription</key>
