@@ -119,6 +119,9 @@ struct MapHome: View {
         .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: phase) { continueStart() }
+        .onChange(of: textSize.isAccessibilitySize, initial: true) { _, accessible in
+            if accessible, memberID != nil { stop = .detail }
+        }
         .onChange(of: ringRoster, initial: true) { _, roster in
             guard !Demo.isOn, !isAlone else { return }
             let ordered = people.people(in: group.id) + [you]
@@ -584,7 +587,7 @@ struct MapHome: View {
                              width: tap, height: tap * 2 + Design.Size.controlGap)
         let left = CGRect(x: inset, y: stage.chromeTop, width: tap, height: tap)
         let headWidth = stage.size.width - 2 * (tap + inset + Design.Space.xs)
-        let center = CGRect(x: (stage.size.width - headWidth) / 2, y: stage.chromeTop, width: headWidth, height: tap)
+        let center = CGRect(x: (stage.size.width - headWidth) / 2, y: stage.centerChromeTop, width: headWidth, height: tap)
         let obstacles: [CGRect] = if isMember {
             [left] + (textSize.isAccessibilitySize ? [] : [center]) + (stop != .detail ? [buttons] : [])
         } else if !expanded {
@@ -707,7 +710,7 @@ struct MapHome: View {
                 }, choose: { setChoosing(false, picked: $0) })
                     .animation(nil, value: group.id)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, stage.chromeTop + Design.Size.tap + Design.Space.xxs)
+                    .padding(.top, stage.centerChromeTop + Design.Size.tap + Design.Space.xxs)
                     .background {
                         UnevenRoundedRectangle(bottomLeadingRadius: Design.Radius.picker, bottomTrailingRadius: Design.Radius.picker)
                             .fill(Color.surface).raised(.float)
@@ -730,7 +733,8 @@ struct MapHome: View {
                         // Nothing sends notifications yet, so nothing may claim to be unread.
                         if Demo.isOn {
                             Circle().fill(Design.Palette.notification).strokeBorder(Color.surface, lineWidth: 1)
-                                .frame(width: 11, height: 11).offset(x: 33, y: 2).accessibilityHidden(true)
+                                .frame(width: 11, height: 11).offset(x: 33, y: 2)
+                                .allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
             }
@@ -750,12 +754,11 @@ struct MapHome: View {
             .accessibilityValue(choosing ? "Expanded" : "Collapsed")
             .accessibilityIdentifier("circle-menu")
             .accessibilityFocused($focusedHomeControl, equals: .group)
+            .accessibilityAction(.escape) { if choosing { setChoosing(false) } }
             .frame(maxWidth: .infinity)
-            .padding(.top, stage.chromeTop)
+            .padding(.top, stage.centerChromeTop)
             .zIndex(1)
         }
-        .accessibilityAddTraits(choosing ? .isModal : [])
-        .accessibilityAction(.escape) { if choosing { setChoosing(false) } }
         .task(id: circleConfirmation) {
             guard let confirmation = circleConfirmation else { return }
             try? await Task.sleep(for: MapStyleTokens.circleConfirmationTime)
@@ -867,7 +870,7 @@ struct MapHome: View {
             memberID = person.id
         } else {
             handoffChrome {
-                stop = .middle
+                stop = textSize.isAccessibilitySize ? .detail : .middle
                 expanded = false
                 compact = false
                 choosing = false
@@ -920,6 +923,7 @@ struct MapHome: View {
                 MemberLocalTime(person: person, now: now)
                     .padding(.horizontal, 70)
                     .frame(maxWidth: .infinity)
+                    .padding(.top, Design.Space.xs)
             }
         }
         .offset(y: stage.chromeTop)

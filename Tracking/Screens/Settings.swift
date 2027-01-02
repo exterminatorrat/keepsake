@@ -41,6 +41,7 @@ struct SettingsScreen: View {
                         Link("Time zones © OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                             .type(.caption, .quiet)
                             .padding(Design.Space.md)
+                            .padding(.top, Design.Space.lg)
                     }
                     .padding(.bottom, Design.Space.xl)
                 }
@@ -100,7 +101,7 @@ struct SettingsScreen: View {
                     HStack(spacing: Design.Space.md) {
                         Group {
                             if icon == "waveform" {
-                                Image(systemName: icon).font(.system(size: 21, weight: .medium))
+                                Image(systemName: "waveform.path.ecg").font(.system(size: 21, weight: .medium))
                                     .foregroundStyle(Color.ink).accessibilityHidden(true)
                             } else { Icon(icon, 23) }
                         }

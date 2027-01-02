@@ -150,9 +150,9 @@ struct TabBar: View {
                 } label: {
                     VStack(spacing: 3) {
                         if active {
-                            Image(systemName: "person.3.fill").font(.system(size: 24))
+                            Image(systemName: "person.3.fill").resizable().scaledToFit()
                                 .foregroundStyle(Design.Palette.iris)
-                                .frame(width: 27, height: 25)
+                                .frame(width: 25, height: 25)
                                 .keyframeAnimator(initialValue: CGFloat(0), trigger: bounce) { content, lift in
                                     content.offset(y: -3 * lift).scaleEffect(1 + 0.12 * lift)
                                 } keyframes: { _ in

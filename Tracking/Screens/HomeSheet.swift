@@ -154,7 +154,7 @@ struct HomeSheet: View {
                     Text(name).type(.button, .surface, wraps: false)
                 }
             }
-            .padding(.horizontal, selected && textSize < .xxxLarge ? Design.Space.sm : 0)
+            .padding(.horizontal, selected && textSize < .xxxLarge ? Design.Space.md : 0)
             .frame(minWidth: 48, minHeight: 40)
             .background(selected ? Color.ink : .surface, in: .capsule)
             .raised(.row, enabled: !selected)
@@ -310,6 +310,17 @@ struct GroupTitleLabel: View {
     var maximumWidth: CGFloat
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            label.fixedSize(horizontal: true, vertical: false)
+            label
+        }
+        .frame(maxWidth: maximumWidth)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: Design.Size.tap)
+        .contentShape(.rect)
+    }
+
+    private var label: some View {
         HStack(spacing: 10) {
             Image("Fold").resizable().scaledToFit().frame(width: 23, height: 23)
                 .clipShape(.rect(cornerRadius: 5)).accessibilityHidden(true)
@@ -319,10 +330,6 @@ struct GroupTitleLabel: View {
             Icon(expanded ? "chevron.up" : "chevron.down", 17)
         }
         .padding(.horizontal, Design.Space.sm)
-        .frame(maxWidth: maximumWidth)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(minHeight: Design.Size.tap)
-        .contentShape(.rect)
     }
 }
 

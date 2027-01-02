@@ -57,12 +57,17 @@ struct MemberSheet: View {
                 }
             }
             .frame(width: stage.size.width, height: max(0, stage.size.height - footerClearance - top), alignment: .topLeading)
+            .background { Color.clear.contentShape(.rect) }
             .contentShape(.rect)
             .gesture(pan)
             .offset(y: top)
+            if textSize >= .xxxLarge {
+                bar.frame(width: stage.size.width, height: stage.size.height, alignment: .bottom)
+            } else {
+                bar.offset(y: stage.memberBar)
+            }
         }
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
-        .overlay(alignment: .bottom) { bar }
         .onChange(of: current.id) { old, next in
             if focusedMember == old { focusedMember = next }
         }
@@ -82,16 +87,11 @@ struct MemberSheet: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 MemberSummary(person: person, presence: item.presence, expanded: openness, now: now, place: place,
+                              showsLocalTime: textSize.isAccessibilitySize && isConnected && active,
                               directions: active ? directions : nil) {
                     title(item, active: active)
                 }
                 .padding(.horizontal, 10)
-                if textSize.isAccessibilitySize, isConnected, active {
-                    MemberLocalTime(person: person, now: now)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, Design.Space.md)
-                        .padding(.top, Design.Space.sm)
-                }
                 MemberActivityList(person: person, activities: activities, group: group, now: now, expanded: progress > 1.5,
                                    openDay: { openDay(person) }, open: open)
                     .padding(.horizontal, 10)
@@ -144,6 +144,8 @@ struct MemberSheet: View {
         return MemberActionRail(bottom: stage.bottom, showsActions: live, expanded: progress > 1.5,
                                 call: { comesLater("Calls") }, message: { comesLater("Messages") },
                                 day: { openDay(current.person) }, map: toggle, directions: directions, back: back)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { railHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                if textSize >= .xxxLarge { railHeight = $0 }
+            }
     }
 }

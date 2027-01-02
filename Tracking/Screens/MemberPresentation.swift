@@ -36,10 +36,15 @@ struct MemberActionRail: View {
         VStack(spacing: 7) {
             if showsActions {
                 if textSize >= .accessibility3 {
-                    action("phone", "Call", call)
-                    action("chat", "Message", message)
-                    dayAction
-                    action("directions", "Directions", directions)
+                    Menu {
+                        Button("Call", systemImage: "phone", action: call)
+                        Button("Message", systemImage: "bubble", action: message)
+                        Button(expanded ? "Map" : "View day", systemImage: expanded ? "map" : "calendar", action: expanded ? map : day)
+                        Button("Directions", systemImage: "arrow.triangle.turn.up.right.diamond", action: directions)
+                    } label: {
+                        actionFace("more", "Member actions", iconOnly: false)
+                    }
+                    .accessibilityLabel("Member actions")
                 } else if textSize >= .xxxLarge {
                     HStack(spacing: 7) {
                         action("phone", "Call", call)
@@ -87,17 +92,21 @@ struct MemberActionRail: View {
 
     private func action(_ icon: String, _ title: String, _ perform: @escaping () -> Void, iconOnly: Bool = false) -> some View {
         Button(action: perform) {
-            HStack(spacing: 5) {
-                Icon(icon, 18)
-                if !iconOnly { Text(title).type(.button).multilineTextAlignment(.center) }
-            }
-            .padding(.horizontal, Design.Space.xxs).padding(.vertical, 5)
-            .frame(minWidth: Design.Size.tap, maxWidth: iconOnly ? Design.Size.tap : .infinity, minHeight: Design.Size.rail)
-            .background { Capsule().fill(Color.surface).raised(.action) }
-            .contentShape(.capsule)
+            actionFace(icon, title, iconOnly: iconOnly)
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(title)
+    }
+
+    private func actionFace(_ icon: String, _ title: String, iconOnly: Bool) -> some View {
+        HStack(spacing: 5) {
+            Icon(icon, 18)
+            if !iconOnly { Text(title).type(.button).multilineTextAlignment(.center) }
+        }
+        .padding(.horizontal, Design.Space.xxs).padding(.vertical, 5)
+        .frame(minWidth: Design.Size.tap, maxWidth: iconOnly ? Design.Size.tap : .infinity, minHeight: Design.Size.rail)
+        .background { Capsule().fill(Color.surface).raised(.action) }
+        .contentShape(.capsule)
     }
 }
 
@@ -107,6 +116,7 @@ struct MemberSummary<Heading: View>: View {
     let expanded: CGFloat
     let now: Date
     let place: SavedPlace?
+    var showsLocalTime = false
     var directions: (() -> Void)?
     @ViewBuilder var heading: Heading
     @Environment(\.dynamicTypeSize) private var textSize
@@ -131,6 +141,7 @@ struct MemberSummary<Heading: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if showsLiveDetails, let percent = person.batteryPercent { Battery(percent: percent) }
             }
+            if showsLocalTime { MemberLocalTime(person: person, now: now) }
             HStack(alignment: .top, spacing: Design.Space.xs) {
                 VStack(alignment: .leading, spacing: 3) {
                     if presence.tag == .paused {
@@ -154,6 +165,8 @@ struct MemberSummary<Heading: View>: View {
         .padding(.horizontal, 6)
         .padding(.top, mix(24, 44, expanded))
         .padding(.bottom, Design.Space.md)
+        .background { Color.clear.contentShape(.rect) }
+        .contentShape(.rect)
         if showsLiveDetails, let place {
             if let directions {
                 Button(action: directions) {
@@ -211,7 +224,7 @@ struct MemberActivityList: View {
     let open: (ActivityItem) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Design.Space.sm) {
+        VStack(alignment: .leading, spacing: expanded ? Design.Space.sm : 0) {
             Button(action: openDay) {
                 Text(expanded ? "Recent activity" : "Today").type(.section)
                     .frame(maxWidth: .infinity, minHeight: Design.Size.tap, alignment: .leading)
