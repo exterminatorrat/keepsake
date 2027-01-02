@@ -35,6 +35,7 @@ struct Pin: View {
     let style: Style
     let isLive: Bool
     var glows = true
+    var mapPhotoDiameter: CGFloat? = nil
 
     /// Circle, picture, dot, the dot's corner, its border, its color.
     private var spec: (CGFloat, CGFloat, CGFloat, CGPoint, CGFloat, UInt32) {
@@ -60,6 +61,7 @@ struct Pin: View {
                         .frame(width: dot, height: dot).offset(x: corner.x, y: corner.y)
                 }
             }
+            .scaleEffect(mapPhotoDiameter.map { $0 / photo } ?? 1)
     }
 }
 

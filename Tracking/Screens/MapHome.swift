@@ -332,7 +332,8 @@ struct MapHome: View {
         let unit = MKMapPointsPerMeterAtLatitude(place.coordinate.latitude) * Self.scale
         let person = MapFit.Pin(radius: 36.5, below: 66.5)
         let around = others.map { other in
-            MapFit.Pin(offset: CGSize(width: (other.x - place.x) / unit, height: (other.y - place.y) / unit), radius: 24.5)
+            MapFit.Pin(offset: CGSize(width: (other.x - place.x) / unit, height: (other.y - place.y) / unit),
+                       radius: MapStyleTokens.mapAvatarDiameter / 2)
         }
         let top = stage.top + 84
         let buttons = CGRect(x: stage.size.width - 68, y: sheet - 123, width: 52, height: 113)
@@ -538,8 +539,9 @@ struct MapHome: View {
 
     private func pin(_ person: Person, isChosen: Bool, isLive: Bool) -> some View {
         let style: Pin.Style = memberID != nil ? (isChosen ? .memberSelected : .member) : expanded ? .expanded : isChosen ? .homeSelected : .home
-        let named = isChosen && (style == .homeSelected || (style == .memberSelected && stop == .card))
-        return Pin(person: person, style: style, isLive: isLive)
+        let named = isChosen && (style == .homeSelected || (style == .memberSelected && stop != .detail))
+        return Pin(person: person, style: style, isLive: isLive,
+                   mapPhotoDiameter: isChosen ? nil : MapStyleTokens.mapAvatarDiameter)
             .overlay(alignment: .bottom) {
                 if named {
                     let isHome = style == .homeSelected

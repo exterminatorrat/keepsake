@@ -43,6 +43,7 @@ enum MapStyleTokens {
     static let cardInset: CGFloat = 10
     static let pageGutter: CGFloat = 14
     static let pinTarget: CGFloat = 60
+    static let mapAvatarDiameter: CGFloat = 60
     static let memberTitleCompact: CGFloat = 25
     static let memberTitleExpanded: CGFloat = 32
     static let memberTitleWeight: CGFloat = 760
