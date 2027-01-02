@@ -79,9 +79,11 @@ jobs:
           record edge-avatars testMapPanAndEdgeAvatarSelection
           record circle-and-settings testCircleAndSettingsOverTheSameMap
           if container=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data); then
-            if [ -f "$container/Documents/flight-camera.jsonl" ]; then
-              cp "$container/Documents/flight-camera.jsonl" recordings/
-            fi
+            for trace in flight-camera.jsonl chrome-handoff.tsv; do
+              if [ -f "$container/Documents/$trace" ]; then
+                cp "$container/Documents/$trace" recordings/
+              fi
+            done
           fi
           exit "$status"
       - uses: actions/upload-artifact@v4

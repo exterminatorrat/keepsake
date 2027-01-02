@@ -87,6 +87,7 @@ final class DemoCameraTrace {
 
     private struct Flight: Encodable {
         let demo: String
+        let startedUptime: TimeInterval
         let plannedSeconds: Double
         let destination: Sample
         let outcome: String
@@ -96,6 +97,7 @@ final class DemoCameraTrace {
     private var start: TimeInterval?
     private var destination: Sample?
     private var samples: [Sample] = []
+    private var chromeEvents: [String] = []
 
     func begin(camera: MapCamera, destination: MapCamera, seconds: Double) {
         guard Demo.screen?.hasPrefix("interaction-") == true,
@@ -112,14 +114,29 @@ final class DemoCameraTrace {
     }
 
     func finish(_ outcome: String) {
-        guard let destination, let demo = Demo.screen else { return }
-        start = nil
+        guard let start, let destination, let demo = Demo.screen else { return }
+        self.start = nil
         self.destination = nil
-        let flight = Flight(demo: demo, plannedSeconds: destination.seconds, destination: destination, outcome: outcome, samples: samples)
+        let flight = Flight(demo: demo, startedUptime: start, plannedSeconds: destination.seconds,
+                            destination: destination, outcome: outcome, samples: samples)
         samples = []
         guard var line = try? JSONEncoder().encode(flight) else { return }
         line.append(0x0A)
-        let file = URL.documentsDirectory.appending(path: "flight-camera.jsonl")
+        append(line, to: "flight-camera.jsonl")
+    }
+
+    func chrome(_ event: String) {
+        guard Demo.screen == "interaction-map", UserDefaults.standard.bool(forKey: "trace-camera") else { return }
+        if event == "exit-start" { chromeEvents = [] }
+        chromeEvents.append("\(ProcessInfo.processInfo.systemUptime)\t\(event)\n")
+        if event == "entry-end" {
+            append(Data(chromeEvents.joined().utf8), to: "chrome-handoff.tsv")
+            chromeEvents = []
+        }
+    }
+
+    private func append(_ line: Data, to name: String) {
+        let file = URL.documentsDirectory.appending(path: name)
         var data = (try? Data(contentsOf: file)) ?? Data()
         data.append(line)
         try? data.write(to: file, options: .atomic)

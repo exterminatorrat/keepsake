@@ -222,6 +222,9 @@ struct MapHome: View {
                     .accessibilityHidden(stop == .detail)
                     memberSheet(stage, person: person, members: members, now: now)
                         .transition(chromeTransition(distance: stage.size.height - memberRim(stage, memberProgress(stage))))
+                        #if DEBUG && targetEnvironment(simulator)
+                        .onAppear { cameraTrace.chrome("member-sheet-mounted") }
+                        #endif
                     memberTop(stage, person: person, now: now)
                         .transition(.identity)
                 }
@@ -845,15 +848,26 @@ struct MapHome: View {
     private func handoffChrome(_ commit: @escaping () -> Void) {
         guard !reduceMotion else { commit(); return }
         let token = UUID()
+        #if DEBUG && targetEnvironment(simulator)
+        cameraTrace.chrome("exit-start")
+        #endif
         withAnimation(MapStyleTokens.chromeExit, completionCriteria: .removed) {
             chromeHandoff = .leaving(token)
         } completion: {
             guard chromeHandoff == .leaving(token) else { return }
+            #if DEBUG && targetEnvironment(simulator)
+            cameraTrace.chrome("entry-start")
+            #endif
             withAnimation(reduceMotion ? nil : MapStyleTokens.chromeEnter, completionCriteria: .removed) {
                 chromeHandoff = .entering(token)
                 commit()
             } completion: {
-                if chromeHandoff == .entering(token) { chromeHandoff = nil }
+                if chromeHandoff == .entering(token) {
+                    #if DEBUG && targetEnvironment(simulator)
+                    cameraTrace.chrome("entry-end")
+                    #endif
+                    chromeHandoff = nil
+                }
             }
         }
     }
