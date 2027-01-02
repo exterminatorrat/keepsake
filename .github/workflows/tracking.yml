@@ -39,6 +39,7 @@ jobs:
         run: |
           mkdir -p pictures
           xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
+          xcrun simctl privacy "$DEVICE" revoke motion org.keepsake.local-tracking
           xcrun simctl status_bar "$DEVICE" override --time 09:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
           shoot() {
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking || true

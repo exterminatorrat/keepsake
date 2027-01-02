@@ -76,10 +76,10 @@ struct MemberSheet: View {
         return ScrollView {
             VStack(spacing: 0) {
                 if textSize.isAccessibilitySize {
-                    accessibleHead(item)
+                    accessibleHead(item, active: active)
                 } else {
                     MemberHead(person: person, presence: item.presence, at: at,
-                               title: title(item, accessible: false),
+                               title: title(item, active: active, accessible: false),
                                message: { comesLater("Messages") }, openDay: { openDay(person) })
                         .frame(height: at(222, 256, 275), alignment: .top)
                 }
@@ -117,9 +117,9 @@ struct MemberSheet: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func accessibleHead(_ item: Page) -> some View {
+    private func accessibleHead(_ item: Page, active: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            title(item, accessible: true)
+            title(item, active: active, accessible: true)
             Text(item.presence.title).mapType(.row)
             if !item.presence.second.isEmpty { Text(item.presence.second).mapType(.detail) }
             if !item.presence.third.isEmpty { Text(item.presence.third).mapType(.detail) }
@@ -134,7 +134,7 @@ struct MemberSheet: View {
         .padding(.bottom, 16)
     }
 
-    private func title(_ item: Page, accessible: Bool) -> some View {
+    private func title(_ item: Page, active: Bool, accessible: Bool) -> some View {
         Group {
             if accessible { Text(item.person.name).mapType(.heading) }
             else {
@@ -143,10 +143,11 @@ struct MemberSheet: View {
             }
         }
         .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("member-name")
+        .accessibilityIdentifier(active ? "member-name" : "")
+        .accessibilityHidden(!active)
         .accessibilityFocused($focusedMember, equals: item.id)
         .accessibilityActions {
-            if pages.count > 1 {
+            if active, pages.count > 1 {
                 Button("Next member") { page(1) }
                 Button("Previous member") { page(-1) }
             }
