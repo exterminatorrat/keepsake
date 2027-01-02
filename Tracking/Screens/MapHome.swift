@@ -23,6 +23,20 @@ struct MapHome: View {
         }
     }
 
+    @MainActor @Observable
+    fileprivate final class CameraState {
+        var position = MapCameraPosition.automatic
+        var observed: MapCamera?
+        var projection: MKMapRect?
+    }
+
+    private struct MapViewport<Content: View>: View {
+        @Bindable var camera: CameraState
+        @ViewBuilder let content: (Binding<MapCameraPosition>, MKMapRect?) -> Content
+
+        var body: some View { content($camera.position, camera.projection) }
+    }
+
     let tracker: TrackingService
     let activities: Activities
     @State var path: [Route] = []
@@ -39,9 +53,7 @@ struct MapHome: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("askedForAlways") private var askedForAlways = false
-    @State private var camera = MapCameraPosition.automatic
-    @State private var observedCamera: MapCamera?
-    @State private var projection: MKMapRect?
+    @State private var mapCamera = CameraState()
     @State private var chromeHandoff: ChromeHandoff?
     @State private var pickerExit: UUID?
     @State private var circleConfirmation: UUID?
@@ -276,7 +288,7 @@ struct MapHome: View {
             aim(stage, animated: true, fly: old.person != new.person && new.person != nil)
         }
         .onChange(of: reduceMotion) { _, enabled in
-            if enabled, aimed != nil, !camera.positionedByUser { aim(stage, animated: false) }
+            if enabled, aimed != nil, !mapCamera.position.positionedByUser { aim(stage, animated: false) }
         }
     }
 
@@ -316,7 +328,7 @@ struct MapHome: View {
         #if DEBUG && targetEnvironment(simulator)
         if Demo.screen == "interaction-entry-centered" {
             if !animated, memberID == nil, let point = shown.first(where: { $0.id == SampleFamily.leon })?.position?.point {
-                camera = .camera(MapCamera(centerCoordinate: point.coordinate,
+                mapCamera.position = .camera(MapCamera(centerCoordinate: point.coordinate,
                     distance: Self.scale * stage.size.height / (2 * tan(.pi / 12))))
                 isMapReady = true
             }
@@ -326,7 +338,7 @@ struct MapHome: View {
         guard let point = chosenMember(shown)?.point else {
             aimed = nil
             flying = nil
-            if let observedCamera { camera = .camera(observedCamera) }
+            if let observed = mapCamera.observed { mapCamera.position = .camera(observed) }
             isMapReady = true
             return
         }
@@ -349,13 +361,13 @@ struct MapHome: View {
 
     /// Keeps up with someone who moves, until you look elsewhere yourself.
     private func follow(_ stage: Stage) {
-        guard flying == nil, !camera.positionedByUser, let point = chosenMember(members)?.point else { return }
+        guard flying == nil, !mapCamera.position.positionedByUser, let point = chosenMember(members)?.point else { return }
         if let aimed, MKMapPoint(point.coordinate).distance(to: aimed.place) < 25 { return }
         aim(stage, animated: true)
     }
 
     private func look(at place: MKMapPoint, fit: MapFit, _ stage: Stage, animated: Bool, fly: Bool = false) {
-        let origin = fly && animated && !reduceMotion ? observedCamera : nil
+        let origin = fly && animated && !reduceMotion ? mapCamera.observed : nil
         let hop = origin.map { CLLocation(latitude: $0.centerCoordinate.latitude, longitude: $0.centerCoordinate.longitude)
             .distance(from: CLLocation(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)) }
         let arc = hop.flatMap { MapFlight.arc(hop: $0, destination: Double(Self.scale * stage.size.height)) }
@@ -368,7 +380,7 @@ struct MapHome: View {
         } else { cameraTrace.finish("superseded") }
         #endif
         if arc == nil {
-            withAnimation(animated ? motion : nil) { camera = .camera(view(of: target, stage)) }
+            withAnimation(animated ? motion : nil) { mapCamera.position = .camera(view(of: target, stage)) }
         }
     }
 
@@ -426,7 +438,7 @@ struct MapHome: View {
     /// This reads what is on screen once it stops moving, and sends the map there again until both are right.
     private func settle(_ map: MapProxy, _ stage: Stage) async {
         guard let target = aimed else { return }
-        if let arc = target.arc, let origin = observedCamera {
+        if let arc = target.arc, let origin = mapCamera.observed {
             await fly(from: origin, to: view(of: target, stage), arc: arc, flight: target.flight)
             return
         }
@@ -434,7 +446,7 @@ struct MapHome: View {
         while tries < 6 {
             try? await Task.sleep(for: .milliseconds(100))
             guard target.flight.isCurrent(aimed?.flight, cancelled: Task.isCancelled) else { return }
-            guard !camera.positionedByUser else { break }
+            guard !mapCamera.position.positionedByUser else { break }
             waits += 1
             let now = reading(map, target)
             if let now, now.isRight, last?.isRight == true { break }
@@ -455,7 +467,7 @@ struct MapHome: View {
             }
             // A hair's breadth of zoom makes it a new place to go, which the map would otherwise ignore.
             let next = MapCameraPosition.camera(view(of: target, stage, zoom: 1 + CGFloat(tries) / 10_000, nudge: nudge))
-            if isMapReady { withAnimation(motion) { camera = next } } else { camera = next }
+            if isMapReady { withAnimation(motion) { mapCamera.position = next } } else { mapCamera.position = next }
         }
         isMapReady = true
     }
@@ -476,7 +488,7 @@ struct MapHome: View {
                 heading: heading < 0 ? heading + 360 : heading, pitch: origin.pitch * (1 - fraction))
             var update = Transaction(animation: nil)
             update.disablesAnimations = true
-            withTransaction(update) { camera = .camera(next) }
+            withTransaction(update) { mapCamera.position = .camera(next) }
             #if DEBUG && targetEnvironment(simulator)
             cameraTrace.update(next, source: "command")
             #endif
@@ -514,43 +526,48 @@ struct MapHome: View {
         let clear = clear(stage)
         let chosen = memberID ?? members.first { $0.position != nil }?.id
         let pins = isOffline ? [] : members.filter { $0.position != nil && !($0.id == memberID && stop == .detail && flying == nil) }
-        return MapReader { proxy in
-            Map(position: $camera) {
-                ForEach(pins) { person in
-                    if let position = person.position, !person.isLive(now: now) {
-                        MapCircle(center: position.point.coordinate, radius: max(40, position.accuracy))
-                            .foregroundStyle(MapStyleTokens.staleArea).stroke(MapStyleTokens.staleOutline, lineWidth: 1)
+        return MapViewport(camera: mapCamera) { position, projection in
+            MapReader { proxy in
+                Map(position: position) {
+                    ForEach(pins) { person in
+                        if let position = person.position, !person.isLive(now: now) {
+                            MapCircle(center: position.point.coordinate, radius: max(40, position.accuracy))
+                                .foregroundStyle(MapStyleTokens.staleArea).stroke(MapStyleTokens.staleOutline, lineWidth: 1)
+                        }
                     }
                 }
-            }
-            .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
-            .mapControlVisibility(.hidden)
-            .safeAreaPadding(EdgeInsets(top: 0, leading: Self.sidePadding,
-                                        bottom: chromeHandoff == nil ? clear.bottom + 4 : 0, trailing: Self.sidePadding))
-            .animation(motion, value: clear.bottom)
-            .animation(nil, value: chromeHandoff != nil)
-            .onMapCameraChange(frequency: .continuous) { update in
-                observedCamera = update.camera
-                projection = update.rect
-                #if DEBUG && targetEnvironment(simulator)
-                cameraTrace.update(update.camera, source: "map")
-                #endif
-            }
-            .onChange(of: camera.positionedByUser) { _, userPositioned in
-                if userPositioned, flying != nil {
-                    flying = nil
+                .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
+                .mapControlVisibility(.hidden)
+                .safeAreaPadding(EdgeInsets(top: 0, leading: Self.sidePadding,
+                                            bottom: chromeHandoff == nil ? clear.bottom + 4 : 0, trailing: Self.sidePadding))
+                .animation(motion, value: clear.bottom)
+                .animation(nil, value: chromeHandoff != nil)
+                .onMapCameraChange(frequency: .continuous) { update in
+                    mapCamera.observed = update.camera
+                    mapCamera.projection = update.rect
                     #if DEBUG && targetEnvironment(simulator)
-                    cameraTrace.finish("user-interrupted")
+                    cameraTrace.update(update.camera, source: "map")
                     #endif
                 }
+                .onChange(of: position.wrappedValue.positionedByUser) { _, userPositioned in
+                    if userPositioned, flying != nil {
+                        flying = nil
+                        #if DEBUG && targetEnvironment(simulator)
+                        cameraTrace.finish("user-interrupted")
+                        #endif
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    projectedPins(pins, chosen: chosen, proxy: proxy, projection: projection, stage: stage, now: now)
+                }
+                .task(id: aimed?.flight) { await settle(proxy, stage) }
             }
-            .overlay(alignment: .topLeading) { projectedPins(pins, chosen: chosen, proxy: proxy, stage: stage, now: now) }
-            .task(id: aimed?.flight) { await settle(proxy, stage) }
         }
         .overlay { MapStyleTokens.mapLoading.opacity(isMapReady ? 0 : 1).animation(reduceMotion ? nil : MapStyleTokens.mapReveal, value: isMapReady).allowsHitTesting(false) }
     }
 
-    private func projectedPins(_ pins: [Person], chosen: Person.ID?, proxy: MapProxy, stage: Stage, now: Date) -> some View {
+    private func projectedPins(_ pins: [Person], chosen: Person.ID?, proxy: MapProxy,
+                               projection: MKMapRect?, stage: Stage, now: Date) -> some View {
         let roof = stage.top + 22
         let floor = if memberID == nil { homeRim(stage) }
                     else { memberRim(stage, memberProgress(stage)) }
