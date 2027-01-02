@@ -35,9 +35,9 @@ struct MapHome: View {
     @State private var observedCamera: MapCamera?
     @State private var projection: MKMapRect?
     @State private var changingChrome: UUID?
+    @State private var pickerExit: UUID?
     @State private var previousMember: Person.ID?
     @State private var flying: MapFlight?
-    @State private var keyframedAim: MapFlight?
     #if DEBUG && targetEnvironment(simulator)
     @State private var cameraTrace = DemoCameraTrace()
     #endif
@@ -295,7 +295,6 @@ struct MapHome: View {
     private func aim(_ stage: Stage, animated: Bool, fly: Bool = false) {
         let shown = members.filter { $0.position != nil }
         guard let point = chosenMember(shown)?.point else {
-            if flying != nil { keyframedAim = MapFlight() }
             aimed = nil
             flying = nil
             if let observedCamera { camera = .camera(observedCamera) }
@@ -332,7 +331,6 @@ struct MapHome: View {
             .distance(from: CLLocation(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)) }
         let arc = hop.flatMap { MapFlight.arc(hop: $0, destination: Double(Self.scale * stage.size.height)) }
         let target = Aimed(place: place, fit: fit, arc: arc)
-        let wasFlying = flying != nil
         aimed = target
         flying = arc == nil ? nil : target.flight
         #if DEBUG && targetEnvironment(simulator)
@@ -340,9 +338,7 @@ struct MapHome: View {
             cameraTrace.begin(camera: origin, destination: view(of: target, stage), seconds: MapStyleTokens.cameraFlightTime(arc.travel))
         } else { cameraTrace.finish("superseded") }
         #endif
-        if arc != nil || wasFlying {
-            keyframedAim = target.flight
-        } else {
+        if arc == nil {
             withAnimation(animated ? motion : nil) { camera = .camera(view(of: target, stage)) }
         }
     }
@@ -401,13 +397,8 @@ struct MapHome: View {
     /// This reads what is on screen once it stops moving, and sends the map there again until both are right.
     private func settle(_ map: MapProxy, _ stage: Stage) async {
         guard let target = aimed else { return }
-        if let arc = target.arc {
-            try? await Task.sleep(for: .seconds(MapStyleTokens.cameraFlightTime(arc.travel) + 0.16))
-            guard target.flight.isCurrent(aimed?.flight, cancelled: Task.isCancelled) else { return }
-            if flying == target.flight { flying = nil }
-            #if DEBUG && targetEnvironment(simulator)
-            cameraTrace.finish("timeline-ended")
-            #endif
+        if let arc = target.arc, let origin = observedCamera {
+            await fly(from: origin, to: view(of: target, stage), arc: arc, flight: target.flight)
             return
         }
         var last: Reading?, waits = 0, tries = 0, nudge = CGSize.zero
@@ -438,6 +429,37 @@ struct MapHome: View {
             if isMapReady { withAnimation(motion) { camera = next } } else { camera = next }
         }
         isMapReady = true
+    }
+
+    private func fly(from origin: MapCamera, to end: MapCamera, arc: MapFlight.Arc, flight: MapFlight) async {
+        let start = ContinuousClock.now
+        let duration = MapStyleTokens.cameraFlightTime(arc.travel)
+        while flight.isCurrent(aimed?.flight, cancelled: Task.isCancelled), flying == flight {
+            let elapsed = start.duration(to: .now).components
+            let progress = min(1, (Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18) / duration)
+            let fraction = MapFlight.routeFraction(at: progress)
+            let center = CLLocationCoordinate2D(
+                latitude: origin.centerCoordinate.latitude + (end.centerCoordinate.latitude - origin.centerCoordinate.latitude) * fraction,
+                longitude: MapFlight.longitude(from: origin.centerCoordinate.longitude, to: end.centerCoordinate.longitude, fraction: fraction))
+            let heading = MapFlight.longitude(from: origin.heading, to: end.heading, fraction: fraction)
+            let next = progress == 1 ? end : MapCamera(centerCoordinate: center,
+                distance: arc.distance(from: origin.distance, to: end.distance, at: progress),
+                heading: heading < 0 ? heading + 360 : heading, pitch: origin.pitch * (1 - fraction))
+            var update = Transaction(animation: nil)
+            update.disablesAnimations = true
+            withTransaction(update) { camera = .camera(next) }
+            #if DEBUG && targetEnvironment(simulator)
+            cameraTrace.update(next, source: "command")
+            #endif
+            if progress == 1 { break }
+            try? await Task.sleep(for: MapStyleTokens.cameraFrameInterval)
+        }
+        guard flight.isCurrent(aimed?.flight, cancelled: Task.isCancelled), flying == flight else { return }
+        flying = nil
+        #if DEBUG && targetEnvironment(simulator)
+        try? await Task.sleep(for: .milliseconds(150))
+        if flight.isCurrent(aimed?.flight, cancelled: Task.isCancelled) { cameraTrace.finish("timeline-ended") }
+        #endif
     }
 
     /// How the map on screen compares with where it was sent.
@@ -476,27 +498,11 @@ struct MapHome: View {
             .mapControlVisibility(.hidden)
             .safeAreaPadding(EdgeInsets(top: 0, leading: Self.sidePadding, bottom: clear.bottom + 4, trailing: Self.sidePadding))
             .animation(motion, value: clear.bottom)
-            .mapCameraKeyframeAnimator(trigger: keyframedAim) { origin in
-                let end = aimed.map { view(of: $0, stage) } ?? origin
-                let arc = aimed?.arc
-                let count = arc == nil ? 1 : 24
-                let duration = reduceMotion || aimed == nil ? 0.001
-                    : arc.map { MapStyleTokens.cameraFlightTime($0.travel) } ?? MapStyleTokens.cameraRetargetTime
-                KeyframeTrack(\MapCamera.centerCoordinate) {
-                    CubicKeyframe(end.centerCoordinate, duration: duration)
-                }
-                KeyframeTrack(\MapCamera.distance) {
-                    for step in 1...count {
-                        LinearKeyframe(arc?.distance(from: origin.distance, to: end.distance, at: Double(step) / Double(count)) ?? end.distance,
-                                       duration: duration / Double(count))
-                    }
-                }
-            }
             .onMapCameraChange(frequency: .continuous) { update in
                 observedCamera = update.camera
                 projection = update.rect
                 #if DEBUG && targetEnvironment(simulator)
-                cameraTrace.update(update.camera)
+                cameraTrace.update(update.camera, source: "map")
                 #endif
             }
             .onChange(of: camera.positionedByUser) { _, userPositioned in
@@ -666,31 +672,47 @@ struct MapHome: View {
             .accessibilityIdentifier("circle-menu")
             .frame(maxWidth: .infinity)
             .padding(.top, 29)
-            GroupPicker(groups: groups, looks: looks, selected: group.id, open: { page in
-                setChoosing(false)
-                path.append(.page(page))
-            }) { id in
-                withAnimation(reduceMotion ? nil : MapStyleTokens.circleClose) {
-                    atListStart = true
-                    if group.id != id { groupID = id }
-                    choosing = false
-                }
+            if choosing || pickerExit != nil {
+                GroupPicker(groups: groups, looks: looks, selected: group.id, open: { page in
+                    setChoosing(false)
+                    path.append(.page(page))
+                }, choose: { setChoosing(false, picked: $0) })
+                    .animation(nil, value: group.id)
+                    .frame(maxHeight: stage.size.height - stage.top - 110, alignment: .top)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 78)
+                    .offset(y: choosing || reduceMotion ? 0 : MapStyleTokens.circleRevealOffset)
+                    .opacity(choosing ? 1 : 0)
+                    .allowsHitTesting(choosing)
+                    .accessibilityHidden(!choosing)
+                    .accessibilityAction(.escape) { setChoosing(false) }
+                    .transition(reduceMotion ? .identity : .asymmetric(
+                        insertion: .offset(y: MapStyleTokens.circleRevealOffset).combined(with: .opacity), removal: .identity))
             }
-            .animation(nil, value: group.id)
-            .frame(maxHeight: stage.size.height - stage.top - 110, alignment: .top)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 78)
-            .offset(y: choosing || reduceMotion ? 0 : MapStyleTokens.circleRevealOffset)
-            .opacity(choosing ? 1 : 0)
-            .allowsHitTesting(choosing)
-            .accessibilityHidden(!choosing)
-            .accessibilityAction(.escape) { setChoosing(false) }
         }
         .offset(y: stage.top)
     }
 
-    private func setChoosing(_ open: Bool) {
-        withAnimation(reduceMotion ? nil : open ? MapStyleTokens.circleOpen : MapStyleTokens.circleClose) { choosing = open }
+    private func setChoosing(_ open: Bool, picked: SharingGroup.ID? = nil) {
+        if open {
+            withAnimation(reduceMotion ? nil : MapStyleTokens.circleOpen) {
+                pickerExit = nil
+                choosing = true
+            }
+        } else {
+            let update = {
+                if let picked, picked != group.id { atListStart = true; groupID = picked }
+                choosing = false
+            }
+            guard choosing, !reduceMotion else { update(); pickerExit = nil; return }
+            let token = UUID()
+            withAnimation(MapStyleTokens.circleClose, completionCriteria: .removed) {
+                pickerExit = token
+                update()
+            } completion: {
+                if pickerExit == token { pickerExit = nil }
+            }
+        }
     }
 
     private func setSettings(_ open: Bool) {
