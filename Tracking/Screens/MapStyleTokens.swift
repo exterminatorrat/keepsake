@@ -158,6 +158,7 @@ enum MapStyleTokens {
     static let cameraFrameInterval: Duration = .milliseconds(33)
     static let circleOpen = Animation.easeOut(duration: 0.21)
     static let circleClose = Animation.easeOut(duration: 0.18)
+    static let circleConfirmationTime: Duration = .milliseconds(180)
     static let circleRevealOffset: CGFloat = -12
     static let settingsOpen = Animation.easeOut(duration: 0.43)
     static let settingsClose = Animation.easeIn(duration: 0.20)

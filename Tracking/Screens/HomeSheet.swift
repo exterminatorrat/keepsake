@@ -274,7 +274,9 @@ struct GroupPicker: View {
                             .frame(width: 60, alignment: .leading)
                         Text(group.name).type(.row)
                         Spacer(minLength: 0)
-                        if group.id == selected { Icon("check", 18, Design.Palette.action).frame(width: 24) }
+                        Icon("check", 18, Design.Palette.action).frame(width: 24)
+                            .opacity(group.id == selected ? 1 : 0)
+                            .transaction { $0.animation = nil }
                     }
                     .padding(.vertical, Design.Space.xxs)
                     .padding(.horizontal, Design.Space.xs)
@@ -282,8 +284,7 @@ struct GroupPicker: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(PressStyle())
-                .accessibilityLabel(group.name)
-                .accessibilityValue(group.members)
+                .accessibilityLabel("\(group.name), \(group.members)")
                 .accessibilityAddTraits(group.id == selected ? .isSelected : [])
             }
         }
