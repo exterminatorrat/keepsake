@@ -3,13 +3,18 @@ import UIKit
 
 @MainActor
 final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
-    #if DEBUG && targetEnvironment(simulator)
-    let tracker = SimulatorRouteTest.tracker()
-    #else
-    let tracker = TrackingService()
-    #endif
+    let tracker: TrackingService = {
+        #if DEBUG
+        if Demo.isStandalone { return Demo.makeTracker() }
+        #endif
+        #if DEBUG && targetEnvironment(simulator)
+        return SimulatorRouteTest.tracker()
+        #else
+        return TrackingService()
+        #endif
+    }()
     #if DEBUG
-    let phoneTest = PhoneTestLog()
+    private(set) lazy var phoneTest = PhoneTestLog()
     #endif
     private(set) lazy var sharing = Sharing.make(tracker: tracker)
     private(set) lazy var activities = Activities(people: sharing, yours: tracker)
@@ -62,10 +67,13 @@ struct TrackingApp: App {
 
     var body: some Scene {
         WindowGroup {
-            root
+            Group {
                 #if DEBUG
-                .environment(delegate.phoneTest)
+                if Demo.isStandalone { root } else { root.environment(delegate.phoneTest) }
+                #else
+                root
                 #endif
+            }
                 .onOpenURL { link in
                     if !Demo.isOn { Task { await delegate.sharing.you.open(link: link) } }
                 }
@@ -170,6 +178,18 @@ struct RecordingControls: View {
     }
 
     var body: some View {
+        if Demo.isStandalone {
+            NavigationStack {
+                Text("Recording is unavailable in Keepsake Demo.")
+                    .navigationTitle("Recording")
+                    .toolbar { Button("Done") { dismiss() } }
+            }
+        } else {
+            recording
+        }
+    }
+
+    private var recording: some View {
         NavigationStack {
             Form {
                 Section {
