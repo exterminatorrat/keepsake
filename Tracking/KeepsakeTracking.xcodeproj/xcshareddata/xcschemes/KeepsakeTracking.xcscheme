@@ -35,6 +35,20 @@
                ReferencedContainer = "container:KeepsakeTracking.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "177A719FFCB2B895E11DFB69"
+               BuildableName = "TrackingUITests.xctest"
+               BlueprintName = "TrackingUITests"
+               ReferencedContainer = "container:KeepsakeTracking.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -61,6 +75,17 @@
                BlueprintIdentifier = "7436756A1A6CB162C573C9C0"
                BuildableName = "TrackingTests.xctest"
                BlueprintName = "TrackingTests"
+               ReferencedContainer = "container:KeepsakeTracking.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "177A719FFCB2B895E11DFB69"
+               BuildableName = "TrackingUITests.xctest"
+               BlueprintName = "TrackingUITests"
                ReferencedContainer = "container:KeepsakeTracking.xcodeproj">
             </BuildableReference>
          </TestableReference>

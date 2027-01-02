@@ -1,0 +1,66 @@
+import XCTest
+
+@MainActor
+final class MapInteractionUITests: XCTestCase {
+    func testSwipeAcrossEveryHeight() {
+        for (screen, y) in [("interaction-partial", 0.68), ("interaction-compact", 0.79), ("interaction-expanded", 0.48)] {
+            let app = open(screen)
+            let name = app.staticTexts["member-name"]
+            XCTAssertTrue(name.waitForExistence(timeout: 8))
+            XCTAssertEqual(name.label, "Nora")
+            let rail = app.buttons["Directions"]
+            let before = rail.frame
+            drag(app, from: (0.79, y), to: (0.22, y))
+            XCTAssertTrue(name.wait(for: \.label, toEqual: "Leon", timeout: 8))
+            XCTAssertTrue(app.staticTexts["member-local-time"].exists)
+            XCTAssertEqual(rail.frame.minY, before.minY, accuracy: 2)
+            drag(app, from: (0.22, y), to: (0.79, y))
+            XCTAssertTrue(name.wait(for: \.label, toEqual: "Nora", timeout: 8))
+            app.terminate()
+        }
+    }
+
+    func testMapPanAndEdgeAvatarSelection() {
+        let app = open("interaction-map")
+        let edge = app.buttons.matching(identifier: "edge-avatar").matching(NSPredicate(format: "label BEGINSWITH %@", "Leon")).firstMatch
+        XCTAssertTrue(edge.waitForExistence(timeout: 12))
+        let nora = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Nora,")).firstMatch
+        XCTAssertTrue(nora.exists)
+        drag(app, from: (0.7, 0.34), to: (0.25, 0.34))
+        drag(app, from: (0.25, 0.34), to: (0.7, 0.34))
+        XCTAssertTrue(edge.waitForExistence(timeout: 8))
+        edge.tap()
+        let name = app.staticTexts["member-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 8))
+        XCTAssertEqual(name.label, "Leon")
+    }
+
+    func testCircleAndSettingsOverTheSameMap() {
+        let app = open("interaction-map")
+        let circle = app.buttons["circle-menu"]
+        XCTAssertTrue(circle.waitForExistence(timeout: 8))
+        let groupLabel = circle.label
+        circle.tap()
+        XCTAssertTrue(app.buttons["Create group"].waitForExistence(timeout: 4))
+        circle.tap()
+        XCTAssertFalse(app.buttons["Create group"].exists)
+        app.buttons["map-settings"].tap()
+        XCTAssertTrue(app.staticTexts["settings-heading"].waitForExistence(timeout: 5))
+        app.buttons["settings-close"].tap()
+        XCTAssertTrue(circle.waitForExistence(timeout: 5))
+        XCTAssertEqual(circle.label, groupLabel)
+    }
+
+    private func open(_ screen: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", screen]
+        app.launch()
+        return app
+    }
+
+    private func drag(_ app: XCUIApplication, from: (CGFloat, CGFloat), to: (CGFloat, CGFloat)) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: from.0, dy: from.1))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: to.0, dy: to.1))
+        start.press(forDuration: 0.06, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+    }
+}

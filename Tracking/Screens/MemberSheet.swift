@@ -2,25 +2,31 @@ import SwiftUI
 
 /// One person over the map, at three heights: 0 is a card, 1 is halfway, 2 fills the screen.
 struct MemberSheet: View {
+    struct Page: Identifiable {
+        let id: Int
+        let person: Person
+        let presence: Presence
+    }
+
     let progress: CGFloat
-    /// How far the cards have moved sideways.
-    let slide: CGFloat
+    let pagePosition: CGFloat
+    let current: Page
+    let pages: [Page]
     let stage: Stage
-    let person: Person
-    let presence: Presence
-    let before: (Person, Presence)?
-    let after: (Person, Presence)?
-    let isLive: Bool
     let activities: Activities
     let group: SharingGroup.ID
     let now: Date
-    @Binding var atStart: Bool
+    let reportScrollTop: (Int, Bool) -> Void
     let toggle: () -> Void
-    let openDay: () -> Void
+    let openDay: (Person) -> Void
     let open: (ActivityItem) -> Void
     let directions: () -> Void
     let back: () -> Void
+    let page: (Int) -> Void
+    let pan: SheetPan
     @Environment(\.comesLater) private var comesLater
+    @Environment(\.dynamicTypeSize) private var textSize
+    @AccessibilityFocusState(for: .voiceOver) private var focusedMember: Int?
 
     /// A value at each of the three heights.
     private func at(_ card: CGFloat, _ middle: CGFloat, _ detail: CGFloat) -> CGFloat {
@@ -28,72 +34,123 @@ struct MemberSheet: View {
     }
 
     private var top: CGFloat { at(stage.memberCard, stage.memberMiddle, stage.memberDetail) }
-    private var left: CGFloat { at(25, 10, 0) * stage.wide }
-    private var width: CGFloat { stage.size.width - left * 2 + at(-1, 0, 0) }
+    private var left: CGFloat { MapStyleTokens.cardInset }
+    private var width: CGFloat { stage.size.width - left * 2 }
+    private var stride: CGFloat { Self.stride(stage) }
+
+    static func stride(_ stage: Stage) -> CGFloat {
+        stage.size.width - MapStyleTokens.cardInset * 2 + MapStyleTokens.pageGutter
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if let before { neighbour(before, step: -1) }
-            if let after { neighbour(after, step: 1) }
-            sheet.offset(x: left + slide, y: top)
+            ZStack(alignment: .topLeading) {
+                ForEach(pages) { item in
+                    let active = item.id == current.id
+                    sheet(item, active: active)
+                        .offset(x: left + (CGFloat(item.id) - pagePosition) * stride)
+                        .allowsHitTesting(active)
+                        .accessibilityHidden(!active)
+                }
+            }
+            .frame(width: stage.size.width, height: max(0, stage.memberBar - top), alignment: .topLeading)
+            .contentShape(.rect)
+            .gesture(pan)
+            .offset(y: top)
             bar.offset(y: stage.memberBar)
         }
         .frame(width: stage.size.width, height: stage.size.height, alignment: .topLeading)
-    }
-
-    private func neighbour(_ other: (Person, Presence), step: CGFloat) -> some View {
-        let shift = step * (step < 0 ? 358 : 359) * stage.wide + slide
-        // It rises to the middle card's place as it takes over.
-        let near = max(0, 1 - abs(shift) / (359 * stage.wide))
-        return MemberHead(person: other.0, presence: other.1, at: { card, _, _ in card }, edge: 0, lines: near, message: {}, openDay: {})
-            .frame(width: width, height: 346, alignment: .top)
-            .background(Color(hex: 0xFBFBFD), in: .rect(cornerRadius: 28, style: .circular))
-            .offset(x: left + shift, y: stage.memberCard + 16 * (1 - near) + progress * 340)
-            .opacity(1 - progress)
-            .accessibilityHidden(true)
+        .onChange(of: current.id) { old, next in
+            if focusedMember == old { focusedMember = next }
+        }
     }
 
     private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: at(28, 30, 30), topTrailingRadius: at(28, 30, 30), style: .circular)
+        let radius = at(MapStyleTokens.cardRadius, MapStyleTokens.expandedRadius, MapStyleTokens.expandedRadius)
+        return UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius)
     }
 
-    private var sheet: some View {
+    private func sheet(_ item: Page, active: Bool) -> some View {
         let open = max(0, progress - 1)
+        let person = item.person
         return ScrollView {
             VStack(spacing: 0) {
-                MemberHead(person: person, presence: presence, at: at, edge: left, message: { comesLater("Messages") }, openDay: openDay)
-                    .frame(height: at(222, 256, 275), alignment: .top)
-                days
+                if textSize.isAccessibilitySize {
+                    accessibleHead(item)
+                } else {
+                    MemberHead(person: person, presence: item.presence, at: at,
+                               title: title(item, font: nil),
+                               message: { comesLater("Messages") }, openDay: { openDay(person) })
+                        .frame(height: at(222, 256, 275), alignment: .top)
+                }
+                days(person)
                     .padding(.horizontal, at(0, 6, 16))
                     .opacity(at(0, 0.84, 1))
+                    .accessibilityHidden(progress < 1)
                 Color.clear.frame(height: stage.size.height - stage.memberBar + 24)
             }
         }
         .scrollDisabled(progress < 2)
         .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top <= 1 } action: { atStart = $1 }
-        .frame(width: width, height: stage.size.height - top)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top <= 1 } action: { reportScrollTop(item.id, $1) }
+        .frame(width: width, height: max(1, stage.size.height - top))
         .clipShape(shape)
         .background {
-            shape.fill(Color(hex: 0xFCFCFE)).overlay(shape.fill(Color(hex: 0xF6F6F8)).opacity(min(1, progress)))
-                .background(alignment: .top) { Hump().fill(Color(hex: 0xF6F6F8)).frame(width: 116, height: 44).offset(y: -37).opacity(open) }
+            shape.fill(MapStyleTokens.cardSurface).overlay(shape.fill(MapStyleTokens.sheetSurface).opacity(min(1, progress)))
+                .background(alignment: .top) { Hump().fill(MapStyleTokens.sheetSurface).frame(width: 116, height: 44).offset(y: -37).opacity(open) }
                 .shade(0x1E2133, 0.1, y: -2, blur: 21)
         }
         .overlay(alignment: .top) {
             Button(action: toggle) {
-                Capsule().fill(Color.grabber).frame(width: at(31, 36, 36), height: 4).padding(.top, at(8, 10, 10))
-                    .frame(width: 90, height: 24, alignment: .top)
+                ZStack(alignment: .top) {
+                    Capsule().fill(Color.grabber).frame(width: at(31, 36, 36), height: 4)
+                        .padding(.top, at(8, 10, 10)).opacity(1 - open)
+                    Pin(person: person, style: .memberSelected, isLive: person.isLive(now: now), glows: false)
+                        .offset(y: -33).opacity(open)
+                }
+                .frame(width: 90, height: 44, alignment: .top)
+                .contentShape(.rect)
             }
             .buttonStyle(PressStyle())
-            .opacity(1 - open)
             .accessibilityLabel(progress < 2 ? "Show the day" : "Show the map")
         }
-        .overlay(alignment: .top) {
-            Pin(person: person, style: .memberSelected, isLive: isLive, glows: false).offset(y: -33).opacity(open > 0.98 ? 1 : 0).allowsHitTesting(false)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func accessibleHead(_ item: Page) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            title(item, font: MapStyleTokens.headerHead)
+            Text(item.presence.title).font(MapStyleTokens.rowHead)
+            if !item.presence.second.isEmpty { Text(item.presence.second).font(MapStyleTokens.rowDetail) }
+            if !item.presence.third.isEmpty { Text(item.presence.third).font(MapStyleTokens.rowDetail) }
+            if let percent = item.person.batteryPercent, item.presence.tag == nil { Battery(percent: percent) }
+            Button("Message") { comesLater("Messages") }
+            Button("View day") { openDay(item.person) }
+        }
+        .foregroundStyle(Color.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 44)
+        .padding(.bottom, 16)
+    }
+
+    private func title(_ item: Page, font: Font?) -> some View {
+        Group {
+            if let font { Text(item.person.name).font(font) }
+            else { Text(item.person.name).inter(at(25, 32, 32), 760) }
+        }
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("member-name")
+        .accessibilityFocused($focusedMember, equals: item.id)
+        .accessibilityActions {
+            if pages.count > 1 {
+                Button("Next member") { page(1) }
+                Button("Previous member") { page(-1) }
+            }
         }
     }
 
-    @ViewBuilder private var days: some View {
+    @ViewBuilder private func days(_ person: Person) -> some View {
         switch activities.day(person, in: group, on: now) {
         case .loading: ProgressView().frame(height: 120)
         case .failed:
@@ -115,11 +172,12 @@ struct MemberSheet: View {
     }
 
     private var bar: some View {
-        let live = presence.tag == nil && person.position != nil
+        let live = current.presence.tag == nil && current.person.position != nil
         return VStack(spacing: 0) {
             // The list fades out before the buttons.
-            LinearGradient(colors: [Color(hex: 0xF6F6F8, 0), Color(hex: 0xF6F6F8)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [MapStyleTokens.sheetSurface.opacity(0), MapStyleTokens.sheetSurface], startPoint: .top, endPoint: .bottom)
                 .frame(height: 24).opacity(min(1, progress))
+                .allowsHitTesting(false)
             Group {
                 if live {
                     HStack(spacing: 14) {
@@ -139,11 +197,12 @@ struct MemberSheet: View {
             .padding(.horizontal, 26 * stage.wide)
             .frame(maxWidth: .infinity)
             .frame(height: stage.size.height - stage.memberBar, alignment: .top)
-            .background(LinearGradient(stops: [.init(color: Color(hex: 0xF6F6F8, live ? mix(0.91, 1, min(1, progress)) : 0), location: 0),
-                                               .init(color: Color(hex: 0xF6F6F8, live ? 1 : progress), location: 0.4)],
+            .background(LinearGradient(stops: [.init(color: MapStyleTokens.sheetSurface.opacity(live ? mix(0.91, 1, min(1, progress)) : 0), location: 0),
+                                               .init(color: MapStyleTokens.sheetSurface.opacity(live ? 1 : min(1, progress)), location: 0.4)],
                                        startPoint: .top, endPoint: .bottom))
         }
         .offset(y: -24)
+        .accessibilityIdentifier("member-actions")
     }
 
     private func barButton(_ icon: String, _ name: String, action: @escaping () -> Void) -> some View {
@@ -161,14 +220,11 @@ struct MemberSheet: View {
 }
 
 /// Name, battery, where they are and the two actions. Every part has a place at each height of the sheet.
-private struct MemberHead: View {
+private struct MemberHead<Title: View>: View {
     let person: Person
     let presence: Presence
     let at: (CGFloat, CGFloat, CGFloat) -> CGFloat
-    /// The sheet's own left edge, since the actions stay put while the sheet widens.
-    let edge: CGFloat
-    /// A neighbour's lines appear as it takes over.
-    var lines: CGFloat = 1
+    let title: Title
     let message: () -> Void
     let openDay: () -> Void
 
@@ -176,7 +232,7 @@ private struct MemberHead: View {
         ZStack(alignment: .topLeading) {
             Color.clear
             HStack(spacing: 10) {
-                Text(person.name).inter(at(25, 32, 32), 760)
+                title
                 if presence.tag == nil, person.position != nil {
                     Circle().fill(Color(hex: 0x429F69)).frame(width: 10, height: 10).accessibilityHidden(true)
                 }
@@ -216,12 +272,12 @@ private struct MemberHead: View {
             }
             HStack(spacing: 0) {
                 action("chat", 20, "Message", 13, 9, message)
-                Color(hex: 0xE9E9F0, lines).frame(width: 1)
+                Color(hex: 0xE9E9F0).frame(width: 1)
                 action("calendar", 22, "View day", 12.5, 9, openDay)
             }
             .frame(height: 52)
-            .overlay(alignment: .top) { Color(hex: 0xE9E9F0, lines).frame(height: 1) }
-            .overlay(alignment: .bottom) { Color(hex: 0xE9E9F0, lines).frame(height: 1) }
+            .overlay(alignment: .top) { Color(hex: 0xE9E9F0).frame(height: 1) }
+            .overlay(alignment: .bottom) { Color(hex: 0xE9E9F0).frame(height: 1) }
             .padding(.horizontal, at(0, 15, 25))
             .offset(y: at(170, 189, 208))
         }

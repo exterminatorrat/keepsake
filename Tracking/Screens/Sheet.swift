@@ -75,11 +75,13 @@ struct Stage: Equatable {
     private var drop: CGFloat { size.height - 874 + 34 - bottom }
 
     var tabBar: CGFloat { size.height - 62 - bottom }
-    var homeRest: CGFloat { 449 + drop }
-    var homeExpanded: CGFloat { min(229 + top, homeRest - 100) }
-    var memberDetail: CGFloat { 132 + top }
-    var memberMiddle: CGFloat { max(323 + drop, memberDetail + 80) }
-    var memberCard: CGFloat { max(563 + drop, memberMiddle + 80) }
+    var settingsTop: CGFloat { max(36, top + 26) }
+    var homeRest: CGFloat { size.height * 504 / 896 }
+    var homeCompact: CGFloat { size.height * 601 / 896 }
+    var homeExpanded: CGFloat { max(32, top + 22) }
+    var memberDetail: CGFloat { top + 98 }
+    var memberMiddle: CGFloat { max(size.height * 507 / 896, memberDetail + 80) }
+    var memberCard: CGFloat { max(size.height * 650 / 896, memberMiddle + 60) }
     var memberBar: CGFloat { 802 + drop }
     /// The boards are 402 wide.
     var wide: CGFloat { size.width / 402 }

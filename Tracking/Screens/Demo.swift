@@ -26,7 +26,8 @@ enum Demo {
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
         let isLate = ["day", "group-day"].contains(name)
-        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly)
+        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly,
+                                  remoteDemo: name.hasPrefix("interaction-"))
         let yours = SampleDay(person: SampleFamily.otto, now: isLate ? night : morning)
         DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
     }
@@ -80,10 +81,12 @@ private struct DemoRoot: View {
         Group {
             switch name {
             case "expanded": MapHome(tracker: tracker, activities: activities, expanded: true)
+            case "people-compact": MapHome(tracker: tracker, activities: activities, compact: true)
             case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
-            case "member-card": member(nora.id, .card)
-            case "mid-swipe": member(nora.id, .middle)
-            case "detail": member(nora.id, .detail)
+            case "member-card", "mid-swipe", "interaction-partial": member(nora.id, .middle)
+            case "interaction-compact": member(nora.id, .card)
+            case "detail", "interaction-expanded": member(nora.id, .detail)
+            case "interaction-remote": member(SampleFamily.leon, .middle)
             case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
             case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
             case "activity", "activity-scrolled": MapHome(tracker: tracker, activities: activities, path: [.activity])
@@ -94,7 +97,7 @@ private struct DemoRoot: View {
                 MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
             case "no-activity-today": member(SampleFamily.vera, .detail)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
-            case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
+            case "settings": MapHome(tracker: tracker, activities: activities, showSettings: true)
             case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, path: [.sharing])
             case "location-access": NavigationStack { AccessScreen(tracker: tracker) }
             case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")

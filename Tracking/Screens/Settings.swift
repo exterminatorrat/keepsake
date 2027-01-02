@@ -6,7 +6,9 @@ struct SettingsScreen: View {
     let activities: Activities
     let group: SharingGroup
     @State var path: [Route] = []
+    var close: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @AccessibilityFocusState private var titleFocused: Bool
     @State private var later: String?
 
     private var members: [Person] {
@@ -15,35 +17,44 @@ struct SettingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GeometryReader { proxy in
-                let stage = MapHome.stage(proxy)
-                VStack(spacing: 0) {
-                    ZStack(alignment: .topLeading) {
-                        RoundButton(icon: "close", label: "Close settings", iconSize: 21, size: 47) { dismiss() }.offset(x: 16, y: 28)
-                        Text("Settings").inter(22, 740).frame(maxWidth: .infinity).frame(height: 45).offset(y: 29).accessibilityAddTraits(.isHeader)
-                    }
-                    .frame(height: 80, alignment: .top)
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(group.name).inter(17.5, 680, Color(hex: 0x686C82)).frame(height: 37).padding(.leading, 7)
-                            groupCard.padding(.top, 6)
-                            rows([("set.bell", "Notifications"), ("set.locate", "Location Sharing"), ("set.people", "Activity Sharing"),
-                                  ("set.pin", "Saved Places"), ("set.people", "Manage Members")], top: 0)
-                            Text("Universal").inter(17.5, 670, Color(hex: 0x686C82)).frame(height: 38).padding(.leading, 7).padding(.top, 13)
-                            rows([("set.account", "Account"), ("set.privacy", "Privacy Center"), ("set.gear", "App Settings"),
-                                  ("set.help", "Help & Support")], top: 16).padding(.top, 5)
-                        }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 6)
-                        .padding(.bottom, 20)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    TabBar(bottom: stage.bottom) { dismiss() }
+            VStack(spacing: 0) {
+                ZStack(alignment: .leading) {
+                    Text("Settings").font(MapStyleTokens.headerHead)
+                        .padding(.horizontal, 65)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("settings-heading")
+                        .accessibilityFocused($titleFocused)
+                    RoundButton(icon: "close", label: "Close settings", iconSize: 21, size: 47, action: closeSettings)
+                        .padding(.leading, 16)
+                        .accessibilityIdentifier("settings-close")
                 }
-                .padding(.top, stage.top)
-                .ignoresSafeArea()
+                .frame(minHeight: 55)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        sectionTitle(group.name).padding(.top, 6)
+                        groupCard.padding(.top, 6)
+                        rows([("set.bell", "Notifications"), ("set.locate", "Location Sharing"), ("set.people", "Manage Members"),
+                              ("set.people", "Activity Sharing"), ("set.pin", "Saved Places")], top: 0)
+                        sectionTitle("Universal").padding(.top, 13)
+                        rows([("set.account", "Account"), ("set.privacy", "Privacy Center"), ("set.gear", "App Settings"),
+                              ("set.help", "Help & Support")], top: MapStyleTokens.settingsRowRadius).padding(.top, 5)
+                        Link("Time zones © OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                            .font(MapStyleTokens.rowDetail)
+                            .foregroundStyle(Color.quiet)
+                            .padding(.top, 16)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 6)
+                    .padding(.bottom, 40)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .page(Color(hex: 0xF4F4F8))
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(MapStyleTokens.settingsSurface.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .accessibilityAction(.escape, closeSettings)
+            .onAppear { titleFocused = true }
             .navigationDestination(for: Route.self) { route in
                 if case .page(let page) = route { GroupPageView(page: page, people: activities.people, group: group) }
                 else { SharingScreen(tracker: tracker, people: activities.people, group: group, you: members[members.count - 1]) }
@@ -52,6 +63,16 @@ struct SettingsScreen: View {
         .environment(\.comesLater) { later = $0 }
         .environment(\.openRoute) { path.append($0) }
         .overlay { if let later { LaterDialog(name: later) { self.later = nil } } }
+    }
+
+    private func closeSettings() {
+        if let close { close() } else { dismiss() }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title).font(MapStyleTokens.rowHead).foregroundStyle(Color.quiet)
+            .frame(minHeight: 37).padding(.leading, 7)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// What each row opens. A row that is missing here isn't built yet.
@@ -81,8 +102,8 @@ struct SettingsScreen: View {
                 }
                 .frame(width: 88, height: 53, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(group.name).inter(17, 710)
-                    Text(group.members).inter(13.6, 510, Color(hex: 0x7F8194))
+                    Text(group.name).font(MapStyleTokens.rowHead).foregroundStyle(Color.ink)
+                    Text(group.members).font(MapStyleTokens.rowDetail).foregroundStyle(Color.quiet)
                 }
                 .offset(y: 1.5)
                 .padding(.leading, 17)
@@ -90,8 +111,9 @@ struct SettingsScreen: View {
                 Icon("chevron.right", 19, Color(hex: 0x9298A9)).offset(y: 1).padding(.trailing, 18)
             }
             .padding(.leading, 19)
-            .frame(height: 85)
-            .card(17, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEEEEF3))
+            .padding(.vertical, 8)
+            .frame(minHeight: 85)
+            .card(MapStyleTokens.settingsRowRadius, fill: MapStyleTokens.settingsRow, border: MapStyleTokens.settingsRule)
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)
@@ -102,18 +124,22 @@ struct SettingsScreen: View {
             ForEach(rows, id: \.1) { icon, name in
                 Button { if let route = route(name) { path.append(route) } else { later = name } } label: {
                     HStack(spacing: 22) {
-                        Icon(icon, 23, Color(hex: 0x252A43)).frame(width: 36, height: 36)
-                        Text(name).inter(16.5, 610)
+                        Icon(icon, 23).frame(width: 36, height: 36)
+                        Text(name).font(MapStyleTokens.rowHead).foregroundStyle(Color.ink)
                         Spacer(minLength: 0)
-                        Icon("chevron.right", 18, Color(hex: 0x9095A7))
+                        Icon("chevron.right", 18, .quiet)
                     }
                     .padding(.horizontal, 16)
-                    .frame(height: 54)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 72)
+                    .contentShape(.rect)
                 }
                 .buttonStyle(PressStyle())
             }
         }
-        .background(Color(hex: 0xFBFBFD), in: UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: 16, bottomTrailingRadius: 16, topTrailingRadius: top, style: .circular))
+        .background(MapStyleTokens.settingsRow, in: UnevenRoundedRectangle(topLeadingRadius: top,
+                         bottomLeadingRadius: MapStyleTokens.settingsRowRadius, bottomTrailingRadius: MapStyleTokens.settingsRowRadius,
+                         topTrailingRadius: top, style: .circular))
     }
 }
 

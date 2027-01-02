@@ -1,0 +1,99 @@
+import Foundation
+
+struct MemberPaging {
+    private(set) var slot = 0
+
+    mutating func advance(_ direction: Int) { slot += direction }
+
+    static func index(from index: Int, by direction: Int, count: Int) -> Int? {
+        guard count > 1 else { return nil }
+        return ((index + direction) % count + count) % count
+    }
+
+    static func direction(translation: CGFloat, velocity: CGFloat, stride: CGFloat) -> Int {
+        let projected = translation + velocity * 0.15
+        let threshold = min(100, stride * 0.27)
+        return projected < -threshold ? 1 : projected > threshold ? -1 : 0
+    }
+}
+
+struct MapFlight: Equatable {
+    let id = UUID()
+
+    static func altitude(hop: Double, destination: Double) -> Double? {
+        guard hop > 5_000 else { return nil }
+        return min(20_000_000, max(destination, hop * 1.3))
+    }
+
+    func isCurrent(_ latest: Self?, cancelled: Bool) -> Bool { !cancelled && self == latest }
+}
+
+struct MapEdgeLayout {
+    struct Badge {
+        let center: CGPoint
+        let target: CGPoint
+        let compactness: CGFloat
+    }
+
+    static let diameter: CGFloat = 22
+    static let touch: CGFloat = 44
+    static let spacing: CGFloat = 3
+    static let mergeDistance: CGFloat = 46
+    static let inset: CGFloat = 3
+
+    static func badges(for points: [CGPoint], in viewport: CGRect, avoiding obstacles: [CGRect]) -> [Badge?] {
+        let half = touch / 2
+        guard viewport.width >= touch, viewport.height >= touch else { return points.map { _ in nil } }
+        let rim = viewport.insetBy(dx: diameter / 2 + inset, dy: half)
+        let targets = viewport.insetBy(dx: half, dy: half)
+        var occupied = obstacles
+        return points.map { point in
+            guard point.x.isFinite, point.y.isFinite else { return nil }
+            let clearance = min(point.x - rim.minX, rim.maxX - point.x, point.y - rim.minY, rim.maxY - point.y)
+            guard clearance < mergeDistance else { return nil }
+            let compactness = 1 - max(0, clearance) / mergeDistance
+            let origin = CGPoint(x: rim.midX, y: rim.midY)
+            let dx = point.x - origin.x
+            let dy = point.y - origin.y
+            let side = abs(dx) / max(1, rim.width) >= abs(dy) / max(1, rim.height)
+            let ideal: CGPoint
+            if rim.contains(point) {
+                // Inside the rim, merge toward the closest edge as it approaches.
+                let edges = [CGPoint(x: rim.minX, y: point.y), CGPoint(x: rim.maxX, y: point.y),
+                             CGPoint(x: point.x, y: rim.minY), CGPoint(x: point.x, y: rim.maxY)]
+                ideal = edges.min { distance($0, point) < distance($1, point) } ?? point
+            } else if side, dx != 0 {
+                let x = dx < 0 ? rim.minX : rim.maxX
+                ideal = CGPoint(x: x, y: clamp(origin.y + dy * (x - origin.x) / dx, rim.minY, rim.maxY))
+            } else if dy != 0 {
+                let y = dy < 0 ? rim.minY : rim.maxY
+                ideal = CGPoint(x: clamp(origin.x + dx * (y - origin.y) / dy, rim.minX, rim.maxX), y: y)
+            } else {
+                ideal = CGPoint(x: rim.minX, y: origin.y)
+            }
+            let alongX = stride(from: rim.minX, through: rim.maxX, by: touch + spacing)
+            let alongY = stride(from: rim.minY, through: rim.maxY, by: touch + spacing)
+            let candidates = [ideal]
+                + alongX.flatMap { [CGPoint(x: $0, y: rim.minY), CGPoint(x: $0, y: rim.maxY)] }
+                + alongY.flatMap { [CGPoint(x: rim.minX, y: $0), CGPoint(x: rim.maxX, y: $0)] }
+            for location in candidates.sorted(by: { distance($0, ideal) < distance($1, ideal) }) {
+                let center = CGPoint(x: point.x + (location.x - point.x) * compactness,
+                                     y: point.y + (location.y - point.y) * compactness)
+                let target = CGPoint(x: clamp(center.x, targets.minX, targets.maxX), y: clamp(center.y, targets.minY, targets.maxY))
+                let frame = CGRect(x: target.x - half, y: target.y - half, width: touch, height: touch)
+                guard !occupied.contains(where: { $0.intersects(frame) }) else { continue }
+                occupied.append(frame.insetBy(dx: -spacing, dy: -spacing))
+                return Badge(center: center, target: target, compactness: compactness)
+            }
+            return nil
+        }
+    }
+
+    private static func clamp(_ value: CGFloat, _ minValue: CGFloat, _ maxValue: CGFloat) -> CGFloat {
+        min(maxValue, max(minValue, value))
+    }
+
+    private static func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
+        hypot(a.x - b.x, a.y - b.y)
+    }
+}
