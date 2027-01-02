@@ -71,8 +71,8 @@ struct RemoteClock: Equatable {
         format.timeZone = zone
         format.setLocalizedDateFormatFromTemplate("jm")
         time = format.string(from: now)
-        format.dateFormat = "ZZZZ"
-        self.zone = zone.abbreviation(for: now) ?? format.string(from: now)
+        format.dateFormat = "z"
+        self.zone = format.string(from: now)
     }
 }
 
@@ -83,7 +83,6 @@ struct MemberLocalTime: View {
 
     private var zone: TimeZone? {
         guard !person.isYou, person.isLive(now: now), let position = person.position else { return nil }
-        if Demo.isOn { return person.timeZone }
         return TimeZoneGrid.bundled?.timeZone(latitude: position.point.latitude,
                                              longitude: position.point.longitude, accuracy: position.accuracy)
     }
@@ -91,7 +90,7 @@ struct MemberLocalTime: View {
     var body: some View {
         if let clock = RemoteClock(now: now, zone: zone, viewer: .autoupdatingCurrent, locale: locale) {
             Text("\(clock.time) · \(clock.zone)")
-                .font(MapStyleTokens.clock)
+                .mapType(.clock)
                 .foregroundStyle(Color.ink)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)

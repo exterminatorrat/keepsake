@@ -213,8 +213,8 @@ struct GroupPicker: View {
                             HStack(spacing: 10) {
                                 AvatarStack(looks: looks[index], size: 28, step: 16)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(group.name).font(MapStyleTokens.rowHead).foregroundStyle(Color.ink)
-                                    Text(group.members).font(MapStyleTokens.rowDetail).foregroundStyle(Color.quiet)
+                                    Text(group.name).mapType(.row).foregroundStyle(Color.ink)
+                                    Text(group.members).mapType(.detail).foregroundStyle(Color.quiet)
                                 }
                                 Spacer(minLength: 0)
                                 if group.id == selected {
@@ -240,7 +240,8 @@ struct GroupPicker: View {
                 action("join", "Join group", .join)
             }
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .frame(maxWidth: 360)
         .background(Color.surface, in: .rect(cornerRadius: MapStyleTokens.pickerRadius))
         .shade(0x1A1D2F, 0.1, y: 5, blur: 17)
@@ -252,7 +253,7 @@ struct GroupPicker: View {
         Button { open(page) } label: {
             HStack(spacing: 6) {
                 Icon(icon, 18)
-                Text(name).font(MapStyleTokens.rowHead)
+                Text(name).mapType(.row)
             }
             .foregroundStyle(Color.ink)
             .frame(maxWidth: .infinity, minHeight: 44)

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct MemberPaging {
@@ -20,9 +21,15 @@ struct MemberPaging {
 struct MapFlight: Equatable {
     let id = UUID()
 
-    static func altitude(hop: Double, destination: Double) -> Double? {
+    struct Arc {
+        let altitude: Double
+        let travel: Double
+    }
+
+    static func arc(hop: Double, destination: Double) -> Arc? {
         guard hop > 5_000 else { return nil }
-        return min(20_000_000, max(destination, hop * 1.3))
+        return Arc(altitude: min(20_000_000, max(destination, hop * 1.3)),
+                   travel: min(1, log10(hop / 5_000) / 3))
     }
 
     func isCurrent(_ latest: Self?, cancelled: Bool) -> Bool { !cancelled && self == latest }
@@ -58,7 +65,6 @@ struct MapEdgeLayout {
             let side = abs(dx) / max(1, rim.width) >= abs(dy) / max(1, rim.height)
             let ideal: CGPoint
             if rim.contains(point) {
-                // Inside the rim, merge toward the closest edge as it approaches.
                 let edges = [CGPoint(x: rim.minX, y: point.y), CGPoint(x: rim.maxX, y: point.y),
                              CGPoint(x: point.x, y: rim.minY), CGPoint(x: point.x, y: rim.maxY)]
                 ideal = edges.min { distance($0, point) < distance($1, point) } ?? point

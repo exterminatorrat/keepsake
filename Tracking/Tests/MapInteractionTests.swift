@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import KeepsakeTracking
@@ -27,8 +28,10 @@ struct MapInteractionTests {
         #expect(!old.isCurrent(latest, cancelled: false))
         #expect(!latest.isCurrent(latest, cancelled: true))
         #expect(!latest.isCurrent(nil, cancelled: false))
-        #expect(MapFlight.altitude(hop: 300, destination: 2_000) == nil)
-        #expect(MapFlight.altitude(hop: 5_000_000, destination: 2_000) == 6_500_000)
+        #expect(MapFlight.arc(hop: 300, destination: 2_000) == nil)
+        #expect(MapFlight.arc(hop: 5_000_000, destination: 2_000)?.altitude == 6_500_000)
+        #expect(MapFlight.arc(hop: 5_000_000, destination: 2_000)?.travel == 1)
+        #expect((MapFlight.arc(hop: 15_000, destination: 2_000)?.travel ?? 1) < 1)
     }
 
     @Test func edgeBadgesFollowBearingAndMerge() throws {
@@ -82,11 +85,12 @@ struct MapInteractionTests {
         let us = Locale(identifier: "en_US")
         let gb = Locale(identifier: "en_GB")
         let jan = try #require(RemoteClock(now: winter, zone: newYork, viewer: tokyo, locale: us))
-        let july = try #require(RemoteClock(now: summer, zone: newYork, viewer: tokyo, locale: gb))
+        let july = try #require(RemoteClock(now: summer, zone: newYork, viewer: tokyo, locale: us))
+        let july24Hour = try #require(RemoteClock(now: summer, zone: newYork, viewer: tokyo, locale: gb))
         #expect(jan.zone == "EST")
         #expect(july.zone == "EDT")
         #expect(jan.time.contains("AM") || jan.time.contains("PM"))
-        #expect(!july.time.contains("AM") && !july.time.contains("PM"))
+        #expect(!july24Hour.time.contains("AM") && !july24Hour.time.contains("PM"))
         #expect(RemoteClock(now: winter, zone: nil, viewer: tokyo, locale: us) == nil)
         #expect(RemoteClock(now: winter, zone: tokyo, viewer: tokyo, locale: us) == nil)
     }

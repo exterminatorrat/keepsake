@@ -79,7 +79,7 @@ struct MemberSheet: View {
                     accessibleHead(item)
                 } else {
                     MemberHead(person: person, presence: item.presence, at: at,
-                               title: title(item, font: nil),
+                               title: title(item, accessible: false),
                                message: { comesLater("Messages") }, openDay: { openDay(person) })
                         .frame(height: at(222, 256, 275), alignment: .top)
                 }
@@ -119,10 +119,10 @@ struct MemberSheet: View {
 
     private func accessibleHead(_ item: Page) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            title(item, font: MapStyleTokens.headerHead)
-            Text(item.presence.title).font(MapStyleTokens.rowHead)
-            if !item.presence.second.isEmpty { Text(item.presence.second).font(MapStyleTokens.rowDetail) }
-            if !item.presence.third.isEmpty { Text(item.presence.third).font(MapStyleTokens.rowDetail) }
+            title(item, accessible: true)
+            Text(item.presence.title).mapType(.row)
+            if !item.presence.second.isEmpty { Text(item.presence.second).mapType(.detail) }
+            if !item.presence.third.isEmpty { Text(item.presence.third).mapType(.detail) }
             if let percent = item.person.batteryPercent, item.presence.tag == nil { Battery(percent: percent) }
             Button("Message") { comesLater("Messages") }
             Button("View day") { openDay(item.person) }
@@ -134,10 +134,13 @@ struct MemberSheet: View {
         .padding(.bottom, 16)
     }
 
-    private func title(_ item: Page, font: Font?) -> some View {
+    private func title(_ item: Page, accessible: Bool) -> some View {
         Group {
-            if let font { Text(item.person.name).font(font) }
-            else { Text(item.person.name).inter(at(25, 32, 32), 760) }
+            if accessible { Text(item.person.name).mapType(.heading) }
+            else {
+                Text(item.person.name).inter(at(MapStyleTokens.memberTitleCompact, MapStyleTokens.memberTitleExpanded,
+                                                MapStyleTokens.memberTitleExpanded), MapStyleTokens.memberTitleWeight)
+            }
         }
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("member-name")

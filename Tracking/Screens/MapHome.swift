@@ -310,13 +310,14 @@ struct MapHome: View {
         let origin = fly && animated && !reduceMotion ? observedCamera : nil
         let hop = origin.map { CLLocation(latitude: $0.centerCoordinate.latitude, longitude: $0.centerCoordinate.longitude)
             .distance(from: CLLocation(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)) }
-        let altitude = hop.flatMap { MapFlight.altitude(hop: $0, destination: Double(Self.scale * stage.size.height)) }
-        let target = Aimed(place: place, fit: fit, departure: altitude.flatMap { height in
-            origin.map { MapCamera(centerCoordinate: $0.centerCoordinate, distance: max(height, $0.distance)) }
+        let arc = hop.flatMap { MapFlight.arc(hop: $0, destination: Double(Self.scale * stage.size.height)) }
+        let target = Aimed(place: place, fit: fit, departure: arc.flatMap { arc in
+            origin.map { Aimed.Departure(camera: MapCamera(centerCoordinate: $0.centerCoordinate, distance: max(arc.altitude, $0.distance)),
+                                       travel: arc.travel) }
         })
         aimed = target
         if let departure = target.departure {
-            withAnimation(MapStyleTokens.cameraDeparture) { camera = .camera(departure) }
+            withAnimation(.easeInOut(duration: MapStyleTokens.cameraDepartureTime(departure.travel))) { camera = .camera(departure.camera) }
         } else {
             withAnimation(animated ? motion : nil) { camera = view(of: target, stage) }
         }
@@ -342,9 +343,13 @@ struct MapHome: View {
     }
 
     private struct Aimed {
+        struct Departure {
+            let camera: MapCamera
+            let travel: Double
+        }
         let place: MKMapPoint
         let fit: MapFit
-        let departure: MapCamera?
+        let departure: Departure?
         let flight = MapFlight()
     }
 
@@ -375,11 +380,13 @@ struct MapHome: View {
     /// This reads what is on screen once it stops moving, and sends the map there again until both are right.
     private func settle(_ map: MapProxy, _ stage: Stage) async {
         guard let target = aimed else { return }
-        if target.departure != nil {
-            try? await Task.sleep(for: MapStyleTokens.cameraDepartureTime)
+        if let departure = target.departure {
+            let departureTime = MapStyleTokens.cameraDepartureTime(departure.travel)
+            let arrivalTime = MapStyleTokens.cameraArrivalTime(departure.travel)
+            try? await Task.sleep(for: .seconds(departureTime))
             guard target.flight.isCurrent(aimed?.flight, cancelled: Task.isCancelled), !camera.positionedByUser else { return }
-            withAnimation(MapStyleTokens.cameraArrival) { camera = view(of: target, stage) }
-            try? await Task.sleep(for: MapStyleTokens.cameraArrivalTime)
+            withAnimation(.easeInOut(duration: arrivalTime)) { camera = view(of: target, stage) }
+            try? await Task.sleep(for: .seconds(arrivalTime))
         }
         var last: Reading?, waits = 0, tries = 0, nudge = CGSize.zero
         while tries < 6 {
@@ -439,7 +446,7 @@ struct MapHome: View {
                 ForEach(pins) { person in
                     if let position = person.position, !person.isLive(now: now) {
                         MapCircle(center: position.point.coordinate, radius: max(40, position.accuracy))
-                            .foregroundStyle(Color(hex: 0x75481A, 0.12)).stroke(Color(hex: 0x75481A, 0.4), lineWidth: 1)
+                            .foregroundStyle(MapStyleTokens.staleArea).stroke(MapStyleTokens.staleOutline, lineWidth: 1)
                     }
                 }
             }
@@ -498,7 +505,7 @@ struct MapHome: View {
                     if memberID == person.id { aim(stage, animated: true) } else { select(person) }
                 } label: {
                     let selected = person.id == chosen
-                    let size = compact > 0.5 ? MapEdgeLayout.touch : CGFloat(60)
+                    let size = compact > 0.5 ? MapEdgeLayout.touch : MapStyleTokens.pinTarget
                     ZStack {
                         pin(person, isChosen: selected, isLive: person.isLive(now: now))
                             .scaleEffect(mix(1, 0.38, compact))
@@ -612,7 +619,7 @@ struct MapHome: View {
                 }
                 .frame(maxHeight: stage.size.height - stage.top - 110, alignment: .top)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 85)
+                .padding(.top, 78)
                 .accessibilityAction(.escape) { setChoosing(false) }
                 .transition(reduceMotion ? .identity : .offset(y: MapStyleTokens.circleRevealOffset).combined(with: .opacity))
             }

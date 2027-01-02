@@ -19,7 +19,7 @@ struct SettingsScreen: View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 ZStack(alignment: .leading) {
-                    Text("Settings").font(MapStyleTokens.headerHead)
+                    Text("Settings").mapType(.heading)
                         .padding(.horizontal, 65)
                         .frame(maxWidth: .infinity)
                         .accessibilityAddTraits(.isHeader)
@@ -40,7 +40,7 @@ struct SettingsScreen: View {
                         rows([("set.account", "Account"), ("set.privacy", "Privacy Center"), ("set.gear", "App Settings"),
                               ("set.help", "Help & Support")], top: MapStyleTokens.settingsRowRadius).padding(.top, 5)
                         Link("Time zones © OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
-                            .font(MapStyleTokens.rowDetail)
+                            .mapType(.detail)
                             .foregroundStyle(Color.quiet)
                             .padding(.top, 16)
                     }
@@ -70,7 +70,7 @@ struct SettingsScreen: View {
     }
 
     private func sectionTitle(_ title: String) -> some View {
-        Text(title).font(MapStyleTokens.rowHead).foregroundStyle(Color.quiet)
+        Text(title).mapType(.row).foregroundStyle(Color.quiet)
             .frame(minHeight: 37).padding(.leading, 7)
             .accessibilityAddTraits(.isHeader)
     }
@@ -102,8 +102,8 @@ struct SettingsScreen: View {
                 }
                 .frame(width: 88, height: 53, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(group.name).font(MapStyleTokens.rowHead).foregroundStyle(Color.ink)
-                    Text(group.members).font(MapStyleTokens.rowDetail).foregroundStyle(Color.quiet)
+                    Text(group.name).mapType(.row).foregroundStyle(Color.ink)
+                    Text(group.members).mapType(.detail).foregroundStyle(Color.quiet)
                 }
                 .offset(y: 1.5)
                 .padding(.leading, 17)
@@ -125,7 +125,7 @@ struct SettingsScreen: View {
                 Button { if let route = route(name) { path.append(route) } else { later = name } } label: {
                     HStack(spacing: 22) {
                         Icon(icon, 23).frame(width: 36, height: 36)
-                        Text(name).font(MapStyleTokens.rowHead).foregroundStyle(Color.ink)
+                        Text(name).mapType(.row).foregroundStyle(Color.ink)
                         Spacer(minLength: 0)
                         Icon("chevron.right", 18, .quiet)
                     }

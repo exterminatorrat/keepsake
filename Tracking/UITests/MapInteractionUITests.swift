@@ -9,6 +9,7 @@ final class MapInteractionUITests: XCTestCase {
             XCTAssertTrue(name.waitForExistence(timeout: 8))
             XCTAssertEqual(name.label, "Nora")
             let rail = app.buttons["Directions"]
+            XCTAssertTrue(rail.exists)
             let before = rail.frame
             drag(app, from: (0.79, y), to: (0.22, y))
             XCTAssertTrue(name.wait(for: \.label, toEqual: "Leon", timeout: 8))
@@ -43,12 +44,17 @@ final class MapInteractionUITests: XCTestCase {
         circle.tap()
         XCTAssertTrue(app.buttons["Create group"].waitForExistence(timeout: 4))
         circle.tap()
-        XCTAssertFalse(app.buttons["Create group"].exists)
+        XCTAssertTrue(app.buttons["Create group"].waitForNonExistence(timeout: 4))
+        circle.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Close Friends")).firstMatch.tap()
+        XCTAssertTrue(circle.wait(for: \.label, toEqual: "Close Friends, choose a group", timeout: 5))
+        let newGroup = circle.label
         app.buttons["map-settings"].tap()
         XCTAssertTrue(app.staticTexts["settings-heading"].waitForExistence(timeout: 5))
         app.buttons["settings-close"].tap()
         XCTAssertTrue(circle.waitForExistence(timeout: 5))
-        XCTAssertEqual(circle.label, groupLabel)
+        XCTAssertEqual(circle.label, newGroup)
+        XCTAssertNotEqual(circle.label, groupLabel)
     }
 
     private func open(_ screen: String) -> XCUIApplication {
