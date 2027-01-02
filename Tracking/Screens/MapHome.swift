@@ -77,6 +77,9 @@ struct MapHome: View {
     private var motion: Animation? { reduceMotion ? nil : MapStyleTokens.detentSnap }
 
     var body: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        let _ = DemoCameraTrace.evaluated(.mapHome)
+        #endif
         NavigationStack(path: $path) {
             TimelineView(.periodic(from: .now, by: 30)) { _ in
                 GeometryReader { proxy in
@@ -186,6 +189,9 @@ struct MapHome: View {
     // MARK: Screen
 
     private func screen(_ stage: Stage, members: [Person], now: Date) -> some View {
+        #if DEBUG && targetEnvironment(simulator)
+        DemoCameraTrace.evaluated(.chrome)
+        #endif
         let person = members.first { $0.id == memberID }
         let showsChrome = chromeHandoff?.removesChrome != true
         let showsHome = person == nil && showsChrome
@@ -307,6 +313,16 @@ struct MapHome: View {
 
     private func aim(_ stage: Stage, animated: Bool, fly: Bool = false) {
         let shown = members.filter { $0.position != nil }
+        #if DEBUG && targetEnvironment(simulator)
+        if Demo.screen == "interaction-entry-centered" {
+            if !animated, memberID == nil, let point = shown.first(where: { $0.id == SampleFamily.leon })?.position?.point {
+                camera = .camera(MapCamera(centerCoordinate: point.coordinate,
+                    distance: Self.scale * stage.size.height / (2 * tan(.pi / 12))))
+                isMapReady = true
+            }
+            return
+        }
+        #endif
         guard let point = chosenMember(shown)?.point else {
             aimed = nil
             flying = nil
@@ -875,7 +891,10 @@ struct MapHome: View {
     private func memberTop(_ stage: Stage, person: Person, now: Date) -> some View {
         ZStack(alignment: .topLeading) {
             RoundButton(icon: "back", label: "Back to map", iconSize: 21, action: closeMember)
-            .padding(.leading, 16)
+                #if DEBUG && targetEnvironment(simulator)
+                .accessibilityIdentifier(DemoCameraTrace.isEntryComparison && chromeHandoff == nil ? "member-entry-settled" : "")
+                #endif
+                .padding(.leading, 16)
             .padding(.top, 28)
             MemberLocalTime(person: person, now: now)
                 .padding(.horizontal, 72)

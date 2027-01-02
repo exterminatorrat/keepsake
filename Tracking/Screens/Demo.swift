@@ -69,6 +69,17 @@ enum Demo {
 #if DEBUG && targetEnvironment(simulator)
 @MainActor
 final class DemoCameraTrace {
+    enum Body: Int, CaseIterable {
+        case mapHome, chrome, memberSheet, cameraCommand, mapUpdate
+    }
+
+    static var isEntryComparison: Bool { Demo.screen?.hasPrefix("interaction-entry-") == true }
+    private static weak var activeChrome: DemoCameraTrace?
+
+    static func evaluated(_ body: Body) {
+        activeChrome?.bodyCounts[body.rawValue] += 1
+    }
+
     private struct Sample: Encodable {
         let seconds: Double
         let latitude: Double
@@ -98,6 +109,7 @@ final class DemoCameraTrace {
     private var destination: Sample?
     private var samples: [Sample] = []
     private var chromeEvents: [String] = []
+    private var bodyCounts = Body.allCases.map { _ in 0 }
 
     func begin(camera: MapCamera, destination: MapCamera, seconds: Double) {
         guard Demo.screen?.hasPrefix("interaction-") == true,
@@ -109,6 +121,7 @@ final class DemoCameraTrace {
     }
 
     func update(_ camera: MapCamera, source: String) {
+        Self.evaluated(source == "command" ? .cameraCommand : .mapUpdate)
         guard let start else { return }
         samples.append(Sample(camera, seconds: ProcessInfo.processInfo.systemUptime - start, source: source))
     }
@@ -126,12 +139,19 @@ final class DemoCameraTrace {
     }
 
     func chrome(_ event: String) {
-        guard Demo.screen == "interaction-map", UserDefaults.standard.bool(forKey: "trace-camera") else { return }
-        if event == "exit-start" { chromeEvents = [] }
-        chromeEvents.append("\(ProcessInfo.processInfo.systemUptime)\t\(event)\n")
+        guard let demo = Demo.screen, demo == "interaction-map" || Self.isEntryComparison,
+              UserDefaults.standard.bool(forKey: "trace-camera") else { return }
+        if event == "exit-start" {
+            chromeEvents = []
+            bodyCounts = Body.allCases.map { _ in 0 }
+            Self.activeChrome = self
+        }
+        let counts = bodyCounts.map(String.init).joined(separator: "\t")
+        chromeEvents.append("\(ProcessInfo.processInfo.systemUptime)\t\(demo)\t\(event)\t\(counts)\n")
         if event == "entry-end" {
             append(Data(chromeEvents.joined().utf8), to: "chrome-handoff.tsv")
             chromeEvents = []
+            Self.activeChrome = nil
         }
     }
 
