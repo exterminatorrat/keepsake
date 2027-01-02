@@ -63,8 +63,6 @@ struct TrackingApp: App {
     var body: some Scene {
         WindowGroup {
             root
-                // The design is a light one. A dark one is not drawn yet.
-                .preferredColorScheme(.light)
                 #if DEBUG
                 .environment(delegate.phoneTest)
                 #endif

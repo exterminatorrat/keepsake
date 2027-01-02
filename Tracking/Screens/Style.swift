@@ -87,23 +87,6 @@ extension View {
                                     tracking: spec.tracking, wraps: wraps, relativeTo: spec.relativeTo))
     }
 
-    func inter(_ size: CGFloat, _ weight: CGFloat, _ color: Color = .ink, line: CGFloat? = nil,
-               tracking: CGFloat = 0, wraps: Bool = false) -> some View {
-        let role: Design.TypeRole = switch size {
-        case 24...: .name
-        case 21..<24: .heading
-        case 19..<21: .title
-        case 16.5..<19: .row
-        case 15..<16.5: weight >= 630 ? .button : .body
-        case 14..<15: .caption
-        case 12..<14: .meta
-        default: .tab
-        }
-        return type(role, color, wraps: wraps)
-    }
-
-    func mapType(_ role: Design.TypeRole) -> some View { type(role) }
-
     func raised(_ shadow: Design.Shadow, enabled: Bool = true) -> some View {
         let layers = shadow.layers
         let first = layers[0]
@@ -111,12 +94,6 @@ extension View {
         return compositingGroup()
             .shadow(color: enabled ? first.color : .clear, radius: first.radius, y: first.y)
             .shadow(color: enabled ? second.color : .clear, radius: second.radius, y: second.y)
-    }
-
-    /// A design file blurs twice as far as SwiftUI's radius.
-    func shade(_ hex: UInt32, _ opacity: Double, y: CGFloat, blur: CGFloat) -> some View {
-        // As one shape, or every picture and word inside would cast its own shadow.
-        compositingGroup().shadow(color: Color(hex: hex, opacity), radius: blur / 2, y: y)
     }
 
     func card(_ radius: CGFloat = Design.Radius.row, fill: Color = .surface, border: Color? = nil, width: CGFloat = 1) -> some View {

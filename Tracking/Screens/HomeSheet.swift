@@ -16,6 +16,7 @@ struct HomeSheet: View {
     let now: Date
     let notice: Notice?
     @Binding var atStart: Bool
+    let presence: (Person) -> Presence
     let toggle: () -> Void
     let select: (Person) -> Void
     let open: (Route) -> Void
@@ -74,9 +75,7 @@ struct HomeSheet: View {
     private var people: some View {
         LazyVStack(spacing: 0) {
             ForEach(members) { person in
-                let presence = Presence(person, journal: activities.journal(person, in: group.id, on: now),
-                                        places: activities.people.places(in: group.id), roads: activities.roads, now: now)
-                personRow(person, presence: presence)
+                personRow(person, presence: presence(person))
                 if person.id != members.last?.id {
                     Design.Palette.divider.frame(height: 1)
                         .padding(.leading, 84).accessibilityHidden(true)

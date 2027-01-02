@@ -85,6 +85,7 @@ struct Stage: Equatable {
     var memberBar: CGFloat { 796 + drop }
     var chromeTop: CGFloat { max(42, top + 8) }
     var mapControlY: CGFloat { memberMiddle - 183 }
+    func homeMapControlY(_ rim: CGFloat) -> CGFloat { rim - 181 }
     /// The boards are 402 wide.
     var wide: CGFloat { size.width / Design.Size.referenceWidth }
 }

@@ -113,7 +113,7 @@ enum Design {
     }
 
     enum TypeRole {
-        case name, heading, title, row, body, caption, tab, person, listPlace, listTime, clock, settings, button, meta, badge, section, detail
+        case name, heading, title, row, body, caption, tab, person, listPlace, listTime, clock, settings, button, meta, badge, section
 
         var spec: (size: CGFloat, line: CGFloat, weight: CGFloat, tracking: CGFloat, relativeTo: Font.TextStyle) {
             switch self {
@@ -122,7 +122,7 @@ enum Design {
             case .title: (20, 26, 850, -0.35, .title3)
             case .row: (17, 22, 800, 0, .body)
             case .body: (16, 21, 600, 0, .body)
-            case .caption, .detail: (14, 18, 700, 0, .footnote)
+            case .caption: (14, 18, 700, 0, .footnote)
             case .tab: (11, 15, 800, 0, .caption2)
             case .person: (19, 23, 900, -0.30, .headline)
             case .listPlace: (16, 21, 500, 0, .body)
@@ -164,19 +164,10 @@ enum MapStyleTokens {
     static let sheetScrim = Design.Palette.sheetScrim
     static let modalScrim = Design.Palette.modalScrim
     static let mapLoading = Design.Palette.canvas
-    static let edgeRing = Color.surface
-    static let cardSurface = Design.Palette.canvas
-    static let sheetSurface = Design.Palette.canvas
     static let staleArea = Design.Palette.paused.opacity(0.12)
     static let staleOutline = Design.Palette.paused.opacity(0.4)
-    static let cardRadius = Design.Radius.member
-    static let expandedRadius = Design.Radius.member
-    static let pickerRadius = Design.Radius.picker
     static let cardInset = Design.Space.lg
     static let pageGutter: CGFloat = 10
     static let pinTarget = Design.Size.selectedPin
     static let mapAvatarDiameter = Design.Size.pin
-    static let memberTitleCompact: CGFloat = 30
-    static let memberTitleExpanded: CGFloat = 30
-    static let memberTitleWeight: CGFloat = 900
 }

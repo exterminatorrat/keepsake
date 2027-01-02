@@ -58,7 +58,13 @@ struct MemberActionRail: View {
                     }
                 }
             } else {
-                action("map", "Back to map", back)
+                let layout = textSize >= .xxxLarge
+                    ? AnyLayout(VStackLayout(spacing: 7))
+                    : AnyLayout(HStackLayout(spacing: 7))
+                layout {
+                    action("map", "Back to map", back)
+                    action("calendar", "View day", day)
+                }
             }
         }
         .padding(.horizontal, 10)
@@ -145,18 +151,19 @@ struct MemberSummary<Heading: View>: View {
                 }
             }
         }
-        .padding(.horizontal, Design.Space.md)
+        .padding(.horizontal, 6)
         .padding(.top, mix(24, 44, expanded))
         .padding(.bottom, Design.Space.md)
         if showsLiveDetails, let place {
             if let directions {
                 Button(action: directions) {
                     MemberActivityRow(icon: place.kind.icon, title: place.name, detail: "Saved Place", chevron: true)
+                        .card()
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityHint("Opens directions in Maps")
             } else {
-                MemberActivityRow(icon: place.kind.icon, title: place.name, detail: "Saved Place")
+                MemberActivityRow(icon: place.kind.icon, title: place.name, detail: "Saved Place").card()
             }
         }
     }
