@@ -88,9 +88,6 @@ enum Design {
         static let pickerAction: CGFloat = 40
         static let mapInset: CGFloat = 14
         static let controlGap: CGFloat = 10
-        static let edgeSpacing: CGFloat = 3
-        static let edgeMerge: CGFloat = 46
-        static let edgeInset: CGFloat = 3
         static let homeRest: CGFloat = 491
         static let homeCompact: CGFloat = 586
         static let memberMiddle: CGFloat = 493

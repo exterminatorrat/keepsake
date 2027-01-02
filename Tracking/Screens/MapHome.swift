@@ -625,7 +625,7 @@ struct MapHome: View {
                                 showsName: center.y - 66 > stage.chromeTop && center.x > 50 && center.x < stage.size.width - 50)
                                 .scaleEffect(mix(1, 0.38, compact))
                                 .opacity(1 - compact)
-                            Avatar(look: person.look, size: MapEdgeLayout.diameter - 4)
+                            Avatar(look: person.look, size: Design.Size.edgeAvatar - 4)
                                 .padding(2)
                                 .background(selected ? Design.Palette.iris : Design.Palette.memberRings[person.look % Design.Palette.memberRings.count], in: .circle)
                                 .opacity(compact)
