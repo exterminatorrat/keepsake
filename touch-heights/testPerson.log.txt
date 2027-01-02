@@ -1,0 +1,400 @@
+		"PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" => <string: 0x600000c513b0> { string cache = 0x0, length = 1, contents = "1" }
+		"HOME" => <string: 0x600000c519e0> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/9B75BCE5-D73B-4FD4-8E72-B714BFFF9C3B" }
+		"PERFC_ENABLE_PROFILE_MODE" => <string: 0x600000c532a0> { string cache = 0x0, length = 1, contents = "1" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x600000c50420> { string cache = 0x0, length = 3, contents = "YES" }
+		"SWIFT_BACKTRACE" => <string: 0x600000c50e70> { string cache = 0x0, length = 9, contents = "enable=no" }
+		"SQLITE_ENABLE_THREAD_ASSERTIONS" => <string: 0x600000c50ea0> { string cache = 0x0, length = 1, contents = "1" }
+		"XCTestConfigurationFilePath" => <string: 0x600000c51440> { string cache = 0x0, length = 0, contents = "" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x600000c50780> { string cache = 0x0, length = 159, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x600000c50e40> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/9B75BCE5-D73B-4FD4-8E72-B714BFFF9C3B" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x600000c520d0> { string cache = 0x0, length = 18, contents = "com.apple.AppStore" }
+		"XCTestBundleInjectPath" => <string: 0x600000c51470> { string cache = 0x0, length = 442, contents = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib" }
+		"TERM" => <string: 0x600000c53bd0> { string cache = 0x0, length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x600000c535a0> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x600000c50480> { string cache = 0x0, length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x600000c502d0> { string cache = 0x0, length = 159, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"XCTestSessionIdentifier" => <string: 0x600000c50630> { string cache = 0x0, length = 36, contents = "D877366A-9D7A-4D15-87CD-565A8214B058" }
+		"PERFC_RESET_INSERT_LIBRARIES" => <string: 0x600000c51650> { string cache = 0x0, length = 1, contents = "1" }
+		"PERFC_SUPPRESS_SYSTEM_REPORTS" => <string: 0x600000c51e00> { string cache = 0x0, length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x600000c53f00> { string cache = 0x0, length = 442, contents = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x600000c52bb0> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"RUN_DESTINATION_DEVICE_UDID" => <string: 0x600000c52f40> { string cache = 0x0, length = 36, contents = "E532DC3C-15C7-4959-93EC-4FB8FC0D4585" }
+		"RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER" => <string: 0x600000c53360> { string cache = 0x0, length = 34, contents = "com.apple.platform.iphonesimulator" }
+		"XCTestBundlePath" => <string: 0x600000c515f0> { string cache = 0x0, length = 22, contents = "PlugIns/Touches.xctest" }
+		"DYLD_LIBRARY_PATH" => <string: 0x600000c52040> { string cache = 0x0, length = 361, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib" }
+		"LLVM_PROFILE_FILE" => <string: 0x600000c50ff0> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x600000c53720> { string cache = 0x0, length = 1, contents = "0" }
+		"RUN_DESTINATION_DEVICE_NAME" => <string: 0x600000c53450> { string cache = 0x0, length = 13, contents = "iPhone 17 Pro" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x6000026472a0> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x600002646280> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x1e57603f0>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x600002644ea0> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0x8df142a15201bf1f>: 2
+				"EAI" => <string: 0x600000c53e40> { string cache = 0x0, length = 45, contents = "org.keepsake.local-tracking.touches.xctrunner" }
+			}
+			"RunningBoardLaunched" => <bool: 0x1e57603f0>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0x8df142a15201bf07>: 1
+	"Label" => <string: 0x600000c53b40> { string cache = 0x0, length = 79, contents = "UIKitApplication:org.keepsake.local-tracking.touches.xctrunner[0b10][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x1e57603f0>: true
+	"MaterializeDatalessFiles" => <bool: 0x1e57603f0>: true
+	"_LaunchType" => <int64: 0x8df142a15201bf17>: 3
+	"ProgramArguments" => <array: 0x600000c50090> { count = 1, capacity = 8, contents =
+		0: <string: 0x600000c53ed0> { string cache = 0x0, length = 196, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/5990A0B0-101F-41CC-95AF-B2D0F42D6CF4/Touches-Runner.app/Touches-Runner" }
+	}
+	"Program" => <string: 0x600000c521f0> { string cache = 0x0, length = 196, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/5990A0B0-101F-41CC-95AF-B2D0F42D6CF4/Touches-Runner.app/Touches-Runner" }
+}
+2027-01-02 01:17:51.553 Df runningboardd[1525:14126] [com.apple.runningboard:ttl] Assertion 1525-1522-932 (target:[app<org.keepsake.local-tracking.touches.xctrunner((null))>:28951]) will be created as inactive as originator process has not exited
+2027-01-02 01:17:51.572 Df SpringBoard[1522:11873] [com.apple.FrontBoard:ProcessScene] [0x6000037d55c0:(FBSceneManager):sceneID:org.keepsake.local-tracking.touches.xctrunner-default] Sending scene action [Logical Activate][0xa2e7] to process 0x102af7980 (watchdog: 595.56s)
+2027-01-02 01:17:51.577 Df SpringBoard[1522:11873] [com.apple.FrontBoard:ProcessScene] [0x6000037d55c0:(FBSceneManager):sceneID:org.keepsake.local-tracking.touches.xctrunner-default] Sending scene action [Forward Event][0x4b1c] to process 0x102af7980 (watchdog: 600.00s)
+2027-01-02 01:18:01.068 Df testmanagerd[28889:1469e] [com.apple.dt.xctest:Default] Terminating org.keepsake.local-tracking
+2027-01-02 01:18:01.068 Df runningboardd[1525:13a26] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.testmanagerd>:28889] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> with context <RBSTerminateContext| explanation:Terminating for automation testing. reportType:None maxTerminationResistance:Absolute>
+2027-01-02 01:18:01.077 Df runningboardd[1525:13a26] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">>
+2027-01-02 01:18:01.077 Df runningboardd[1525:13a26] [com.apple.runningboard:process] [app<org.keepsake.local-tracking((null))>:14845] Terminating with context: <RBSTerminateContext| explanation:Terminating for automation testing. reportType:None maxTerminationResistance:Absolute>
+2027-01-02 01:18:01.078 Df runningboardd[1525:13a26] [com.apple.runningboard:process] [app<org.keepsake.local-tracking((null))>:14845] terminate_with_reason() success
+2027-01-02 01:18:01.079 Df SpringBoard[1522:146a1] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking>:14845] Now flagged as pending exit for reason: workspace client connection invalidated
+2027-01-02 01:18:01.195 Df runningboardd[1525:105e6] [com.apple.runningboard:ttl] [app<org.keepsake.local-tracking((null))>:14845] termination reported by launchd (15, 0, 9)
+2027-01-02 01:18:01.197 Df runningboardd[1525:105e6] [com.apple.runningboard:process] Removing assertions for terminated process: [app<org.keepsake.local-tracking((null))>:14845]
+2027-01-02 01:18:01.198 Df runningboardd[1525:14126] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1522] that process [app<org.keepsake.local-tracking((null))>:14845] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:runningboard(15) code:0>>
+2027-01-02 01:18:01.200 Df SpringBoard[1522:146a1] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking>:14845] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:runningboard(15) code:0>>.
+2027-01-02 01:18:01.201 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x102bff7c0; app<org.keepsake.local-tracking>:14845(v7580)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:runningboard(15) code:0>>
+2027-01-02 01:18:01.242 Df locationd[1547:11816] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":14845, "bundleId":org.keepsake.local-tracking, "isUserKill":0}
+2027-01-02 01:18:01.242 Df locationd[1547:11816] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":14845, "bundleId":org.keepsake.local-tracking}
+2027-01-02 01:18:05.652 Df installcoordinationd[2512:14908] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndInstallPlaceholder]: Acquiring termination assertion to install placeholder for [org.keepsake.local-tracking/Invalid/[system-defined]]
+2027-01-02 01:18:05.655 Df runningboardd[1525:105e6] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:2512] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> with context <RBSTerminateContext| explanation:installcoordinationd app:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:A514A91A-0B46-408D-8835-18CC21469CF6 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> allow:(null)>
+	]>
+2027-01-02 01:18:05.694 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion acquired for org.keepsake.local-tracking
+2027-01-02 01:18:05.695 Df runningboardd[1525:14126] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">>
+2027-01-02 01:18:05.697 Df installcoordinationd[2512:14908] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x106207030> [P=CoreSimulatorBridge (pid 1553)] identifier:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:A514A91A-0B46-408D-8835-18CC21469CF6 intent:IXCoordinatorIntentUpdating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForPlaceholderAssertion promise-state:PA2I4>
+2027-01-02 01:18:05.704 Df installcoordinationd[2512:14908] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_installPlaceholder]: Acquired termination assertion for placeholder [org.keepsake.local-tracking/Invalid/[system-defined]]; proceeding with install.
+2027-01-02 01:18:05.903 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion released for org.keepsake.local-tracking
+2027-01-02 01:18:06.649 Df installcoordinationd[2512:14908] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndDoInstall]: Acquiring termination assertion to install [org.keepsake.local-tracking/Invalid/[system-defined]]
+2027-01-02 01:18:06.787 Df runningboardd[1525:14942] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:2512] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> with context <RBSTerminateContext| explanation:installcoordinationd app:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:A514A91A-0B46-408D-8835-18CC21469CF6 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> allow:(null)>
+	]>
+2027-01-02 01:18:07.563 Df runningboardd[1525:14124] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">>
+2027-01-02 01:18:07.564 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion acquired for org.keepsake.local-tracking
+2027-01-02 01:18:07.564 Df installcoordinationd[2512:14908] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x106207030> [P=CoreSimulatorBridge (pid 1553)] identifier:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:A514A91A-0B46-408D-8835-18CC21469CF6 intent:IXCoordinatorIntentUpdating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForInstallAssertion promise-state:PA2I4>
+2027-01-02 01:18:07.568 Df installcoordinationd[2512:14908] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_doInstall]: Acquired termination assertion for [org.keepsake.local-tracking/Invalid/[system-defined]]; proceeding with install.
+2027-01-02 01:18:09.555 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion released for org.keepsake.local-tracking
+2027-01-02 01:18:12.339 Df CoreSimulatorBridge[1553:141cb] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application org.keepsake.local-tracking
+2027-01-02 01:18:12.340 Df SpringBoard[1522:146d7] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.1553 to terminate application org.keepsake.local-tracking: "Termination requested by simulator host"
+2027-01-02 01:18:12.410 E  CoreSimulatorBridge[1553:14114] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Error reported for termination request: <NSError: 0x600000c0ee50; domain: NSPOSIXErrorDomain; code: 3 ("No such process"); "The request to terminate "org.keepsake.local-tracking" failed. found nothing to terminate">
+2027-01-02 01:18:12.419 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: org.keepsake.local-tracking: "terminate for debugging launch request"
+2027-01-02 01:18:12.450 Df runningboardd[1525:13a26] [com.apple.runningboard:job_oversize] 'app<org.keepsake.local-tracking((null))>' Constructed job description:
+<dictionary: 0x6000026440c0> { count = 22, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600000c4dc20> { string cache = 0x0, length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x1e5760410>: false
+	"_ManagedBy" => <string: 0x600000c4cde0> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x1e57603f0>: true
+	"StandardOutPath" => <string: 0x600000c4ee80> { string cache = 0x0, length = 12, contents = "/dev/ttys001" }
+	"CFBundleIdentifier" => <string: 0x600000c4e910> { string cache = 0x0, length = 27, contents = "org.keepsake.local-tracking" }
+	"_ResourceCoalition" => <string: 0x600000c4e400> { string cache = 0x0, length = 40, contents = "app<org.keepsake.local-tracking((null))>" }
+	"ThrottleInterval" => <int64: 0x8df142a2adfe40f7>: 2147483647
+	"StandardErrorPath" => <string: 0x600000c4c960> { string cache = 0x0, length = 12, contents = "/dev/ttys001" }
+	"MachServices" => <dictionary: 0x6000026446c0> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x1e5760410>: false
+	"InitialTaskRole" => <int64: 0x8df142a15201bf07>: 1
+	"UserName" => <string: 0x600000c4d050> { string cache = 0x0, length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x6000026443c0> { count = 25, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x600000c4ca20> { string cache = 0x0, length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/A016D5D4-5912-44CE-87B9-C3B49976D52D/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x600000c4eb20> { string cache = 0x0, length = 7, contents = "Touches" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x600000c4c030> { string cache = 0x0, length = 177, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator/PackageFrameworks" }
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x600000c4fdb0> { string cache = 0x0, length = 1, contents = "0" }
+		"PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" => <string: 0x600000c4e370> { string cache = 0x0, length = 1, contents = "1" }
+		"HOME" => <string: 0x600000c4e5e0> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/A016D5D4-5912-44CE-87B9-C3B49976D52D" }
+		"PERFC_ENABLE_PROFILE_MODE" => <string: 0x600000c4f840> { string cache = 0x0, length = 1, contents = "1" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x600000c4e430> { string cache = 0x0, length = 3, contents = "YES" }
+		"SWIFT_BACKTRACE" => <string: 0x600000c4f4b0> { string cache = 0x0, length = 9, contents = "enable=no" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x600000c4c900> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x600000c4e700> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/A016D5D4-5912-44CE-87B9-C3B49976D52D" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x600000c4c540> { string cache = 0x0, length = 18, contents = "com.apple.AppStore" }
+		"TERM" => <string: 0x600000c4fc90> { string cache = 0x0, length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x600000c4c630> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x600000c4cdb0> { string cache = 0x0, length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x600000c4d7d0> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"PERFC_RESET_INSERT_LIBRARIES" => <string: 0x600000c4d4a0> { string cache = 0x0, length = 1, contents = "1" }
+		"PERFC_SUPPRESS_SYSTEM_REPORTS" => <string: 0x600000c4d200> { string cache = 0x0, length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x600000c4f480> { string cache = 0x0, length = 232, contents = "/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x600000c4c750> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"OS_ACTIVITY_MODE" => <string: 0x600000c4f2d0> { string cache = 0x0, length = 4, contents = "info" }
+		"TZ" => <string: 0x600000c4ebe0> { string cache = 0x0, length = 13, contents = "Europe/London" }
+		"DYLD_LIBRARY_PATH" => <string: 0x600000c4f900> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"LLVM_PROFILE_FILE" => <string: 0x600000c4f690> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x600000c4d5c0> { string cache = 0x0, length = 1, contents = "0" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x600002645020> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x600002645e60> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x1e57603f0>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x600002646880> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0x8df142a15201bf1f>: 2
+				"EAI" => <string: 0x600000c4e550> { string cache = 0x0, length = 27, contents = "org.keepsake.local-tracking" }
+			}
+			"RunningBoardLaunched" => <bool: 0x1e57603f0>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0x8df142a15201bf07>: 1
+	"Label" => <string: 0x600000c4c240> { string cache = 0x0, length = 61, contents = "UIKitApplication:org.keepsake.local-tracking[7153][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x1e57603f0>: true
+	"MaterializeDatalessFiles" => <bool: 0x1e57603f0>: true
+	"_LaunchType" => <int64: 0x8df142a15201bf17>: 3
+	"ProgramArguments" => <array: 0x600000c4c0f0> { count = 7, capacity = 8, contents =
+		0: <string: 0x600000c4ec70> { string cache = 0x0, length = 200, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/500B8797-4FDE-4AC5-B5D7-C94EB8B971AF/KeepsakeTracking.app/KeepsakeTracking" }
+		1: <string: 0x600000c4dbc0> { string cache = 0x0, length = 5, contents = "-demo" }
+		2: <string: 0x600000c4e5b0> { string cache = 0x0, length = 3, contents = "map" }
+		3: <string: 0x600000c4e130> { string cache = 0x0, length = 6, contents = "-probe" }
+		4: <string: 0x600000c4fe70> { string cache = 0x0, length = 3, contents = "YES" }
+		5: <string: 0x600000c4c180> { string cache = 0x0, length = 12, contents = "-AppleLocale" }
+		6: <string: 0x600000c4cc00> { string cache = 0x0, length = 5, contents = "en_IE" }
+	}
+	"Program" => <string: 0x600000c4d8c0> { string cache = 0x0, length = 200, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/500B8797-4FDE-4AC5-B5D7-C94EB8B971AF/KeepsakeTracking.app/KeepsakeTracking" }
+}
+2027-01-02 01:18:12.751 Df runningboardd[1525:13a26] [com.apple.runningboard:ttl] Assertion 1525-1522-947 (target:[app<org.keepsake.local-tracking((null))>:29606]) will be created as inactive as originator process has not exited
+2027-01-02 01:18:12.768 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x1176ac580; type: MainTransition; transitionID: 66E5DD79-BD3F-4238-BBB5-0E7E41038999; phase: Prepare; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002c55780; primary: org.keepsake.local-tracking:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2027-01-02 01:18:12.841 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x1175cbb30; type: MainTransition; transitionID: 66E5DD79-BD3F-4238-BBB5-0E7E41038999; phase: Animate; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002c55780; primary: org.keepsake.local-tracking:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2027-01-02 01:18:13.301 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x117591000; type: MainTransition; transitionID: 66E5DD79-BD3F-4238-BBB5-0E7E41038999; phase: Complete; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002c55780; primary: org.keepsake.local-tracking:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2027-01-02 01:18:18.452 Df SpringBoard[1522:1419e] [com.apple.FrontBoard:ProcessScene] [0x600003800900:(FBSceneManager):sceneID:org.keepsake.local-tracking-default] Sending scene action [Logical Activate][0xebf6] to process 0x11769f0a0 (watchdog: 594.23s)
+2027-01-02 01:19:43.441 Df SpringBoard[1522:14160] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking>:29606] Now flagged as pending exit for reason: workspace client connection invalidated
+2027-01-02 01:19:43.575 Df runningboardd[1525:16b85] [com.apple.runningboard:ttl] [app<org.keepsake.local-tracking((null))>:29606] termination reported by launchd (2, 15, 15)
+2027-01-02 01:19:43.589 Df SpringBoard[1522:16b83] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking.touches.xctrunner>:28951] Now flagged as pending exit for reason: workspace client connection invalidated
+2027-01-02 01:19:43.809 Df runningboardd[1525:16b85] [com.apple.runningboard:process] Removing assertions for terminated process: [app<org.keepsake.local-tracking((null))>:29606]
+2027-01-02 01:19:43.811 Df runningboardd[1525:16b9d] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1522] that process [app<org.keepsake.local-tracking((null))>:29606] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2027-01-02 01:19:43.812 Df SpringBoard[1522:16b86] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking>:29606] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>.
+2027-01-02 01:19:43.814 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x11769f0a0; app<org.keepsake.local-tracking>:29606(vE931)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2027-01-02 01:19:43.833 Df runningboardd[1525:16b85] [com.apple.runningboard:ttl] [app<org.keepsake.local-tracking.touches.xctrunner((null))>:28951] termination reported by launchd (0, 0, 0)
+2027-01-02 01:19:43.833 Df runningboardd[1525:16b85] [com.apple.runningboard:process] Removing assertions for terminated process: [app<org.keepsake.local-tracking.touches.xctrunner((null))>:28951]
+2027-01-02 01:19:43.835 Df runningboardd[1525:16b9e] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1522] that process [app<org.keepsake.local-tracking.touches.xctrunner((null))>:28951] exited with context <RBSProcessExitContext| voluntary>
+2027-01-02 01:19:43.837 Df SpringBoard[1522:16b86] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking.touches.xctrunner>:28951] Process exited: <RBSProcessExitContext| voluntary>.
+2027-01-02 01:19:43.860 Df locationd[1547:16025] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":29606, "bundleId":org.keepsake.local-tracking, "isUserKill":0}
+2027-01-02 01:19:43.860 Df locationd[1547:16025] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":29606, "bundleId":org.keepsake.local-tracking}
+2027-01-02 01:19:44.013 Df locationd[1547:16025] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":28951, "bundleId":org.keepsake.local-tracking.touches.xctrunner, "isUserKill":0}
+2027-01-02 01:19:44.013 Df locationd[1547:16025] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":28951, "bundleId":org.keepsake.local-tracking.touches.xctrunner}
+2027-01-02 01:19:44.146 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x102af7980; app<org.keepsake.local-tracking.touches.xctrunner>:28951(vE42B)> -> <RBSProcessExitContext| voluntary>
+2027-01-02 01:20:21.560 Df installcoordinationd[2512:18022] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndInstallPlaceholder]: Acquiring termination assertion to install placeholder for [org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]]
+2027-01-02 01:20:21.580 Df runningboardd[1525:1798f] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:2512] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking.touches.xctrunner">> with context <RBSTerminateContext| explanation:installcoordinationd app:[org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]] uuid:1D5DF320-0600-4F99-A66B-62E0A5BAA5EB isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking.touches.xctrunner">> allow:(null)>
+	]>
+2027-01-02 01:20:21.634 Df runningboardd[1525:1798f] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking.touches.xctrunner">>
+2027-01-02 01:20:21.638 Df installcoordinationd[2512:1801e] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x106106610> [P=CoreSimulatorBridge (pid 1553)] identifier:[org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]] uuid:1D5DF320-0600-4F99-A66B-62E0A5BAA5EB intent:IXCoordinatorIntentUpdating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForPlaceholderAssertion promise-state:PA2I4>
+2027-01-02 01:20:21.655 Df installcoordinationd[2512:1410f] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_installPlaceholder]: Acquired termination assertion for placeholder [org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]]; proceeding with install.
+2027-01-02 01:20:21.677 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion acquired for org.keepsake.local-tracking.touches.xctrunner
+2027-01-02 01:20:22.013 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion released for org.keepsake.local-tracking.touches.xctrunner
+2027-01-02 01:20:22.818 Df installcoordinationd[2512:18034] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndDoInstall]: Acquiring termination assertion to install [org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]]
+2027-01-02 01:20:22.836 Df runningboardd[1525:1798d] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:2512] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking.touches.xctrunner">> with context <RBSTerminateContext| explanation:installcoordinationd app:[org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]] uuid:1D5DF320-0600-4F99-A66B-62E0A5BAA5EB isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking.touches.xctrunner">> allow:(null)>
+	]>
+2027-01-02 01:20:23.346 Df runningboardd[1525:1798f] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking.touches.xctrunner">>
+2027-01-02 01:20:23.369 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion acquired for org.keepsake.local-tracking.touches.xctrunner
+2027-01-02 01:20:23.373 Df installcoordinationd[2512:18034] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x106106610> [P=CoreSimulatorBridge (pid 1553)] identifier:[org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]] uuid:1D5DF320-0600-4F99-A66B-62E0A5BAA5EB intent:IXCoordinatorIntentUpdating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForInstallAssertion promise-state:PA2I4>
+2027-01-02 01:20:23.454 Df installcoordinationd[2512:18034] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_doInstall]: Acquired termination assertion for [org.keepsake.local-tracking.touches.xctrunner/Invalid/[system-defined]]; proceeding with install.
+2027-01-02 01:20:24.289 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion released for org.keepsake.local-tracking.touches.xctrunner
+2027-01-02 01:20:29.605 Df CoreSimulatorBridge[1553:14114] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application org.keepsake.local-tracking.touches.xctrunner
+2027-01-02 01:20:29.607 Df SpringBoard[1522:18061] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.1553 to terminate application org.keepsake.local-tracking.touches.xctrunner: "Termination requested by simulator host"
+2027-01-02 01:20:29.639 E  CoreSimulatorBridge[1553:14909] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Error reported for termination request: <NSError: 0x600000c15dd0; domain: NSPOSIXErrorDomain; code: 3 ("No such process"); "The request to terminate "org.keepsake.local-tracking.touches.xctrunner" failed. found nothing to terminate">
+2027-01-02 01:20:29.668 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: org.keepsake.local-tracking.touches.xctrunner: "terminate for debugging launch request"
+2027-01-02 01:20:29.787 Df runningboardd[1525:17990] [com.apple.runningboard:job_oversize] 'app<org.keepsake.local-tracking.touches.xctrunner((null))>' Constructed job description:
+<dictionary: 0x600002635f80> { count = 22, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600000c10f60> { string cache = 0x0, length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x1e5760410>: false
+	"_ManagedBy" => <string: 0x600000c11ad0> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x1e57603f0>: true
+	"StandardOutPath" => <string: 0x600000c12280> { string cache = 0x0, length = 12, contents = "/dev/ttys000" }
+	"CFBundleIdentifier" => <string: 0x600000c11830> { string cache = 0x0, length = 45, contents = "org.keepsake.local-tracking.touches.xctrunner" }
+	"_ResourceCoalition" => <string: 0x600000c13420> { string cache = 0x0, length = 58, contents = "app<org.keepsake.local-tracking.touches.xctrunner((null))>" }
+	"ThrottleInterval" => <int64: 0x8df142a2adfe40f7>: 2147483647
+	"StandardErrorPath" => <string: 0x600000c11b60> { string cache = 0x0, length = 12, contents = "/dev/ttys000" }
+	"MachServices" => <dictionary: 0x600002634840> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x1e5760410>: false
+	"InitialTaskRole" => <int64: 0x8df142a15201bf2f>: 4
+	"UserName" => <string: 0x600000c12730> { string cache = 0x0, length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x600002635a40> { count = 31, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x600000c12670> { string cache = 0x0, length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/7A897E7A-B1C0-4446-91C3-8095129F698A/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x600000c11dd0> { string cache = 0x0, length = 7, contents = "Touches" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x600000c13000> { string cache = 0x0, length = 579, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator/PackageFrameworks:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator/PackageFrameworks:/Applications/Xcode_26.6.app/Con
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x600000c136f0> { string cache = 0x0, length = 1, contents = "0" }
+		"PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" => <string: 0x600000c13870> { string cache = 0x0, length = 1, contents = "1" }
+		"HOME" => <string: 0x600000c11e30> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/7A897E7A-B1C0-4446-91C3-8095129F698A" }
+		"PERFC_ENABLE_PROFILE_MODE" => <string: 0x600000c123a0> { string cache = 0x0, length = 1, contents = "1" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x600000c10ff0> { string cache = 0x0, length = 3, contents = "YES" }
+		"SWIFT_BACKTRACE" => <string: 0x600000c10de0> { string cache = 0x0, length = 9, contents = "enable=no" }
+		"SQLITE_ENABLE_THREAD_ASSERTIONS" => <string: 0x600000c13e40> { string cache = 0x0, length = 1, contents = "1" }
+		"XCTestConfigurationFilePath" => <string: 0x600000c11440> { string cache = 0x0, length = 0, contents = "" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x600000c11f20> { string cache = 0x0, length = 159, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x600000c13060> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/7A897E7A-B1C0-4446-91C3-8095129F698A" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x600000c12850> { string cache = 0x0, length = 18, contents = "com.apple.AppStore" }
+		"XCTestBundleInjectPath" => <string: 0x600000c119e0> { string cache = 0x0, length = 442, contents = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib" }
+		"TERM" => <string: 0x600000c13600> { string cache = 0x0, length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x600000c105a0> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x600000c11920> { string cache = 0x0, length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x600000c13390> { string cache = 0x0, length = 159, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"XCTestSessionIdentifier" => <string: 0x600000c11a40> { string cache = 0x0, length = 36, contents = "9BD65CE7-4BB5-43C3-B2DA-2A1E9A5BD58D" }
+		"PERFC_RESET_INSERT_LIBRARIES" => <string: 0x600000c10e70> { string cache = 0x0, length = 1, contents = "1" }
+		"PERFC_SUPPRESS_SYSTEM_REPORTS" => <string: 0x600000c11620> { string cache = 0x0, length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x600000c12580> { string cache = 0x0, length = 442, contents = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x600000c11b00> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"RUN_DESTINATION_DEVICE_UDID" => <string: 0x600000c11590> { string cache = 0x0, length = 36, contents = "E532DC3C-15C7-4959-93EC-4FB8FC0D4585" }
+		"RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER" => <string: 0x600000c10bd0> { string cache = 0x0, length = 34, contents = "com.apple.platform.iphonesimulator" }
+		"XCTestBundlePath" => <string: 0x600000c10990> { string cache = 0x0, length = 22, contents = "PlugIns/Touches.xctest" }
+		"DYLD_LIBRARY_PATH" => <string: 0x600000c12eb0> { string cache = 0x0, length = 361, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib" }
+		"LLVM_PROFILE_FILE" => <string: 0x600000c12f40> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x600000c12ca0> { string cache = 0x0, length = 1, contents = "0" }
+		"RUN_DESTINATION_DEVICE_NAME" => <string: 0x600000c125e0> { string cache = 0x0, length = 13, contents = "iPhone 17 Pro" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x600002634d20> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x600002634f60> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x1e57603f0>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x600002634f00> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0x8df142a15201bf1f>: 2
+				"EAI" => <string: 0x600000c13a80> { string cache = 0x0, length = 45, contents = "org.keepsake.local-tracking.touches.xctrunner" }
+			}
+			"RunningBoardLaunched" => <bool: 0x1e57603f0>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0x8df142a15201bf07>: 1
+	"Label" => <string: 0x600000c12490> { string cache = 0x0, length = 79, contents = "UIKitApplication:org.keepsake.local-tracking.touches.xctrunner[9d8b][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x1e57603f0>: true
+	"MaterializeDatalessFiles" => <bool: 0x1e57603f0>: true
+	"_LaunchType" => <int64: 0x8df142a15201bf17>: 3
+	"ProgramArguments" => <array: 0x600000c137e0> { count = 1, capacity = 8, contents =
+		0: <string: 0x600000c12400> { string cache = 0x0, length = 196, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/CD7B718E-246B-441E-BD28-07C6538DA276/Touches-Runner.app/Touches-Runner" }
+	}
+	"Program" => <string: 0x600000c13930> { string cache = 0x0, length = 196, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/CD7B718E-246B-441E-BD28-07C6538DA276/Touches-Runner.app/Touches-Runner" }
+}
+2027-01-02 01:20:40.081 Df runningboardd[1525:18374] [com.apple.runningboard:ttl] Assertion 1525-1522-1011 (target:[app<org.keepsake.local-tracking.touches.xctrunner((null))>:35291]) will be created as inactive as originator process has not exited
+2027-01-02 01:20:40.097 Df SpringBoard[1522:16ba0] [com.apple.FrontBoard:ProcessScene] [0x600003802040:(FBSceneManager):sceneID:org.keepsake.local-tracking.touches.xctrunner-default] Sending scene action [Logical Activate][0xddbf] to process 0x102bf4520 (watchdog: 590.73s)
+2027-01-02 01:20:40.108 Df SpringBoard[1522:16ba0] [com.apple.FrontBoard:ProcessScene] [0x600003802040:(FBSceneManager):sceneID:org.keepsake.local-tracking.touches.xctrunner-default] Sending scene action [Forward Event][0xf8ec] to process 0x102bf4520 (watchdog: 600.00s)
+2027-01-02 01:20:51.553 Df installcoordinationd[2512:187a2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndInstallPlaceholder]: Acquiring termination assertion to install placeholder for [org.keepsake.local-tracking/Invalid/[system-defined]]
+2027-01-02 01:20:51.556 Df runningboardd[1525:1798f] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:2512] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> with context <RBSTerminateContext| explanation:installcoordinationd app:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:5C840E72-51C6-45CB-96AC-25688FC74B76 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> allow:(null)>
+	]>
+2027-01-02 01:20:51.561 Df runningboardd[1525:1798f] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">>
+2027-01-02 01:20:51.561 Df installcoordinationd[2512:187a2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x1062069c0> [P=CoreSimulatorBridge (pid 1553)] identifier:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:5C840E72-51C6-45CB-96AC-25688FC74B76 intent:IXCoordinatorIntentUpdating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForPlaceholderAssertion promise-state:PA2I4>
+2027-01-02 01:20:51.563 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion acquired for org.keepsake.local-tracking
+2027-01-02 01:20:51.569 Df installcoordinationd[2512:187a2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_installPlaceholder]: Acquired termination assertion for placeholder [org.keepsake.local-tracking/Invalid/[system-defined]]; proceeding with install.
+2027-01-02 01:20:51.700 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion released for org.keepsake.local-tracking
+2027-01-02 01:20:51.829 Df installcoordinationd[2512:187a2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndDoInstall]: Acquiring termination assertion to install [org.keepsake.local-tracking/Invalid/[system-defined]]
+2027-01-02 01:20:51.931 Df runningboardd[1525:1798f] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:2512] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> with context <RBSTerminateContext| explanation:installcoordinationd app:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:5C840E72-51C6-45CB-96AC-25688FC74B76 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">> allow:(null)>
+	]>
+2027-01-02 01:20:52.254 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion acquired for org.keepsake.local-tracking
+2027-01-02 01:20:52.374 Df runningboardd[1525:18374] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "org.keepsake.local-tracking">>
+2027-01-02 01:20:52.379 Df installcoordinationd[2512:187a2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x1062069c0> [P=CoreSimulatorBridge (pid 1553)] identifier:[org.keepsake.local-tracking/Invalid/[system-defined]] uuid:5C840E72-51C6-45CB-96AC-25688FC74B76 intent:IXCoordinatorIntentUpdating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForInstallAssertion promise-state:PA2I4>
+2027-01-02 01:20:52.382 Df installcoordinationd[2512:187a2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_doInstall]: Acquired termination assertion for [org.keepsake.local-tracking/Invalid/[system-defined]]; proceeding with install.
+2027-01-02 01:20:52.813 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] termination assertion released for org.keepsake.local-tracking
+2027-01-02 01:20:55.114 Df CoreSimulatorBridge[1553:187ad] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application org.keepsake.local-tracking
+2027-01-02 01:20:55.115 Df SpringBoard[1522:187b5] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.1553 to terminate application org.keepsake.local-tracking: "Termination requested by simulator host"
+2027-01-02 01:20:55.155 E  CoreSimulatorBridge[1553:18495] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Error reported for termination request: <NSError: 0x600000c165b0; domain: NSPOSIXErrorDomain; code: 3 ("No such process"); "The request to terminate "org.keepsake.local-tracking" failed. found nothing to terminate">
+2027-01-02 01:20:55.177 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: org.keepsake.local-tracking: "terminate for debugging launch request"
+2027-01-02 01:20:55.249 Df runningboardd[1525:18459] [com.apple.runningboard:job_oversize] 'app<org.keepsake.local-tracking((null))>' Constructed job description:
+<dictionary: 0x60000261cae0> { count = 22, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600000c41200> { string cache = 0x0, length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x1e5760410>: false
+	"_ManagedBy" => <string: 0x600000c43cf0> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x1e57603f0>: true
+	"StandardOutPath" => <string: 0x600000c41470> { string cache = 0x0, length = 12, contents = "/dev/ttys001" }
+	"CFBundleIdentifier" => <string: 0x600000c40ba0> { string cache = 0x0, length = 27, contents = "org.keepsake.local-tracking" }
+	"_ResourceCoalition" => <string: 0x600000c42280> { string cache = 0x0, length = 40, contents = "app<org.keepsake.local-tracking((null))>" }
+	"ThrottleInterval" => <int64: 0x8df142a2adfe40f7>: 2147483647
+	"StandardErrorPath" => <string: 0x600000c427c0> { string cache = 0x0, length = 12, contents = "/dev/ttys001" }
+	"MachServices" => <dictionary: 0x60000261c540> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x1e5760410>: false
+	"InitialTaskRole" => <int64: 0x8df142a15201bf07>: 1
+	"UserName" => <string: 0x600000c42af0> { string cache = 0x0, length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x60000261e700> { count = 25, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x600000c42730> { string cache = 0x0, length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/153AF9D5-FB17-4F06-A079-E653773B53D3/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x600000c42eb0> { string cache = 0x0, length = 7, contents = "Touches" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x600000c43ab0> { string cache = 0x0, length = 177, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator/PackageFrameworks" }
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x600000c41770> { string cache = 0x0, length = 1, contents = "0" }
+		"PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" => <string: 0x600000c426a0> { string cache = 0x0, length = 1, contents = "1" }
+		"HOME" => <string: 0x600000c40fc0> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/153AF9D5-FB17-4F06-A079-E653773B53D3" }
+		"PERFC_ENABLE_PROFILE_MODE" => <string: 0x600000c40e40> { string cache = 0x0, length = 1, contents = "1" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x600000c41cb0> { string cache = 0x0, length = 3, contents = "YES" }
+		"SWIFT_BACKTRACE" => <string: 0x600000c42f10> { string cache = 0x0, length = 9, contents = "enable=no" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x600000c421c0> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x600000c41860> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Data/Application/153AF9D5-FB17-4F06-A079-E653773B53D3" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x600000c43900> { string cache = 0x0, length = 18, contents = "com.apple.AppStore" }
+		"TERM" => <string: 0x600000c430c0> { string cache = 0x0, length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x600000c40d50> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x600000c43300> { string cache = 0x0, length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x600000c43fc0> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"PERFC_RESET_INSERT_LIBRARIES" => <string: 0x600000c40f60> { string cache = 0x0, length = 1, contents = "1" }
+		"PERFC_SUPPRESS_SYSTEM_REPORTS" => <string: 0x600000c41110> { string cache = 0x0, length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x600000c400f0> { string cache = 0x0, length = 232, contents = "/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x600000c422e0> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"OS_ACTIVITY_MODE" => <string: 0x600000c433f0> { string cache = 0x0, length = 4, contents = "info" }
+		"TZ" => <string: 0x600000c41440> { string cache = 0x0, length = 13, contents = "Europe/London" }
+		"DYLD_LIBRARY_PATH" => <string: 0x600000c41290> { string cache = 0x0, length = 79, contents = "/Users/runner/work/keepsake/keepsake/build/Build/Products/Debug-iphonesimulator" }
+		"LLVM_PROFILE_FILE" => <string: 0x600000c423a0> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x600000c402d0> { string cache = 0x0, length = 1, contents = "0" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x60000261f0c0> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x60000261f600> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x1e57603f0>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x60000261d200> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0x8df142a15201bf1f>: 2
+				"EAI" => <string: 0x600000c43780> { string cache = 0x0, length = 27, contents = "org.keepsake.local-tracking" }
+			}
+			"RunningBoardLaunched" => <bool: 0x1e57603f0>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0x8df142a15201bf07>: 1
+	"Label" => <string: 0x600000c414d0> { string cache = 0x0, length = 61, contents = "UIKitApplication:org.keepsake.local-tracking[0a57][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x1e57603f0>: true
+	"MaterializeDatalessFiles" => <bool: 0x1e57603f0>: true
+	"_LaunchType" => <int64: 0x8df142a15201bf17>: 3
+	"ProgramArguments" => <array: 0x600000c43e10> { count = 7, capacity = 8, contents =
+		0: <string: 0x600000c439c0> { string cache = 0x0, length = 200, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/345620CF-0C07-40F8-BAD4-CC44F1EE5A84/KeepsakeTracking.app/KeepsakeTracking" }
+		1: <string: 0x600000c42d90> { string cache = 0x0, length = 5, contents = "-demo" }
+		2: <string: 0x600000c40ae0> { string cache = 0x0, length = 3, contents = "map" }
+		3: <string: 0x600000c414a0> { string cache = 0x0, length = 6, contents = "-probe" }
+		4: <string: 0x600000c41500> { string cache = 0x0, length = 3, contents = "YES" }
+		5: <string: 0x600000c41a70> { string cache = 0x0, length = 12, contents = "-AppleLocale" }
+		6: <string: 0x600000c415f0> { string cache = 0x0, length = 5, contents = "en_IE" }
+	}
+	"Program" => <string: 0x600000c42fd0> { string cache = 0x0, length = 200, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/345620CF-0C07-40F8-BAD4-CC44F1EE5A84/KeepsakeTracking.app/KeepsakeTracking" }
+}
+2027-01-02 01:21:00.377 Df runningboardd[1525:1880a] [com.apple.runningboard:ttl] Assertion 1525-1522-1031 (target:[app<org.keepsake.local-tracking((null))>:35709]) will be created as inactive as originator process has not exited
+2027-01-02 01:21:00.421 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x116b40a80; type: MainTransition; transitionID: 851DD46F-B8CE-49BA-99FC-B94521D1E498; phase: Prepare; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002c55780; primary: org.keepsake.local-tracking:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2027-01-02 01:21:00.630 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11769f380; type: MainTransition; transitionID: 851DD46F-B8CE-49BA-99FC-B94521D1E498; phase: Animate; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002c55780; primary: org.keepsake.local-tracking:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2027-01-02 01:21:01.192 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x102bba540; type: MainTransition; transitionID: 851DD46F-B8CE-49BA-99FC-B94521D1E498; phase: Complete; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002c55780; primary: org.keepsake.local-tracking:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2027-01-02 01:21:04.613 Df SpringBoard[1522:16ba0] [com.apple.FrontBoard:ProcessScene] [0x6000037e9740:(FBSceneManager):sceneID:org.keepsake.local-tracking-default] Sending scene action [Logical Activate][0x40c9] to process 0x102cf6660 (watchdog: 595.75s)
+2027-01-02 01:22:41.348 Df SpringBoard[1522:196bb] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking>:35709] Now flagged as pending exit for reason: workspace client connection invalidated
+2027-01-02 01:22:41.410 Df runningboardd[1525:1b289] [com.apple.runningboard:ttl] [app<org.keepsake.local-tracking((null))>:35709] termination reported by launchd (2, 15, 15)
+2027-01-02 01:22:41.526 Df SpringBoard[1522:196bb] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking.touches.xctrunner>:35291] Now flagged as pending exit for reason: workspace client connection invalidated
+2027-01-02 01:22:41.694 Df runningboardd[1525:1b289] [com.apple.runningboard:process] Removing assertions for terminated process: [app<org.keepsake.local-tracking((null))>:35709]
+2027-01-02 01:22:41.724 Df runningboardd[1525:19df5] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1522] that process [app<org.keepsake.local-tracking((null))>:35709] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2027-01-02 01:22:41.727 Df locationd[1547:1b4ad] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":35709, "bundleId":org.keepsake.local-tracking, "isUserKill":0}
+2027-01-02 01:22:41.729 Df SpringBoard[1522:196bb] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking>:35709] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>.
+2027-01-02 01:22:41.732 Df runningboardd[1525:1a482] [com.apple.runningboard:ttl] [app<org.keepsake.local-tracking.touches.xctrunner((null))>:35291] termination reported by launchd (0, 0, 0)
+2027-01-02 01:22:41.733 Df runningboardd[1525:1a482] [com.apple.runningboard:process] Removing assertions for terminated process: [app<org.keepsake.local-tracking.touches.xctrunner((null))>:35291]
+2027-01-02 01:22:41.735 Df runningboardd[1525:19df5] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1522] that process [app<org.keepsake.local-tracking.touches.xctrunner((null))>:35291] exited with context <RBSProcessExitContext| voluntary>
+2027-01-02 01:22:41.737 Df SpringBoard[1522:196bb] [com.apple.FrontBoard:Process] [app<org.keepsake.local-tracking.touches.xctrunner>:35291] Process exited: <RBSProcessExitContext| voluntary>.
+2027-01-02 01:22:41.767 Df locationd[1547:1b4ad] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":35709, "bundleId":org.keepsake.local-tracking}
+2027-01-02 01:22:41.767 Df locationd[1547:1b4ad] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":35291, "bundleId":org.keepsake.local-tracking.touches.xctrunner, "isUserKill":0}
+2027-01-02 01:22:41.767 Df locationd[1547:1b4ad] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":35291, "bundleId":org.keepsake.local-tracking.touches.xctrunner}
+2027-01-02 01:22:42.032 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x102cf6660; app<org.keepsake.local-tracking>:35709(v11A6D)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2027-01-02 01:22:44.362 Df SpringBoard[1522:20b8] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x102bf4520; app<org.keepsake.local-tracking.touches.xctrunner>:35291(v1156A)> -> <RBSProcessExitContext| voluntary>

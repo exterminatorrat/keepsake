@@ -1,0 +1,5 @@
+◇ Test run started.
+✔ Test run with 231 tests in 37 suites passed after 34.628 seconds.
+✔ Test runningCyclingAndFlyingAreNamedWhenTheEvidenceIsThere() passed after 0.384 seconds.
+◇ Test runningCyclingAndFlyingAreNamedWhenTheEvidenceIsThere() started.
+** TEST SUCCEEDED **

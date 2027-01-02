@@ -1,0 +1,4 @@
+** TEST BUILD SUCCEEDED **
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/MapStyle.swift:117:35: warning: 'init(traitsFrom:)' was deprecated in iOS 17.0: Use UITraitCollection.init(mutations:) and UITraitCollection.modifyingTraits(_:) to create and modify trait collections
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/PersonToday.swift:182:58: warning: main actor-isolated property 'userInterfaceStyle' can not be mutated from a nonisolated context
+/Users/runner/work/keepsake/keepsake/Tracking/Screens/PersonToday.swift:182:90: warning: main actor-isolated property 'displayScale' can not be mutated from a nonisolated context
