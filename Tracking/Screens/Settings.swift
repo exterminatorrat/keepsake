@@ -11,53 +11,53 @@ struct SettingsScreen: View {
     @AccessibilityFocusState private var titleFocused: Bool
     @State private var later: String?
 
-    private var members: [Person] {
-        activities.people.people(in: group.id) + [Person(id: Activities.you, name: "You", isYou: true, sharing: .on, look: 4)]
-    }
-
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 ZStack(alignment: .leading) {
-                    Text("Settings").mapType(.heading)
-                        .padding(.horizontal, 65)
+                    Text("Settings").type(.section)
+                        .padding(.horizontal, 60)
                         .frame(maxWidth: .infinity)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settings-heading")
                         .accessibilityFocused($titleFocused)
-                    RoundButton(icon: "close", label: "Close settings", iconSize: 21, size: 47, action: closeSettings)
-                        .padding(.leading, 16)
+                    RoundButton(icon: "close", label: "Close settings", iconSize: 17, size: Design.Size.tap,
+                                floats: false, action: closeSettings)
+                        .padding(.leading, Design.Space.xs)
                         .accessibilityIdentifier("settings-close")
                 }
-                .frame(minHeight: 55)
+                .frame(minHeight: Design.Size.settingsHeader)
+                .background(Color.surface)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        sectionTitle(group.name).padding(.top, 6)
-                        groupCard.padding(.top, 6)
-                        rows([("set.bell", "Notifications"), ("set.locate", "Location Sharing"), ("set.people", "Manage Members"),
-                              ("set.people", "Activity Sharing"), ("set.pin", "Saved Places")], top: 0)
-                        sectionTitle("Universal").padding(.top, 13)
+                        Button(action: openGroupManagement) { sectionTitle(group.name) }
+                            .buttonStyle(PressStyle())
+                            .accessibilityHint("Manages this group")
+                        rows([("set.bell", "Notifications"), ("set.locate", "Location Sharing"), ("waveform", "Activity Sharing"),
+                              ("set.pin", "Saved Places"), ("set.people", "Manage Members")])
+                        sectionTitle("Universal")
                         rows([("set.account", "Account"), ("set.privacy", "Privacy Center"), ("set.gear", "App Settings"),
-                              ("set.help", "Help & Support")], top: MapStyleTokens.settingsRowRadius).padding(.top, 5)
+                              ("set.help", "Help & Support")])
                         Link("Time zones © OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
-                            .mapType(.detail)
-                            .foregroundStyle(Color.quiet)
-                            .padding(.top, 16)
+                            .type(.caption, .quiet)
+                            .padding(Design.Space.md)
+                            .padding(.top, Design.Space.lg)
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 6)
-                    .padding(.bottom, 40)
+                    .padding(.bottom, Design.Space.xl)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(MapStyleTokens.settingsSurface.ignoresSafeArea())
+            .background(Design.Palette.canvas.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .accessibilityAction(.escape, closeSettings)
             .onAppear { titleFocused = true }
             .navigationDestination(for: Route.self) { route in
                 if case .page(let page) = route { GroupPageView(page: page, people: activities.people, group: group) }
-                else { SharingScreen(tracker: tracker, people: activities.people, group: group, you: members[members.count - 1]) }
+                else {
+                    SharingScreen(tracker: tracker, people: activities.people, group: group,
+                                  you: Person(id: Activities.you, name: "You", isYou: true, sharing: .on, look: 4))
+                }
             }
         }
         .environment(\.comesLater) { later = $0 }
@@ -70,9 +70,15 @@ struct SettingsScreen: View {
     }
 
     private func sectionTitle(_ title: String) -> some View {
-        Text(title).mapType(.row).foregroundStyle(Color.quiet)
-            .frame(minHeight: 37).padding(.leading, 7)
+        Text(title).type(.meta, .quiet)
+            .frame(maxWidth: .infinity, minHeight: Design.Size.settingsSection, alignment: .leading)
+            .padding(.leading, Design.Space.lg)
+            .contentShape(.rect)
             .accessibilityAddTraits(.isHeader)
+    }
+
+    private func openGroupManagement() {
+        if let route = route("Group") { path.append(route) }
     }
 
     /// What each row opens. A row that is missing here isn't built yet.
@@ -88,58 +94,36 @@ struct SettingsScreen: View {
         return page != nil && group.id == Activities.you ? .page(.start) : page
     }
 
-    private var groupCard: some View {
-        Button { if let route = route("Group") { path.append(route) } } label: {
-            HStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    ForEach([1, 2, 0], id: \.self) { index in
-                        if index < members.count {
-                            let size: CGFloat = index == 1 ? 47 : 41
-                            Avatar(look: members[index].look, size: size - 4).padding(2).background(.white, in: .circle)
-                                .offset(x: [0, 22, 47][index], y: [6, 3, 6][index])
-                        }
-                    }
-                }
-                .frame(width: 88, height: 53, alignment: .topLeading)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(group.name).mapType(.row).foregroundStyle(Color.ink)
-                    Text(group.members).mapType(.detail).foregroundStyle(Color.quiet)
-                }
-                .offset(y: 1.5)
-                .padding(.leading, 17)
-                Spacer(minLength: 0)
-                Icon("chevron.right", 19, Color(hex: 0x9298A9)).offset(y: 1).padding(.trailing, 18)
-            }
-            .padding(.leading, 19)
-            .padding(.vertical, 8)
-            .frame(minHeight: 85)
-            .card(MapStyleTokens.settingsRowRadius, fill: MapStyleTokens.settingsRow, border: MapStyleTokens.settingsRule)
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityElement(children: .combine)
-    }
-
-    private func rows(_ rows: [(String, String)], top: CGFloat) -> some View {
+    private func rows(_ rows: [(String, String)]) -> some View {
         VStack(spacing: 0) {
             ForEach(rows, id: \.1) { icon, name in
                 Button { if let route = route(name) { path.append(route) } else { later = name } } label: {
-                    HStack(spacing: 22) {
-                        Icon(icon, 23).frame(width: 36, height: 36)
-                        Text(name).mapType(.row).foregroundStyle(Color.ink)
+                    HStack(spacing: Design.Space.md) {
+                        Group {
+                            if icon == "waveform" {
+                                Image(systemName: "waveform.path.ecg").font(.system(size: 21, weight: .medium))
+                                    .foregroundStyle(Color.ink).accessibilityHidden(true)
+                            } else { Icon(icon, 23) }
+                        }
+                        .frame(width: 24)
+                        Text(name).type(.settings)
                         Spacer(minLength: 0)
-                        Icon("chevron.right", 18, .quiet)
+                        Icon("chevron.right", 17, .quiet)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .frame(minHeight: 72)
+                    .frame(minHeight: Design.Size.settingsRow)
                     .contentShape(.rect)
                 }
                 .buttonStyle(PressStyle())
+                .overlay(alignment: .bottomLeading) {
+                    if name != rows.last?.1 {
+                        Design.Palette.divider.frame(height: 1).padding(.leading, 55)
+                    }
+                }
             }
         }
-        .background(MapStyleTokens.settingsRow, in: UnevenRoundedRectangle(topLeadingRadius: top,
-                         bottomLeadingRadius: MapStyleTokens.settingsRowRadius, bottomTrailingRadius: MapStyleTokens.settingsRowRadius,
-                         topTrailingRadius: top, style: .circular))
+        .background(Color.surface)
     }
 }
 
@@ -155,7 +139,7 @@ struct SharingScreen: View {
     @State private var showsAccess = false
     @State private var showsRecording = false
 
-    private let quiet = Color(hex: 0x61677A)
+    private let quiet = Color.quiet
 
     var body: some View {
         let isOn = Binding { people.isSharing(with: group.id) } set: { sharing in
@@ -166,23 +150,25 @@ struct SharingScreen: View {
             let stage = MapHome.stage(proxy)
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    RoundButton(icon: "back.settings", label: "Back", iconSize: 22, fill: .white) { dismiss() }.offset(x: 18, y: 24)
+                    RoundButton(icon: "back.settings", label: "Back", iconSize: 22) { dismiss() }.offset(x: 18, y: 24)
                     VStack(spacing: 21) {
                         GroupMenu(group: $group, groups: people.groups) { name in
-                            Text(name).inter(18, 650, line: 25)
-                                .overlay(alignment: .trailing) { Icon("chevron.date", 14, .teal).offset(x: 31, y: 3.5) }
-                                .offset(x: -5)
+                            HStack(spacing: Design.Space.xs) {
+                                Text(name).type(.row)
+                                Icon("chevron.date", 14, Design.Palette.action)
+                            }
+                            .padding(.horizontal, 66)
                         }
                         .frame(maxWidth: .infinity)
-                        AvatarStack(looks: (people.people(in: group.id) + [you]).prefix(4).map(\.look), size: 36, step: 28, border: 2, borderColor: Color(hex: 0xFCFCFD))
+                        AvatarStack(looks: (people.people(in: group.id) + [you]).prefix(4).map(\.look), size: 36, step: 28, border: 2, borderColor: .surface)
                     }
                     .padding(.top, 35)
                 }
-                .frame(height: 130, alignment: .top)
+                .frame(minHeight: 130, alignment: .top)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Location Sharing").inter(28, 650, line: 35, tracking: -0.7).padding(.leading, 6).accessibilityAddTraits(.isHeader)
-                        Text("Share your location with this group.").inter(15, 450, quiet, line: 21).padding(.leading, 6).padding(.top, 6)
+                        Text("Location Sharing").type(.heading).padding(.leading, 6).accessibilityAddTraits(.isHeader)
+                        Text("Share your location with this group.").type(.body, quiet).padding(.leading, 6).padding(.top, 6)
                         live(isOn).padding(.top, 15)
                         VStack(spacing: 0) {
                             row("pause", isOn.wrappedValue ? "Pause sharing" : "Resume sharing",
@@ -192,9 +178,9 @@ struct SharingScreen: View {
                             divider
                             row("period", "Share for a period", "Automatically stop at a set time") { comesLater("Sharing for a period") }
                         }
-                        .card(19, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEBEDF1))
+                        .card()
                         .padding(.top, 17)
-                        Text("LOCATION DETAILS").inter(12, 650, quiet, line: 15, tracking: 0.95).padding(.leading, 6).padding(.top, 32)
+                        Text("Location details").type(.section).padding(.leading, 6).padding(.top, Design.Space.section)
                         VStack(spacing: 0) {
                             row("precision", "Location precision", "Balance battery life and accuracy", value: tracker.precise ? "Standard" : "Reduced") {
                                 showsRecording = true
@@ -202,17 +188,16 @@ struct SharingScreen: View {
                             divider
                             row("access", "iPhone location access", "Keep updates when the app is closed", value: access) { showsAccess = true }
                         }
-                        .card(19, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEBEDF1))
+                        .card()
                         .padding(.top, 9)
                         HStack(alignment: .top, spacing: 16) {
-                            Icon("lock", 21, quiet).padding(.top, 9)
+                            Icon("lock", 21)
                             Text("Pausing stops new location updates. Activity and history have separate sharing controls.")
-                                .inter(13, 470, quiet, line: 18, wraps: true).frame(width: 298, alignment: .leading)
+                                .type(.caption).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(.leading, 16)
+                        .padding(Design.Space.md)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 72)
-                        .background(Color(hex: 0xEEF0F4), in: .rect(cornerRadius: 18, style: .circular))
+                        .background(Design.Palette.tint, in: .rect(cornerRadius: Design.Radius.row))
                         .padding(.top, 23)
                     }
                     .padding(.horizontal, 18)
@@ -224,7 +209,7 @@ struct SharingScreen: View {
             .padding(.top, stage.top)
             .ignoresSafeArea()
         }
-        .page(Color(hex: 0xF5F5F8))
+        .page(Design.Palette.canvas)
         .navigationDestination(isPresented: $showsAccess) { AccessScreen(tracker: tracker) }
         .sheet(isPresented: $showsRecording) { RecordingControls(tracker: tracker) }
     }
@@ -238,40 +223,36 @@ struct SharingScreen: View {
         }
     }
 
-    private var divider: some View { Color(hex: 0xEBEDF1).frame(height: 1).padding(.leading, 55) }
+    private var divider: some View { Design.Palette.divider.frame(height: 1).padding(.leading, 55) }
 
     private func live(_ isOn: Binding<Bool>) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 15) {
-                Icon("locate", 22).frame(width: 49, height: 49).background(Color(hex: 0xEDF0F3), in: .circle)
+                Icon("locate", 22).frame(width: 44, height: 44).background(Design.Palette.tint, in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Live location").inter(15, 600, line: 20)
-                    Text(isOn.wrappedValue ? "On" : "Paused").inter(16, 630, line: 22)
+                    Text("Live location").type(.row)
+                    Text(isOn.wrappedValue ? "On" : "Paused").type(.caption, isOn.wrappedValue ? Design.Palette.live : Design.Palette.paused)
                 }
+                .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                Button { withAnimation(.smooth(duration: 0.2)) { isOn.wrappedValue.toggle() } } label: {
-                    Capsule().fill(isOn.wrappedValue ? Color.teal : Color(hex: 0xC4C9D1)).frame(width: 48, height: 28)
-                        .overlay(alignment: isOn.wrappedValue ? .trailing : .leading) { Circle().fill(.white).frame(width: 22, height: 22).padding(3) }
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityRepresentation { Toggle("Live location", isOn: isOn) }
+                Toggle("Live location", isOn: isOn)
+                    .labelsHidden()
+                    .tint(Design.Palette.action)
+                    .frame(minHeight: Design.Size.tap)
             }
             .padding(.leading, 15)
             .padding(.trailing, 25)
-            .frame(height: 79)
+            .padding(.vertical, Design.Space.sm)
+            .frame(minHeight: 70)
             Text(isOn.wrappedValue ? "This group can see your live location. iPhone access controls when it can update."
                  : "This group can’t see where you are. Your own days are still kept on this iPhone.")
-                .inter(13, 500, quiet, line: 18, wraps: true)
-                .offset(y: 3.5)
-                .padding(.leading, 18)
-                .padding(.trailing, 16)
+                .type(.caption)
+                .padding(Design.Space.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: 45)
-                .background(Color(hex: 0xEEF1F4))
+                .background(Design.Palette.tint)
         }
-        .background(Color(hex: 0xFCFCFD))
-        .clipShape(.rect(cornerRadius: 19, style: .circular))
-        .overlay(RoundedRectangle(cornerRadius: 19, style: .circular).strokeBorder(Color(hex: 0xEBEDF1)))
+        .clipShape(.rect(cornerRadius: Design.Radius.row))
+        .card()
     }
 
     private func row(_ icon: String, _ title: String, _ detail: String, value: String? = nil, action: @escaping () -> Void) -> some View {
@@ -279,19 +260,19 @@ struct SharingScreen: View {
             HStack(spacing: 16) {
                 Icon(icon, 22)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).inter(15, 570, line: 20)
-                    Text(detail).inter(12, 450, quiet, line: 16)
+                    Text(title).type(.row)
+                    Text(detail).type(.meta, quiet)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
-                    if let value { Text(value).inter(13, 500, quiet) }
-                    Icon("chevron.right", 14, Color(hex: 0x81869A)).offset(y: 2)
+                    if let value { Text(value).type(.meta, quiet) }
+                    Icon("chevron.right", 17, quiet)
                 }
             }
-            .padding(.top, 2.5)
+            .padding(.vertical, Design.Space.xs)
             .padding(.leading, 17)
             .padding(.trailing, 12)
-            .frame(height: 65.5)
+            .frame(minHeight: 65)
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)
@@ -305,7 +286,7 @@ struct AccessScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var showsRecording = false
 
-    private let gray = Color(hex: 0x5A6577)
+    private let gray = Color.quiet
 
     var body: some View {
         let isAlways = tracker.permission == .always && !Demo.isOn
@@ -316,29 +297,29 @@ struct AccessScreen: View {
             ZStack(alignment: .topLeading) {
                 ScrollView {
                     VStack(spacing: 21) {
-                        Icon("access.arrow", 46).frame(width: 102, height: 102).background(Color(hex: 0xEAEEF2), in: .circle)
+                        Icon("access.arrow", 46).frame(width: 102, height: 102).background(Design.Palette.tint, in: .circle)
                             .overlay(alignment: .bottomTrailing) {
-                                Icon(isFine ? "check" : "exclaim", 14, .white).frame(width: 26, height: 26)
-                                    .background(isFine ? Color.teal : Color(hex: 0x925400), in: .circle)
-                                    .overlay(Circle().strokeBorder(Color(hex: 0xF6F7F9), lineWidth: 2)).offset(x: -2, y: -2)
+                                Icon(isFine ? "check" : "exclaim", 14, isFine ? Design.Palette.live : Design.Palette.paused)
+                                    .frame(width: 26, height: 26)
+                                    .background(Color.surface, in: .circle)
                             }
                         VStack(spacing: 10) {
-                            Text(isFine ? "Location access is on" : "Location access is limited").inter(23, 680, line: 28, tracking: -0.41)
+                            Text(isFine ? "Location access is on" : "Location access is limited").type(.heading)
+                                .multilineTextAlignment(.center)
                                 .accessibilityAddTraits(.isHeader)
                             Text("Check iPhone Settings to improve accuracy. Your group sharing choices stay separate.")
-                                .inter(15, 500, gray, line: 22, tracking: -0.27, wraps: true).multilineTextAlignment(.center).frame(width: 332)
+                                .type(.body, gray).multilineTextAlignment(.center).frame(maxWidth: 332)
                         }
                         VStack(spacing: 0) {
                             row("access.arrow", "Precise Location", "Show a more accurate location", isPrecise ? "On" : "Off")
-                            Color(hex: 0xE3E7EB).frame(height: 1)
+                            Design.Palette.divider.frame(height: 1).padding(.leading, 55)
                             row("access.background", "Background access", "Update when the app isn’t\nopen",
                                 isAlways ? "On" : tracker.permission == .denied && !Demo.isOn ? "Off" : "Limited")
-                            Color(hex: 0xE3E7EB).frame(height: 1)
+                            Design.Palette.divider.frame(height: 1).padding(.leading, 55)
                             row("access.accuracy", "Location accuracy", isPrecise ? "The map shows your exact place" : "The map shows an approximate area",
                                 isPrecise ? "Full" : "Reduced")
                         }
-                        .padding(1)
-                        .card(18, border: Color(hex: 0xE3E7EB))
+                        .card()
                         .padding(.top, 33)
                     }
                     .padding(.horizontal, 24)
@@ -347,41 +328,39 @@ struct AccessScreen: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 VStack(spacing: 17) {
-                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
-                        Text("Open iPhone Settings").inter(15, 650, .white, tracking: -0.27).frame(maxWidth: .infinity).frame(height: 52)
-                            .background(Color.ink, in: .rect(cornerRadius: 16, style: .circular))
+                    WideButton(title: "Open iPhone Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
-                    Button { showsRecording = true } label: { Text("Learn more").inter(14, 620, .teal).frame(height: 44) }
+                    Button { showsRecording = true } label: { Text("Learn more").type(.button, Design.Palette.action).frame(minHeight: 44) }
                 }
                 .buttonStyle(PressStyle())
                 .padding(.horizontal, 24)
                 .padding(.bottom, 51)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                RoundButton(icon: "back.day", label: "Back", fill: .white) { dismiss() }.offset(x: 18, y: 18)
+                RoundButton(icon: "back.day", label: "Back") { dismiss() }.offset(x: 18, y: 18)
             }
             .padding(.top, stage.top)
             .ignoresSafeArea()
         }
-        .page(Color(hex: 0xF6F7F9))
+        .page(Design.Palette.canvas)
         .sheet(isPresented: $showsRecording) { RecordingControls(tracker: tracker) }
     }
 
     private func row(_ icon: String, _ title: String, _ detail: String, _ value: String) -> some View {
         HStack(spacing: 11) {
-            Icon(icon, 20).frame(width: 38, height: 38).background(Color(hex: 0xF0F3F5), in: .circle)
+            Icon(icon, 20).frame(width: 38, height: 38).background(Design.Palette.tint, in: .circle)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).inter(14, 600, line: 17, tracking: -0.25)
-                Text(detail).inter(12, 500, gray, line: 16, tracking: -0.22, wraps: true)
+                Text(title).type(.row)
+                Text(detail).type(.meta, gray)
             }
-            .frame(width: 176, alignment: .leading)
             Spacer(minLength: 0)
             HStack(spacing: 8) {
-                Text(value).inter(12, 550, gray, tracking: -0.22)
-                Icon("chevron.small", 15, Color(hex: 0x697386)).offset(x: 0.6)
+                Text(value).type(.meta, gray)
             }
         }
         .padding(.horizontal, 12)
-        .frame(height: 65)
+        .padding(.vertical, Design.Space.xs)
+        .frame(minHeight: 65)
         .accessibilityElement(children: .combine)
     }
 }

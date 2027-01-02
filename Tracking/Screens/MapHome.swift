@@ -52,6 +52,8 @@ struct MapHome: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
+    @AccessibilityFocusState(for: .voiceOver) private var focusedHomeControl: HomeControl?
     @AppStorage("askedForAlways") private var askedForAlways = false
     @State private var mapCamera = CameraState()
     @State private var chromeHandoff: ChromeHandoff?
@@ -75,6 +77,9 @@ struct MapHome: View {
     @State private var memberAtTop: [Int: Bool] = [:]
     @State private var wantsStart = false
     @State private var offlineSeen = false
+    @State private var memberRings: [String: Int] = [:]
+
+    private enum HomeControl: Hashable { case group, settings }
 
     private var people: any PeopleSource { activities.people }
     private var group: SharingGroup { people.groups.first { $0.id == groupID } ?? people.groups.first ?? Self.alone }
@@ -108,6 +113,7 @@ struct MapHome: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { destination($0) }
         }
+        .accessibilityHidden(later != nil)
         .overlay { if let later { LaterDialog(name: later) { self.later = nil } } }
         .environment(\.comesLater) { later = $0 }
         .environment(\.openRoute) { path.append($0) }
@@ -128,6 +134,21 @@ struct MapHome: View {
         .onChange(of: isConnected) { if isConnected { offlineSeen = false } }
         .onChange(of: tracker.permission) { continueStart() }
         .onChange(of: phase) { continueStart() }
+        .onChange(of: textSize.isAccessibilitySize, initial: true) { _, accessible in
+            if accessible, memberID != nil { stop = .detail }
+        }
+        .onChange(of: ringRoster, initial: true) { _, roster in
+            guard let roster else { return }
+            let ordered = people.people(in: group.id) + [you]
+            guard ordered.count == group.memberCount else { return }
+            memberRings = MemberRingSlots(group: roster.group, orderedPeople: ordered).values
+        }
+        .onChange(of: showSettings) { wasOpen, open in
+            if UIAccessibility.isVoiceOverRunning, wasOpen && !open && path.isEmpty { focusedHomeControl = .settings }
+        }
+        .onChange(of: choosing) { _, _ in
+            if UIAccessibility.isVoiceOverRunning, path.isEmpty { focusedHomeControl = .group }
+        }
     }
 
     static func stage(_ proxy: GeometryProxy) -> Stage {
@@ -153,7 +174,25 @@ struct MapHome: View {
     // MARK: People
 
     /// The group in its own order, with you as one of its people.
-    private var members: [Person] { people.people(in: group.id) + [you] }
+    private var members: [Person] {
+        (people.people(in: group.id) + [you]).map { person in
+            guard let color = memberRings[person.id.uuidString] else { return person }
+            var styled = person
+            styled.look = color
+            return styled
+        }
+    }
+
+    private struct RingRoster: Equatable {
+        let group: SharingGroup.ID
+        let people: [Person.ID]
+        let expectedCount: Int
+    }
+
+    private var ringRoster: RingRoster? {
+        guard !Demo.isOn, !isAlone else { return nil }
+        return RingRoster(group: group.id, people: people.people(in: group.id).map(\.id), expectedCount: group.memberCount)
+    }
 
     private var you: Person {
         // The tracker knows its newest place without reading a whole day. Pictures of the design have only days.
@@ -182,7 +221,13 @@ struct MapHome: View {
             // Only what needs a word from you replaces where you are.
             if status.tone != .good { return Presence(title: status.title, second: status.detail) }
         }
-        return Presence(person, journal: activities.journal(person, in: group.id, on: now), places: people.places(in: group.id),
+        let places = people.places(in: group.id)
+        if !isConnected, !person.isYou, person.sharing == .on, let position = person.position {
+            let place = places.first { $0.contains(position.point) }?.name ?? activities.roads.near(position.point)
+            return Presence(title: "Last known location", second: place,
+                            third: "Updated \(RecordingStatus.age(position.seenAt, now: now))", tag: .lastKnown)
+        }
+        return Presence(person, journal: activities.journal(person, in: group.id, on: now), places: places,
                         roads: activities.roads, now: now)
     }
 
@@ -212,10 +257,10 @@ struct MapHome: View {
                 map(stage, members: members, now: now)
                     .frame(width: stage.size.width, height: stage.size.height)
                     .zIndex(-1)
-                if isOffline { Color(hex: 0x1A1D2F, 0.16).allowsHitTesting(false) }
+                if isOffline { Design.Palette.offlineScrim.allowsHitTesting(false) }
                 if showsHome {
                     Moving(value: homeRim(stage)) { rim in
-                        mapButtons(size: 52, icon: 24, x: 16, y: rim - 123, gap: 9, stage: stage)
+                        mapButtons(y: stage.homeMapControlY(rim), stage: stage)
                             .opacity(max(0, 1 - homeProgress(stage, rim) * 3))
                     }
                     .allowsHitTesting(!expanded)
@@ -232,8 +277,8 @@ struct MapHome: View {
                 }
                 if let person, showsChrome {
                     Moving(value: memberProgress(stage)) { progress in
-                        mapButtons(size: 44, icon: 22, x: 20, y: stage.memberMiddle - 142, gap: 9, stage: stage)
-                            .opacity(min(1, max(0, 2 - progress * 1.5)))
+                        mapButtons(y: stage.mapControlY, stage: stage)
+                            .opacity(min(1, max(0, 2 - progress)))
                         MapStyleTokens.sheetScrim.opacity(max(0, progress - 1)).allowsHitTesting(false)
                     }
                     .allowsHitTesting(stop != .detail)
@@ -270,8 +315,8 @@ struct MapHome: View {
             if showSettings {
                 SettingsScreen(tracker: tracker, activities: activities, group: group, close: { setSettings(false) })
                     .frame(height: stage.size.height - stage.settingsTop)
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: MapStyleTokens.cardRadius,
-                                                     topTrailingRadius: MapStyleTokens.cardRadius))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: Design.Radius.settings,
+                                                     topTrailingRadius: Design.Radius.settings))
                     .offset(y: stage.settingsTop)
                     .accessibilityAddTraits(.isModal)
                     .transition(panelTransition(edge: .bottom))
@@ -568,22 +613,22 @@ struct MapHome: View {
 
     private func projectedPins(_ pins: [Person], chosen: Person.ID?, proxy: MapProxy,
                                projection: MKMapRect?, stage: Stage, now: Date) -> some View {
-        let roof = stage.top + 22
+        let roof = stage.chromeTop
         let floor = if memberID == nil { homeRim(stage) }
                     else { memberRim(stage, memberProgress(stage)) }
         let viewport = CGRect(x: 0, y: roof, width: stage.size.width, height: max(0, floor - roof))
         let isMember = memberID != nil
         let departure = flying == nil ? nil : previousMember
-        let buttons = isMember ? CGRect(x: stage.size.width - 64, y: stage.memberMiddle - 142, width: 44, height: 97)
-                               : CGRect(x: stage.size.width - 68, y: floor - 123, width: 52, height: 113)
+        let tap = Design.Size.tap, inset = Design.Size.mapInset
+        let buttons = CGRect(x: stage.size.width - inset - tap, y: isMember ? stage.mapControlY : stage.homeMapControlY(floor),
+                             width: tap, height: tap * 2 + Design.Size.controlGap)
+        let left = CGRect(x: inset, y: stage.mapChromeTop, width: tap, height: tap)
+        let headWidth = stage.size.width - 2 * (tap + inset + Design.Space.xs)
+        let center = CGRect(x: (stage.size.width - headWidth) / 2, y: stage.mapChromeTop, width: headWidth, height: tap)
         let obstacles: [CGRect] = if isMember {
-            [CGRect(x: 12, y: stage.top + 24, width: 56, height: 56),
-             CGRect(x: 72, y: stage.top + 24, width: stage.size.width - 144, height: 57)]
-                + (stop != .detail ? [buttons] : [])
+            [left] + (textSize.isAccessibilitySize ? [] : [center]) + (stop != .detail ? [buttons] : [])
         } else if !expanded {
-            [CGRect(x: 12, y: stage.top + 24, width: 56, height: 56),
-             CGRect(x: stage.size.width - 68, y: stage.top + 24, width: 56, height: 56),
-             CGRect(x: stage.size.width / 2 - 95, y: stage.top + 24, width: 190, height: 56), buttons]
+            [left, left.offsetBy(dx: stage.size.width - 2 * inset - tap, dy: 0), center, buttons]
         } else { [] }
         let legal = MapEdgeLayout.attribution(atFloor: floor, actualMapFloor: stage.size.height - clear(stage).bottom)
         let placements = pins.compactMap { person -> (person: Person, point: CGPoint)? in
@@ -597,7 +642,8 @@ struct MapHome: View {
                                     y: stage.size.height * (point.y - projection.minY) / projection.height))
         }
         .sorted { pinOrder($0.person.id, chosen, departure) > pinOrder($1.person.id, chosen, departure) }
-        let badges = MapEdgeLayout.badges(for: placements.map(\.point), in: viewport, avoiding: obstacles + [legal])
+        let padded = obstacles.map { $0.insetBy(dx: -Design.Space.xs, dy: -Design.Space.xs) }
+        let badges = MapEdgeLayout.badges(for: placements.map(\.point), in: viewport, avoiding: padded + [legal])
         let positioned = zip(placements, badges).map { pair, badge in
             MapPinPlacement(person: pair.person, point: pair.point, badge: badge)
         }
@@ -607,6 +653,7 @@ struct MapHome: View {
                 let target = badge?.target ?? point
                 let center = badge?.center ?? point
                 let compact = badge?.compactness ?? 0
+                let isLive = (person.isYou || isConnected) && person.isLive(now: now)
                 if badge != nil || viewport.contains(point) {
                     Button {
                         if memberID == person.id { aim(stage, animated: true) } else { select(person) }
@@ -614,12 +661,13 @@ struct MapHome: View {
                         let selected = person.id == chosen
                         let size = compact > 0.5 ? MapEdgeLayout.touch : MapStyleTokens.pinTarget
                         ZStack {
-                            pin(person, isChosen: selected, isLive: person.isLive(now: now))
+                            pin(person, isChosen: selected, isLive: isLive,
+                                showsName: center.y - 66 > stage.chromeTop && center.x > 50 && center.x < stage.size.width - 50)
                                 .scaleEffect(mix(1, 0.38, compact))
                                 .opacity(1 - compact)
-                            Avatar(look: person.look, size: MapEdgeLayout.diameter - 2)
-                                .padding(1)
-                                .background(MapStyleTokens.edgeRing, in: .circle)
+                            Avatar(look: person.look, size: Design.Size.edgeAvatar - 4)
+                                .padding(2)
+                                .background(selected ? Design.Palette.iris : Design.Palette.memberRings[person.look % Design.Palette.memberRings.count], in: .circle)
                                 .opacity(compact)
                         }
                         .offset(x: center.x - target.x, y: center.y - target.y)
@@ -627,7 +675,7 @@ struct MapHome: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(compact >= 0.99 ? "\(person.name), outside the map view" : "\(person.name), \(person.isLive(now: now) ? "live" : "last known location")")
+                    .accessibilityLabel(compact >= 0.99 ? "\(person.name), outside the map view" : "\(person.name), \(isLive ? "live" : "last known location")")
                     .accessibilityIdentifier(compact >= 0.99 ? "edge-avatar" : "map-avatar")
                     .position(target)
                     .zIndex(Double(pinOrder(person.id, chosen, departure)) + (compact >= 0.99 ? 0.5 : 0))
@@ -649,34 +697,35 @@ struct MapHome: View {
         let badge: MapEdgeLayout.Badge?
     }
 
-    private func pin(_ person: Person, isChosen: Bool, isLive: Bool) -> some View {
+    private func pin(_ person: Person, isChosen: Bool, isLive: Bool, showsName: Bool) -> some View {
         let style: Pin.Style = memberID != nil ? (isChosen ? .memberSelected : .member) : expanded ? .expanded : isChosen ? .homeSelected : .home
-        let named = isChosen && (style == .homeSelected || (style == .memberSelected && stop != .detail))
+        let named = showsName && isChosen && (style == .homeSelected || (style == .memberSelected && stop != .detail))
         return Pin(person: person, style: style, isLive: isLive,
                    mapPhotoDiameter: isChosen ? nil : MapStyleTokens.mapAvatarDiameter)
-            .overlay(alignment: .bottom) {
+            .overlay(alignment: .top) {
                 if named {
-                    let isHome = style == .homeSelected
-                    Text(person.name).inter(isHome ? 14 : 13, isHome ? 680 : 700)
-                        .padding(.horizontal, isHome ? 10 : 9)
-                        .frame(height: isHome ? 34 : 29)
-                        .background(Color.surface, in: .rect(cornerRadius: isHome ? 17 : 14, style: .circular))
-                        .shade(0x1A1D2F, 0.1, y: 5, blur: 17)
+                    Text(person.name).type(.meta, wraps: false)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                        .padding(.horizontal, 10)
+                        .frame(height: 26)
+                        .background(Color.surface, in: .capsule)
+                        .raised(.float)
                         .fixedSize()
-                        .offset(y: isHome ? 30 : 27)
+                        .offset(y: -34)
+                        .accessibilityHidden(true)
                 }
             }
     }
 
-    private func mapButtons(size: CGFloat, icon: CGFloat, x: CGFloat, y: CGFloat, gap: CGFloat, stage: Stage) -> some View {
-        VStack(spacing: gap) {
-            RoundButton(icon: "locate", label: "Show where you are", iconSize: icon, size: size) { locate(stage) }
-            RoundButton(icon: "layers", label: satellite ? "Show the street map" : "Show satellite pictures", iconSize: icon, size: size) {
+    private func mapButtons(y: CGFloat, stage: Stage) -> some View {
+        VStack(spacing: Design.Size.controlGap) {
+            RoundButton(icon: "locate", label: "Show where you are", iconSize: 24) { locate(stage) }
+            RoundButton(icon: "layers", label: satellite ? "Show the street map" : "Show satellite pictures", iconSize: 24) {
                 satellite.toggle()
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.trailing, x)
+        .padding(.trailing, Design.Size.mapInset)
         .offset(y: y)
     }
 
@@ -691,44 +740,18 @@ struct MapHome: View {
         let groups = people.groups.isEmpty ? [group] : people.groups
         let looks = groups.map { Array((people.people(in: $0.id).map(\.look) + [4]).prefix(3)) }
         return ZStack(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                RoundButton(icon: "gear.fill", label: "Settings", iconSize: 23) { setSettings(true) }
-                    .accessibilityIdentifier("map-settings")
-                Spacer()
-                RoundButton(icon: "bell", label: "Notifications") { later = "Notifications" }
-                    .overlay(alignment: .topLeading) {
-                        // Nothing sends notifications yet, so nothing may claim to be unread.
-                        if Demo.isOn { Circle().fill(Color(hex: 0xF05147)).strokeBorder(.white, lineWidth: 1).frame(width: 11, height: 11).offset(x: 34, y: 5) }
-                    }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 28)
-            .allowsHitTesting(!choosing)
-            .accessibilityHidden(choosing)
-            Button { setChoosing(!choosing) } label: {
-                HStack(spacing: 14) {
-                    Text(group.name).inter(15.5, 650)
-                    Icon(choosing ? "chevron.up" : "chevron.down", 19, .teal)
-                }
-                .frame(width: 182, height: 46)
-                .background(Color.surface, in: .capsule)
-                .shade(0x1A1D2F, 0.1, y: 5, blur: 17)
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("\(group.name), choose a group")
-            .accessibilityValue(choosing ? "Expanded" : "Collapsed")
-            .accessibilityIdentifier("circle-menu")
-            .frame(maxWidth: .infinity)
-            .padding(.top, 29)
             if choosing || pickerExit != nil {
                 GroupPicker(groups: groups, looks: looks, selected: group.id, open: { page in
                     setChoosing(false)
                     path.append(.page(page))
                 }, choose: { setChoosing(false, picked: $0) })
                     .animation(nil, value: group.id)
-                    .frame(maxHeight: stage.size.height - stage.top - 110, alignment: .top)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 78)
+                    .padding(.top, stage.mapChromeTop + Design.Size.tap + Design.Space.xxs)
+                    .background {
+                        UnevenRoundedRectangle(bottomLeadingRadius: Design.Radius.picker, bottomTrailingRadius: Design.Radius.picker)
+                            .fill(Color.surface).raised(.float)
+                    }
                     .offset(y: choosing || reduceMotion ? 0 : MapStyleTokens.circleRevealOffset)
                     .opacity(choosing ? 1 : 0)
                     .allowsHitTesting(choosing)
@@ -737,8 +760,42 @@ struct MapHome: View {
                     .transition(reduceMotion ? .identity : .asymmetric(
                         insertion: .offset(y: MapStyleTokens.circleRevealOffset).combined(with: .opacity), removal: .identity))
             }
+            HStack(spacing: 0) {
+                RoundButton(icon: "gear.fill", label: "Settings", iconSize: 23) { setSettings(true) }
+                    .accessibilityIdentifier("map-settings")
+                    .accessibilityFocused($focusedHomeControl, equals: .settings)
+                Spacer()
+                RoundButton(icon: "bell", label: "Notifications") { later = "Notifications" }
+                    .overlay(alignment: .topLeading) {
+                        // Nothing sends notifications yet, so nothing may claim to be unread.
+                        if Demo.isOn {
+                            Circle().fill(Design.Palette.notification).strokeBorder(Color.surface, lineWidth: 1)
+                                .frame(width: 11, height: 11).offset(x: 33, y: 2)
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+            }
+            .padding(.horizontal, Design.Size.mapInset)
+            .padding(.top, stage.mapChromeTop)
+            .opacity(choosing ? 0 : 1)
+            .allowsHitTesting(!choosing)
+            .accessibilityHidden(choosing)
+            Button { setChoosing(!choosing) } label: {
+                GroupTitleLabel(name: group.name, expanded: choosing)
+                    .background(Color.surface, in: .capsule)
+                    .raised(.float, enabled: !choosing)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("\(group.name), choose a group")
+            .accessibilityValue(choosing ? "Expanded" : "Collapsed")
+            .accessibilityIdentifier("circle-menu")
+            .accessibilityFocused($focusedHomeControl, equals: .group)
+            .accessibilityAction(.escape) { if choosing { setChoosing(false) } }
+            .frame(maxWidth: stage.size.width - 2 * (Design.Size.tap + Design.Size.mapInset + Design.Space.xs))
+            .frame(maxWidth: .infinity)
+            .padding(.top, stage.mapChromeTop)
+            .zIndex(1)
         }
-        .offset(y: stage.top)
         .task(id: circleConfirmation) {
             guard let confirmation = circleConfirmation else { return }
             try? await Task.sleep(for: MapStyleTokens.circleConfirmationTime)
@@ -795,7 +852,8 @@ struct MapHome: View {
         Moving(value: homeRim(stage)) { rim in
             HomeSheet(
                 progress: homeProgress(stage, rim), stage: stage, group: group, members: members, activities: activities, now: now,
-                notice: notice(now: now), atStart: $atListStart, toggle: { withAnimation(motion) { expanded.toggle(); compact = false } },
+                notice: notice(now: now), atStart: $atListStart, presence: { presence($0, now: now) },
+                toggle: { withAnimation(motion) { expanded.toggle(); compact = false } },
                 select: select, open: { path.append($0) }
             )
             .offset(y: rim)
@@ -828,7 +886,7 @@ struct MapHome: View {
     }
 
     private func offline(_ stage: Stage, now: Date) -> some View {
-        OfflineSheet(bottom: 62 + stage.bottom, lastRefresh: people.refreshedAt ?? members.compactMap(\.lastConnected).max(), now: now) {
+        OfflineSheet(bottom: Design.Size.tabs + stage.bottom, lastRefresh: people.refreshedAt ?? members.compactMap(\.lastConnected).max(), now: now) {
             Task {
                 await people.refresh()
                 // Still nothing, so show the last known places instead of asking forever.
@@ -836,7 +894,7 @@ struct MapHome: View {
             }
         }
         .frame(height: stage.size.height, alignment: .bottom)
-        .transition(.move(edge: .bottom))
+        .transition(panelTransition(edge: .bottom))
     }
 
     // MARK: One person
@@ -849,7 +907,7 @@ struct MapHome: View {
             memberID = person.id
         } else {
             handoffChrome {
-                stop = .middle
+                stop = textSize.isAccessibilitySize ? .detail : .middle
                 expanded = false
                 compact = false
                 choosing = false
@@ -906,19 +964,21 @@ struct MapHome: View {
     }
 
     private func memberTop(_ stage: Stage, person: Person, now: Date) -> some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .leading) {
             RoundButton(icon: "back", label: "Back to map", iconSize: 21, action: closeMember)
                 #if DEBUG && targetEnvironment(simulator)
                 .accessibilityIdentifier(DemoCameraTrace.isEntryComparison && chromeHandoff == nil ? "member-entry-settled" : "")
                 #endif
-                .padding(.leading, 16)
-            .padding(.top, 28)
-            MemberLocalTime(person: person, now: now)
-                .padding(.horizontal, 72)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 33.5)
+                .padding(.leading, Design.Size.mapInset)
+            if isConnected, !textSize.isAccessibilitySize {
+                MemberLocalTime(person: person, now: now)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 70)
+                    .frame(maxWidth: .infinity)
+            }
         }
-        .offset(y: stage.top)
+        .offset(y: stage.mapChromeTop)
     }
 
     /// 0 at the card, 1 halfway, 2 open.
@@ -946,7 +1006,7 @@ struct MapHome: View {
             Moving(value: pagePosition) { position in
                 MemberSheet(
                     progress: progress, pagePosition: position, current: current, pages: pages,
-                    stage: stage, activities: activities, group: group.id, now: now,
+                    stage: stage, activities: activities, group: group.id, now: now, isConnected: isConnected,
                     reportScrollTop: { memberAtTop[$0] = $1 },
                     toggle: { withAnimation(motion) { stop = stop == .detail ? .middle : .detail } },
                     openDay: { path.append(.day($0, now)) }, open: { path.append(.item($0)) },

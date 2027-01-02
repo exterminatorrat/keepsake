@@ -72,19 +72,25 @@ struct Stage: Equatable {
     }
 
     /// Things that hang from the bottom keep their distance to it.
-    private var drop: CGFloat { size.height - 874 + 34 - bottom }
+    private var drop: CGFloat { size.height - Design.Size.referenceHeight + 34 - bottom }
 
-    var tabBar: CGFloat { size.height - 62 - bottom }
-    var settingsTop: CGFloat { max(36, top + 26) }
-    var homeRest: CGFloat { size.height * 504 / 896 }
-    var homeCompact: CGFloat { size.height * 601 / 896 }
-    var homeExpanded: CGFloat { max(32, top + 22) }
-    var memberDetail: CGFloat { top + 98 }
-    var memberMiddle: CGFloat { max(size.height * 507 / 896, memberDetail + 80) }
-    var memberCard: CGFloat { max(size.height * 650 / 896, memberMiddle + 60) }
-    var memberBar: CGFloat { 802 + drop }
+    var tabBar: CGFloat { size.height - Design.Size.tabs - bottom }
+    var settingsTop: CGFloat { max(36, top + 20) }
+    var homeRest: CGFloat { size.height * Design.Size.homeRest / Design.Size.referenceHeight }
+    var homeCompact: CGFloat { size.height * Design.Size.homeCompact / Design.Size.referenceHeight }
+    var homeExpanded: CGFloat { max(32, top + 18) }
+    var memberDetail: CGFloat {
+        max(top + 90, mapChromeTop + Design.Size.tap + Design.Size.memberPortraitOverhang + Design.Space.xs + Design.Space.xxs)
+    }
+    var memberMiddle: CGFloat { max(size.height * Design.Size.memberMiddle / Design.Size.referenceHeight, memberDetail + 80) }
+    var memberCard: CGFloat { max(size.height * Design.Size.memberCompact / Design.Size.referenceHeight, memberMiddle + 60) }
+    var memberBar: CGFloat { 796 + drop }
+    var chromeTop: CGFloat { max(42, top + 8) }
+    var mapChromeTop: CGFloat { chromeTop + Design.Space.xs }
+    var mapControlY: CGFloat { memberMiddle - 183 }
+    func homeMapControlY(_ rim: CGFloat) -> CGFloat { rim - 181 }
     /// The boards are 402 wide.
-    var wide: CGFloat { size.width / 402 }
+    var wide: CGFloat { size.width / Design.Size.referenceWidth }
 }
 
 /// Keeps the swipe from the left edge working without a navigation bar.

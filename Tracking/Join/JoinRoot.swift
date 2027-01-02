@@ -39,7 +39,7 @@ struct JoinRoot: View {
 
     private var loading: some View {
         LoadBlock(what: "your account", retry: isLate ? { Task { await sharing.refresh() } } : nil)
-            .page(.white)
+            .page(Design.Palette.canvas)
             .frame(maxHeight: .infinity)
             .task {
                 try? await Task.sleep(for: .seconds(10))

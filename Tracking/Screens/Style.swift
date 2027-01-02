@@ -8,21 +8,20 @@ extension Color {
                   blue: Double(hex & 0xFF) / 255, opacity: opacity)
     }
 
-    static let ink = Color(hex: 0x17172F)
-    static let teal = Color(hex: 0x08776E)
-    static let mint = Color(hex: 0xE2F3EF)
-    static let surface = Color(hex: 0xFCFCFE)
-    static let quiet = Color(hex: 0x6D7081)
-    static let grabber = Color(hex: 0xBCBBC5)
+    static let ink = Design.Palette.ink
+    static let surface = Design.Palette.surface
+    static let quiet = Design.Palette.secondary
+    static let grabber = Design.Palette.grabber
+    static let teal = Design.Palette.action
+    static let mint = Design.Palette.tint
 }
 
-/// Inter with the optical size and exact weight the design uses. The system can't pick either from a name.
 @MainActor
-enum Inter {
+enum NunitoSans {
     private struct Key: Hashable { let size, weight: Int }
     private static var fonts: [Key: UIFont] = [:]
     private static let descriptor: CTFontDescriptor? = {
-        guard let url = Bundle.main.url(forResource: "Inter", withExtension: "ttf") else { return nil }
+        guard let url = Bundle.main.url(forResource: "NunitoSans", withExtension: "ttf") else { return nil }
         return (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first
     }()
 
@@ -33,7 +32,7 @@ enum Inter {
         let size = CGFloat(key.size) / 10
         let font: UIFont
         if let descriptor {
-            let axes = [0x6F70_737A: min(32, max(14, size)), 0x7767_6874: weight] as [NSNumber: CGFloat]
+            let axes = [0x6F70_737A: min(12, max(6, size)), 0x7767_6874: min(1000, weight)] as [NSNumber: CGFloat]
             let varied = CTFontDescriptorCreateCopyWithAttributes(
                 descriptor, [kCTFontVariationAttribute: axes] as CFDictionary
             )
@@ -46,8 +45,9 @@ enum Inter {
     }
 }
 
-private struct InterText: ViewModifier {
-    @ScaledMetric(relativeTo: .body) private var scale = 1.0
+private struct CatalogText: ViewModifier {
+    @ScaledMetric private var scale: CGFloat
+    @Environment(\.legibilityWeight) private var legibility
     let size: CGFloat
     let weight: CGFloat
     let color: Color
@@ -55,10 +55,19 @@ private struct InterText: ViewModifier {
     let tracking: CGFloat
     let wraps: Bool
 
+    init(size: CGFloat, weight: CGFloat, color: Color, line: CGFloat, tracking: CGFloat,
+         wraps: Bool, relativeTo: Font.TextStyle) {
+        _scale = ScaledMetric(wrappedValue: 1, relativeTo: relativeTo)
+        self.size = size
+        self.weight = weight
+        self.color = color
+        self.line = line
+        self.tracking = tracking
+        self.wraps = wraps
+    }
+
     func body(content: Content) -> some View {
-        // The sheets have fixed stops, so text grows with the reader's setting only as far as they can hold it.
-        let scale = min(1.3, max(0.9, scale))
-        let font = Inter.font(size * scale, weight)
+        let font = NunitoSans.font(size * scale, weight + (legibility == .bold ? 100 : 0))
         let styled = content.font(Font(font)).tracking(tracking * scale).foregroundStyle(color)
         if wraps {
             styled
@@ -72,21 +81,32 @@ private struct InterText: ViewModifier {
 }
 
 extension View {
-    /// Text as the design file gives it: size, weight, color, line height and tracking in points.
-    func inter(_ size: CGFloat, _ weight: CGFloat, _ color: Color = .ink, line: CGFloat? = nil,
-               tracking: CGFloat = 0, wraps: Bool = false) -> some View {
-        modifier(InterText(size: size, weight: weight, color: color, line: line ?? (size * 1.13), tracking: tracking, wraps: wraps))
+    func type(_ role: Design.TypeRole, _ color: Color = .ink, wraps: Bool = true) -> some View {
+        let spec = role.spec
+        return modifier(CatalogText(size: spec.size, weight: spec.weight, color: color, line: spec.line,
+                                    tracking: spec.tracking, wraps: wraps, relativeTo: spec.relativeTo))
     }
 
-    /// A design file blurs twice as far as SwiftUI's radius.
-    func shade(_ hex: UInt32, _ opacity: Double, y: CGFloat, blur: CGFloat) -> some View {
-        // As one shape, or every picture and word inside would cast its own shadow.
-        compositingGroup().shadow(color: Color(hex: hex, opacity), radius: blur / 2, y: y)
+    func raised(_ shadow: Design.Shadow, enabled: Bool = true) -> some View {
+        let layers = shadow.layers
+        let first = layers[0]
+        let second = layers.dropFirst().first ?? (color: .clear, radius: 0, y: 0)
+        return compositingGroup()
+            .shadow(color: enabled ? first.color : .clear, radius: first.radius, y: first.y)
+            .shadow(color: enabled ? second.color : .clear, radius: second.radius, y: second.y)
     }
 
-    func card(_ radius: CGFloat, fill: Color = .white, border: Color, width: CGFloat = 1) -> some View {
-        background(RoundedRectangle(cornerRadius: radius, style: .circular).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .circular).strokeBorder(border, lineWidth: width))
+    func card(_ radius: CGFloat = Design.Radius.row, fill: Color = .surface, border: Color? = nil, width: CGFloat = 1) -> some View {
+        background {
+            RoundedRectangle(cornerRadius: radius, style: .circular)
+                .fill(fill)
+                .raised(.row, enabled: border == nil)
+                .overlay {
+                    if let border {
+                        RoundedRectangle(cornerRadius: radius, style: .circular).strokeBorder(border, lineWidth: width)
+                    }
+                }
+        }
     }
 }
 
@@ -107,10 +127,19 @@ struct Icon: View {
     }
 }
 
-/// Presses dim a little instead of flashing the whole card.
 struct PressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.contentShape(.rect).opacity(configuration.isPressed ? 0.6 : 1)
+        configuration.label
+            .overlay {
+                if configuration.isPressed && enabled {
+                    Design.Palette.ink.opacity(0.08).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .contentShape(.rect)
+            .animation(reduceMotion ? nil : Design.Motion.press, value: configuration.isPressed)
     }
 }
 

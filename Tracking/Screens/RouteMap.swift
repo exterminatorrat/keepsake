@@ -5,6 +5,7 @@ import SwiftUI
 struct RouteMap: View {
     let lines: [[DayJournal.Point]]
     @Environment(\.displayScale) private var scale
+    @Environment(\.colorScheme) private var colorScheme
     @State private var picture: Picture?
 
     /// The map and where the route falls on it.
@@ -21,6 +22,8 @@ struct RouteMap: View {
     private struct Key: Hashable {
         let lines: [[DayJournal.Point]]
         let size: CGSize
+        let dark: Bool
+        let scale: CGFloat
     }
 
     private final class Box: NSObject {
@@ -39,30 +42,36 @@ struct RouteMap: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Color(hex: 0xEEF0EE)
+                Design.Palette.canvas
                 if let picture {
                     Image(uiImage: picture.image).resizable()
                     RouteShape(lines: picture.lines)
                 }
             }
-            .task(id: Key(lines: lines, size: proxy.size)) { await draw(proxy.size) }
+            .task(id: Key(lines: lines, size: proxy.size, dark: colorScheme == .dark, scale: scale)) {
+                await draw(proxy.size)
+            }
         }
         .accessibilityHidden(true)
     }
 
     private func draw(_ size: CGSize) async {
-        let key = Box(Key(lines: lines, size: size))
+        let key = Box(Key(lines: lines, size: size, dark: colorScheme == .dark, scale: scale))
         if let ready = Self.pictures.object(forKey: key) { picture = ready; return }
+        picture = nil
         guard size.width > 0, size.height > 0, let area = MKMapRect.around(lines, in: size) else { return }
         let options = MKMapSnapshotter.Options()
         options.mapRect = area
         options.size = size
-        options.traitCollection = UITraitCollection { $0.userInterfaceStyle = .light; $0.displayScale = scale }
+        options.traitCollection = UITraitCollection {
+            $0.userInterfaceStyle = key.key.dark ? .dark : .light
+            $0.displayScale = key.key.scale
+        }
         let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         style.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = style
         // Offline there is no map to draw. The words in the card still stand.
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return }
+        guard let snapshot = try? await MKMapSnapshotter(options: options).start(), !Task.isCancelled else { return }
         let ready = Picture(image: snapshot.image, lines: lines.map { $0.map { snapshot.point(for: $0.coordinate) } })
         Self.pictures.setObject(ready, forKey: key)
         picture = ready

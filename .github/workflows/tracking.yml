@@ -52,11 +52,17 @@ jobs:
             sleep "${3:-9}"
             xcrun simctl io "$DEVICE" screenshot "pictures/$2.png"
           }
+          xcrun simctl ui "$DEVICE" appearance light
           shoot map warm-up 30 && rm pictures/warm-up.png
-          for screen in map expanded people-compact member-card detail activity day journey selector settings interaction-map interaction-compact interaction-remote; do
+          for screen in map expanded people-compact member-card detail activity day journey visit selector settings interaction-map interaction-compact interaction-remote sign-in create join manage account location-sharing location-access offline paused last-known not-shared; do
             shoot "$screen" "$screen"
           done
-          xcrun simctl ui "$DEVICE" content_size accessibility-large
+          xcrun simctl ui "$DEVICE" appearance dark
+          for screen in interaction-map member-card interaction-remote detail selector settings; do shoot "$screen" "$screen-dark"; done
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl ui "$DEVICE" content_size extra-extra-extra-large
+          for screen in map detail settings; do shoot "$screen" "$screen-xxxl"; done
+          xcrun simctl ui "$DEVICE" content_size accessibility-extra-extra-extra-large
           for screen in map detail activity day selector settings interaction-remote; do shoot "$screen" "$screen-large-text"; done
           xcrun simctl ui "$DEVICE" content_size large
       - name: Exercise and record map interactions
@@ -86,7 +92,44 @@ jobs:
               fi
             done
           fi
+          if [ "$status" -ne 0 ]; then
+            for directory in "$HOME/Library/Logs/DiagnosticReports" \
+                             "$HOME/Library/Developer/CoreSimulator/Devices/$DEVICE/data/Library/Logs/CrashReporter"; do
+              for crash in "$directory"/Keepsake*.ips; do
+                [ -f "$crash" ] || continue
+                jq -s '.[-1] | {exception, termination, asi, frames: .threads[.faultingThread // 0].frames[0:20]}' \
+                  "$crash" > "recordings/$(basename "$crash" .ips)-summary.json" || true
+              done
+            done
+            xcrun simctl spawn "$DEVICE" log show --last 8m --style compact \
+              --predicate '(process == "KeepsakeTracking" AND (eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "fatal")) OR (process == "SpringBoard" AND eventMessage CONTAINS "org.keepsake.local-tracking")' \
+              > recordings/simulator-termination.txt || true
+          fi
           exit "$status"
+      - name: Capture the 414 × 896 notch layout if available
+        run: |
+          notch=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[]
+             | select(.key | test("SimRuntime\\.iOS-(1[89]|[2-9][0-9])-"))
+             | .value[] | select(.name == "iPhone XR" or .name == "iPhone 11" or .name == "iPhone 11 Pro Max" or .name == "iPhone XS Max")]
+            | last | .udid // empty')
+          if [ -z "$notch" ]; then
+            echo "No available 414 × 896 notched iPhone simulator on this runner."
+            exit 0
+          fi
+          xcrun simctl boot "$notch"
+          xcrun simctl bootstatus "$notch" -b
+          xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$notch" -derivedDataPath build -parallel-testing-enabled NO \
+            -only-testing:TrackingUITests/MapInteractionUITests/testPrepareSyntheticCapture CODE_SIGNING_ALLOWED=NO
+          xcrun simctl status_bar "$notch" override --time 09:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+          xcrun simctl ui "$notch" appearance light
+          for screen in interaction-map member-card; do
+            xcrun simctl terminate "$notch" org.keepsake.local-tracking || true
+            xcrun simctl launch "$notch" org.keepsake.local-tracking -demo "$screen"
+            sleep 12
+            xcrun simctl io "$notch" screenshot "pictures/$screen-notch.png"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
