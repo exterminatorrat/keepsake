@@ -44,6 +44,7 @@ struct MapHome: View {
     @State private var projection: MKMapRect?
     @State private var chromeHandoff: ChromeHandoff?
     @State private var pickerExit: UUID?
+    @State private var circleConfirmation: UUID?
     @State private var previousMember: Person.ID?
     @State private var flying: MapFlight?
     #if DEBUG && targetEnvironment(simulator)
@@ -702,24 +703,39 @@ struct MapHome: View {
             }
         }
         .offset(y: stage.top)
+        .task(id: circleConfirmation) {
+            guard let confirmation = circleConfirmation else { return }
+            try? await Task.sleep(for: MapStyleTokens.circleConfirmationTime)
+            guard !Task.isCancelled, circleConfirmation == confirmation else { return }
+            setChoosing(false)
+        }
     }
 
     private func setChoosing(_ open: Bool, picked: SharingGroup.ID? = nil) {
+        if let picked, picked != group.id {
+            var selection = Transaction(animation: nil)
+            selection.disablesAnimations = true
+            withTransaction(selection) {
+                atListStart = true
+                groupID = picked
+            }
+            if !reduceMotion {
+                circleConfirmation = UUID()
+                return
+            }
+        }
+        circleConfirmation = nil
         if open {
             withAnimation(reduceMotion ? nil : MapStyleTokens.circleOpen) {
                 pickerExit = nil
                 choosing = true
             }
         } else {
-            let update = {
-                if let picked, picked != group.id { atListStart = true; groupID = picked }
-                choosing = false
-            }
-            guard choosing, !reduceMotion else { update(); pickerExit = nil; return }
+            guard choosing, !reduceMotion else { choosing = false; pickerExit = nil; return }
             let token = UUID()
             withAnimation(MapStyleTokens.circleClose, completionCriteria: .removed) {
                 pickerExit = token
-                update()
+                choosing = false
             } completion: {
                 if pickerExit == token { pickerExit = nil }
             }

@@ -217,9 +217,9 @@ struct GroupPicker: View {
                                     Text(group.members).mapType(.detail).foregroundStyle(Color.quiet)
                                 }
                                 Spacer(minLength: 0)
-                                if group.id == selected {
-                                    Icon("check", 15, .teal).frame(width: 22, height: 22).background(Color.mint, in: .circle)
-                                }
+                                Icon("check", 15, .teal).frame(width: 22, height: 22).background(Color.mint, in: .circle)
+                                    .opacity(group.id == selected ? 1 : 0)
+                                    .transaction { $0.animation = nil }
                             }
                             .padding(.vertical, 8)
                             .frame(minHeight: 56)

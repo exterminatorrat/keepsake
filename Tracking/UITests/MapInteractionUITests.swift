@@ -65,6 +65,13 @@ final class MapInteractionUITests: XCTestCase {
         circle.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Close Friends")).firstMatch.tap()
         XCTAssertTrue(circle.wait(for: \.label, toEqual: "Close Friends, choose a group", timeout: 5))
+        XCTAssertTrue(app.buttons["Create group"].waitForNonExistence(timeout: 4))
+        circle.tap()
+        let selected = app.buttons["Close Friends, 4 members"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 4))
+        XCTAssertTrue(selected.isSelected)
+        circle.tap()
+        XCTAssertTrue(app.buttons["Create group"].waitForNonExistence(timeout: 4))
         let newGroup = circle.label
         app.buttons["map-settings"].tap()
         XCTAssertTrue(app.staticTexts["settings-heading"].waitForExistence(timeout: 5))
