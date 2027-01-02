@@ -35,11 +35,16 @@ jobs:
           xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
             -destination "id=$DEVICE" -derivedDataPath build -parallel-testing-enabled NO \
             -only-testing:TrackingTests CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*Screens|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+      - name: Prepare the simulator for synthetic captures
+        run: |
+          xcodebuild build-for-testing -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" -derivedDataPath build -only-testing:TrackingUITests CODE_SIGNING_ALLOWED=NO
+          xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" -derivedDataPath build -parallel-testing-enabled NO \
+            -only-testing:TrackingUITests/MapInteractionUITests/testPrepareSyntheticCapture CODE_SIGNING_ALLOWED=NO
       - name: Take pictures of the made-up group
         run: |
           mkdir -p pictures
-          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
-          xcrun simctl privacy "$DEVICE" revoke motion org.keepsake.local-tracking
           xcrun simctl status_bar "$DEVICE" override --time 09:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
           shoot() {
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking || true
@@ -59,8 +64,6 @@ jobs:
           mkdir -p recordings
           xcrun simctl ui "$DEVICE" content_size large
           xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking || true
-          xcodebuild build-for-testing -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
-            -destination "id=$DEVICE" -derivedDataPath build -only-testing:TrackingUITests CODE_SIGNING_ALLOWED=NO
           status=0
           record() {
             local name=$1 method=$2 recorder

@@ -2,6 +2,19 @@ import XCTest
 
 @MainActor
 final class MapInteractionUITests: XCTestCase {
+    func testPrepareSyntheticCapture() {
+        let app = open("map")
+        XCTAssertTrue(app.buttons["circle-menu"].waitForExistence(timeout: 10))
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let prompt = springboard.alerts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Motion & Fitness")).firstMatch
+        if prompt.waitForExistence(timeout: 5) {
+            let decline = prompt.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
+            XCTAssertTrue(decline.exists)
+            decline.tap()
+            XCTAssertTrue(prompt.waitForNonExistence(timeout: 5))
+        }
+    }
+
     func testSwipeAcrossEveryHeight() {
         for (screen, y) in [("interaction-partial", 0.68), ("interaction-compact", 0.79), ("interaction-expanded", 0.48)] {
             let app = open(screen)
