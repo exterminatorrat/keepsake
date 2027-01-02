@@ -93,11 +93,17 @@ jobs:
             done
           fi
           if [ "$status" -ne 0 ]; then
-            for crash in "$HOME"/Library/Logs/DiagnosticReports/KeepsakeTracking*.ips; do
-              [ -f "$crash" ] || continue
-              jq -s '.[-1] | {exception, termination, asi, frames: .threads[.faultingThread].frames[0:20]}' \
-                "$crash" > "recordings/$(basename "$crash" .ips)-summary.json" || true
+            for directory in "$HOME/Library/Logs/DiagnosticReports" \
+                             "$HOME/Library/Developer/CoreSimulator/Devices/$DEVICE/data/Library/Logs/CrashReporter"; do
+              for crash in "$directory"/Keepsake*.ips; do
+                [ -f "$crash" ] || continue
+                jq -s '.[-1] | {exception, termination, asi, frames: .threads[.faultingThread // 0].frames[0:20]}' \
+                  "$crash" > "recordings/$(basename "$crash" .ips)-summary.json" || true
+              done
             done
+            xcrun simctl spawn "$DEVICE" log show --last 8m --style compact \
+              --predicate '(process == "KeepsakeTracking" AND (eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "fatal")) OR (process == "SpringBoard" AND eventMessage CONTAINS "org.keepsake.local-tracking")' \
+              > recordings/simulator-termination.txt || true
           fi
           exit "$status"
       - uses: actions/upload-artifact@v4

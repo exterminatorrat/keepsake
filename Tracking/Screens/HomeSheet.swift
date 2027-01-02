@@ -32,11 +32,14 @@ struct HomeSheet: View {
                 title.padding(.horizontal, Design.Space.lg)
                 segments.padding(.top, Design.Space.xxs)
                 people.padding(.top, Design.Space.sm).padding(.horizontal, Design.Space.md)
-                today.padding(.horizontal, Design.Space.lg).padding(.top, Design.Space.sm)
-                list.padding(.horizontal, Design.Space.md)
+                if progress >= 1 {
+                    today.padding(.horizontal, Design.Space.lg).padding(.top, Design.Space.sm)
+                    list.padding(.horizontal, Design.Space.md)
+                }
                 Color.clear.frame(height: Design.Size.tabs + stage.bottom + Design.Space.md)
             }
         }
+        .id(group.id)
         .scrollDisabled(progress < 1)
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top <= 1 } action: { atStart = $1 }
