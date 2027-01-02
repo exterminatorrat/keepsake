@@ -14,7 +14,7 @@ concurrency:
 jobs:
   days:
     name: Many simulated days
-    runs-on: ubuntu-latest
+    runs-on: namespace-profile-exterminatorrat
     container: swift:6.2-noble
     timeout-minutes: 40
     steps:

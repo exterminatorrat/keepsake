@@ -26,7 +26,8 @@ enum Demo {
     @ViewBuilder
     static func view(_ name: String, tracker: TrackingService) -> some View {
         let isLate = ["day", "group-day"].contains(name)
-        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly)
+        let people = SampleFamily(now: isLate ? night : morning, sync: name == "offline" ? .offline(waiting: 12) : .localOnly,
+                                  remoteDemo: name.hasPrefix("interaction-"))
         let yours = SampleDay(person: SampleFamily.otto, now: isLate ? night : morning)
         DemoRoot(name: name, tracker: tracker, activities: Activities(people: people, yours: yours))
     }
@@ -65,6 +66,104 @@ enum Demo {
     #endif
 }
 
+#if DEBUG && targetEnvironment(simulator)
+@MainActor
+final class DemoCameraTrace {
+    enum Body: Int, CaseIterable {
+        case mapHome, chrome, memberSheet, cameraCommand, mapUpdate
+    }
+
+    static var isEntryComparison: Bool { Demo.screen?.hasPrefix("interaction-entry-") == true }
+    private static weak var activeChrome: DemoCameraTrace?
+
+    static func evaluated(_ body: Body) {
+        activeChrome?.bodyCounts[body.rawValue] += 1
+    }
+
+    private struct Sample: Encodable {
+        let seconds: Double
+        let latitude: Double
+        let longitude: Double
+        let distance: Double
+        let source: String
+
+        init(_ camera: MapCamera, seconds: Double, source: String) {
+            self.seconds = seconds
+            self.source = source
+            latitude = camera.centerCoordinate.latitude
+            longitude = camera.centerCoordinate.longitude
+            distance = camera.distance
+        }
+    }
+
+    private struct Flight: Encodable {
+        let demo: String
+        let startedUptime: TimeInterval
+        let plannedSeconds: Double
+        let destination: Sample
+        let outcome: String
+        let samples: [Sample]
+    }
+
+    private var start: TimeInterval?
+    private var destination: Sample?
+    private var samples: [Sample] = []
+    private var chromeEvents: [String] = []
+    private var bodyCounts = Body.allCases.map { _ in 0 }
+
+    func begin(camera: MapCamera, destination: MapCamera, seconds: Double) {
+        guard Demo.screen?.hasPrefix("interaction-") == true,
+              UserDefaults.standard.bool(forKey: "trace-camera") else { return }
+        finish("superseded")
+        start = ProcessInfo.processInfo.systemUptime
+        self.destination = Sample(destination, seconds: seconds, source: "goal")
+        samples = [Sample(camera, seconds: 0, source: "origin")]
+    }
+
+    func update(_ camera: MapCamera, source: String) {
+        Self.evaluated(source == "command" ? .cameraCommand : .mapUpdate)
+        guard let start else { return }
+        samples.append(Sample(camera, seconds: ProcessInfo.processInfo.systemUptime - start, source: source))
+    }
+
+    func finish(_ outcome: String) {
+        guard let start, let destination, let demo = Demo.screen else { return }
+        self.start = nil
+        self.destination = nil
+        let flight = Flight(demo: demo, startedUptime: start, plannedSeconds: destination.seconds,
+                            destination: destination, outcome: outcome, samples: samples)
+        samples = []
+        guard var line = try? JSONEncoder().encode(flight) else { return }
+        line.append(0x0A)
+        append(line, to: "flight-camera.jsonl")
+    }
+
+    func chrome(_ event: String) {
+        guard let demo = Demo.screen, demo == "interaction-map" || Self.isEntryComparison,
+              UserDefaults.standard.bool(forKey: "trace-camera") else { return }
+        if event == "exit-start" {
+            chromeEvents = []
+            bodyCounts = Body.allCases.map { _ in 0 }
+            Self.activeChrome = self
+        }
+        let counts = bodyCounts.map(String.init).joined(separator: "\t")
+        chromeEvents.append("\(ProcessInfo.processInfo.systemUptime)\t\(demo)\t\(event)\t\(counts)\n")
+        if event == "entry-end" {
+            append(Data(chromeEvents.joined().utf8), to: "chrome-handoff.tsv")
+            chromeEvents = []
+            Self.activeChrome = nil
+        }
+    }
+
+    private func append(_ line: Data, to name: String) {
+        let file = URL.documentsDirectory.appending(path: name)
+        var data = (try? Data(contentsOf: file)) ?? Data()
+        data.append(line)
+        try? data.write(to: file, options: .atomic)
+    }
+}
+#endif
+
 #if DEBUG
 private struct DemoRoot: View {
     let name: String
@@ -80,10 +179,12 @@ private struct DemoRoot: View {
         Group {
             switch name {
             case "expanded": MapHome(tracker: tracker, activities: activities, expanded: true)
+            case "people-compact": MapHome(tracker: tracker, activities: activities, compact: true)
             case "selector": MapHome(tracker: tracker, activities: activities, choosing: true)
-            case "member-card": member(nora.id, .card)
-            case "mid-swipe": member(nora.id, .middle)
-            case "detail": member(nora.id, .detail)
+            case "member-card", "mid-swipe", "interaction-partial": member(nora.id, .middle)
+            case "interaction-compact": member(nora.id, .card)
+            case "detail", "interaction-expanded": member(nora.id, .detail)
+            case "interaction-remote": member(SampleFamily.leon, .middle)
             case "paused": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.ines, groupID: people.groups[1].id)
             case "last-known": MapHome(tracker: tracker, activities: activities, memberID: SampleFamily.paul, groupID: people.groups[1].id)
             case "activity", "activity-scrolled": MapHome(tracker: tracker, activities: activities, path: [.activity])
@@ -94,7 +195,7 @@ private struct DemoRoot: View {
                 MapHome(tracker: tracker, activities: activities, path: [.day(ines, now)], groupID: people.groups[1].id)
             case "no-activity-today": member(SampleFamily.vera, .detail)
             case "journey", "visit": DemoItem(activities: activities, group: group, person: nora, wantsJourney: name == "journey")
-            case "settings": SettingsScreen(tracker: tracker, activities: activities, group: group)
+            case "settings": MapHome(tracker: tracker, activities: activities, showSettings: true)
             case "location-sharing": SettingsScreen(tracker: tracker, activities: activities, group: group, path: [.sharing])
             case "location-access": NavigationStack { AccessScreen(tracker: tracker) }
             case "later": MapHome(tracker: tracker, activities: activities, later: "Chat")

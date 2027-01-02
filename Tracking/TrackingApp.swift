@@ -16,14 +16,16 @@ final class TrackingAppDelegate: NSObject, UIApplicationDelegate {
 
     /// The tracker first: recording never waits for an account or a server.
     func open() async {
+        guard !Demo.isOn else { return }
         await tracker.restore()
-        if !Demo.isOn { await sharing.open() }
+        await sharing.open()
     }
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        guard !Demo.isOn else { return true }
         #if DEBUG
         phoneTest.attach(tracker)
         #endif
@@ -70,6 +72,7 @@ struct TrackingApp: App {
                     if !Demo.isOn { Task { await delegate.sharing.you.open(link: link) } }
                 }
                 .onChange(of: phase) { _, phase in
+                    guard !Demo.isOn else { return }
                     #if DEBUG
                     if phase == .active { delegate.phoneTest.screen(PhoneTestSummary.opened) }
                     if phase == .background { delegate.phoneTest.screen("Left") }

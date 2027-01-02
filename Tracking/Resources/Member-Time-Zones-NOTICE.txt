@@ -1,0 +1,23 @@
+Member clock time-zone lookup
+
+The bundled member-time-zones.json contains the packed grid and IANA zone
+identifiers from @photostructure/tz-lookup 11.6.1 (PhotoStructure, Inc.,
+CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/).
+Source and packing code: https://github.com/photostructure/tz-lookup
+Pinned published source:
+https://registry.npmjs.org/@photostructure/tz-lookup/-/tz-lookup-11.6.1.tgz
+SHA-256: b058646dfb791df4afae92b801797661c4f6c52d61e746dea842ebe92598f258
+
+Contains information from OpenStreetMap, © OpenStreetMap contributors
+(https://www.openstreetmap.org/copyright), made available via
+https://github.com/evansiroky/timezone-boundary-builder.
+The redistributed boundary-derived grid is available under the Open Data
+Commons Open Database License: https://opendatacommons.org/licenses/odbl/1-0/
+The complete machine-readable redistributed grid is member-time-zones.json.
+
+The JSON's tree and zones values are the first string and array assigned to
+X and T in the package's tz.js, decoded as JSON values and stored unmodified.
+The Swift lookup interprets the grid locally. No member coordinates, account
+identifiers or other data are sent off-device by the time-zone lookup.
+The grid is lossy near boundaries. The app hides the clock when nearby
+samples spanning location accuracy disagree, or no civil zone is resolved.

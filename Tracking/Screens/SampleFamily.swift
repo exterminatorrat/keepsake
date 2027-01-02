@@ -17,11 +17,13 @@ final class SampleFamily: PeopleSource {
     let now: Date?
     let sync: SyncStatus
     let groups: [SharingGroup]
+    private let remoteDemo: Bool
     private var hidden: Set<UUID> = []
 
-    init(now: Date? = nil, sync: SyncStatus = .localOnly) {
+    init(now: Date? = nil, sync: SyncStatus = .localOnly, remoteDemo: Bool = false) {
         self.now = now
         self.sync = sync
+        self.remoteDemo = remoteDemo
         groups = [("Sample Family", 5), ("Close Friends", 4), ("School", 8), ("Basketball", 6), ("London Trip", 4)]
             .enumerated().map { index, group in
                 SharingGroup(id: UUID(uuidString: "00000000-0000-4000-9000-00000000000\(index)")!, name: group.0, memberCount: group.1,
@@ -42,8 +44,15 @@ final class SampleFamily: PeopleSource {
             )
         }
         let nora = person(Self.nora, "Nora", 0, battery: 68)
-        let leon = person(Self.leon, "Leon", 1, battery: 54)
-        let vera = person(Self.vera, "Vera", 2, battery: 81)
+        var leon = person(Self.leon, "Leon", 1, battery: 54)
+        var vera = person(Self.vera, "Vera", 2, battery: 81)
+        if remoteDemo {
+            let seen = clock.addingTimeInterval(-20)
+            leon.position = .init(point: .init(latitude: 35.6895, longitude: 139.6917), accuracy: 12, seenAt: seen)
+            leon.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+            vera.position = .init(point: .init(latitude: 37.7749, longitude: -122.4194), accuracy: 12, seenAt: seen)
+            vera.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        }
         let otto = person(Self.otto, "Otto", 3, battery: 37)
         return switch groups.firstIndex(where: { $0.id == group }) {
         case 0: [nora, leon, vera, otto]

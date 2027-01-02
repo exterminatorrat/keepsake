@@ -202,48 +202,63 @@ struct GroupPicker: View {
     let selected: SharingGroup.ID
     let open: (GroupPage) -> Void
     let choose: (SharingGroup.ID) -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                Button { choose(group.id) } label: {
-                    HStack(spacing: 5) {
-                        AvatarStack(looks: looks[index % looks.count], size: 23, step: 12)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(group.name).inter(11.8, 660, Color(hex: 0x344360))
-                            Text(group.members).inter(10.4, 520, Color(hex: 0x788596))
+        VStack(spacing: 8) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                        Button { choose(group.id) } label: {
+                            HStack(spacing: 10) {
+                                AvatarStack(looks: looks[index], size: 28, step: 16)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(group.name).mapType(.row).foregroundStyle(Color.ink)
+                                    Text(group.members).mapType(.detail).foregroundStyle(Color.quiet)
+                                }
+                                Spacer(minLength: 0)
+                                Icon("check", 15, .teal).frame(width: 22, height: 22).background(Color.mint, in: .circle)
+                                    .opacity(group.id == selected ? 1 : 0)
+                                    .transaction { $0.animation = nil }
+                            }
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 56)
+                            .contentShape(.rect)
+                            .overlay(alignment: .bottom) { Divider() }
                         }
-                        Spacer(minLength: 0)
-                        if group.id == selected {
-                            Icon("check", 15, .teal).frame(width: 18, height: 18).background(Color.mint, in: .circle)
-                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(group.id == selected ? .isSelected : [])
                     }
-                    .frame(height: 44)
-                    .overlay(alignment: .bottom) { Color(hex: 0xE1ECE9).frame(height: 1) }
-                    .frame(height: 45)
                 }
-                .buttonStyle(PressStyle())
-                .accessibilityAddTraits(group.id == selected ? .isSelected : [])
             }
-            action("plus", "Create group", .create).padding(.top, 8)
-            action("join", "Join group", .join)
+            .frame(maxHeight: textSize.isAccessibilitySize ? 280 : min(224, CGFloat(groups.count) * 56))
+            .scrollBounceBehavior(.basedOnSize)
+            let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                action("plus", "Create group", .create)
+                action("join", "Join group", .join)
+            }
         }
-        .padding(.top, 1.5)
-        .padding(.horizontal, 9)
-        .frame(width: 182, height: 76 + 45 * CGFloat(groups.count), alignment: .top)
-        .background(Color.surface, in: .rect(cornerRadius: 22, style: .circular))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: 360)
+        .background(Color.surface, in: .rect(cornerRadius: MapStyleTokens.pickerRadius))
         .shade(0x1A1D2F, 0.1, y: 5, blur: 17)
+        .padding(.horizontal, 16)
+        .accessibilityIdentifier("circle-picker")
     }
 
     private func action(_ icon: String, _ name: String, _ page: GroupPage) -> some View {
         Button { open(page) } label: {
-            HStack(spacing: 13) {
-                Icon(icon, 18, Color(hex: 0x3E4C65))
-                Text(name).inter(11.7, 650, Color(hex: 0x344360))
-                Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                Icon(icon, 18)
+                Text(name).mapType(.row)
             }
-            .padding(.leading, 3)
-            .frame(height: 30)
+            .foregroundStyle(Color.ink)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 4)
+            .background(Color.mint, in: .capsule)
         }
         .buttonStyle(PressStyle())
     }

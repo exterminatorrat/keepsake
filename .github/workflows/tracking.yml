@@ -33,11 +33,19 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
-            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*Screens|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+            -destination "id=$DEVICE" -derivedDataPath build -parallel-testing-enabled NO \
+            -only-testing:TrackingTests CODE_SIGNING_ALLOWED=NO | tee build.log | grep -E "error:|warning: .*Screens|✘|Test run|TEST|BUILD" || { tail -40 build.log; exit 1; }
+      - name: Prepare the simulator for synthetic captures
+        run: |
+          xcodebuild build-for-testing -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" -derivedDataPath build -only-testing:TrackingUITests CODE_SIGNING_ALLOWED=NO
+          xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+            -destination "id=$DEVICE" -derivedDataPath build -parallel-testing-enabled NO \
+            -only-testing:TrackingUITests/MapInteractionUITests/testPrepareSyntheticCapture CODE_SIGNING_ALLOWED=NO
       - name: Take pictures of the made-up group
         run: |
           mkdir -p pictures
-          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/KeepsakeTracking.app
+          xcrun simctl status_bar "$DEVICE" override --time 09:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
           shoot() {
             xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking || true
             xcrun simctl launch "$DEVICE" org.keepsake.local-tracking -demo "$1"
@@ -45,12 +53,49 @@ jobs:
             xcrun simctl io "$DEVICE" screenshot "pictures/$2.png"
           }
           shoot map warm-up 30 && rm pictures/warm-up.png
-          for screen in map expanded member-card detail activity day journey; do shoot $screen $screen; done
+          for screen in map expanded people-compact member-card detail activity day journey selector settings interaction-map interaction-compact interaction-remote; do
+            shoot "$screen" "$screen"
+          done
           xcrun simctl ui "$DEVICE" content_size accessibility-large
-          for screen in map detail activity day; do shoot $screen $screen-large-text; done
+          for screen in map detail activity day selector settings interaction-remote; do shoot "$screen" "$screen-large-text"; done
+          xcrun simctl ui "$DEVICE" content_size large
+      - name: Exercise and record map interactions
+        run: |
+          mkdir -p recordings
+          xcrun simctl ui "$DEVICE" content_size large
+          xcrun simctl terminate "$DEVICE" org.keepsake.local-tracking || true
+          status=0
+          record() {
+            local name=$1 method=$2 recorder
+            xcrun simctl io "$DEVICE" recordVideo --codec=h264 "recordings/$name.mp4" &
+            recorder=$!
+            xcodebuild test-without-building -project Tracking/KeepsakeTracking.xcodeproj -scheme KeepsakeTracking \
+              -destination "id=$DEVICE" -derivedDataPath build -parallel-testing-enabled NO \
+              -only-testing:"TrackingUITests/MapInteractionUITests/$method" CODE_SIGNING_ALLOWED=NO || status=1
+            kill -INT "$recorder" 2>/dev/null || true
+            wait "$recorder" || true
+          }
+          record member-paging testSwipeAcrossEveryHeight
+          record edge-avatars testMapPanAndEdgeAvatarSelection
+          record circle-and-settings testCircleAndSettingsOverTheSameMap
+          record member-entry-comparison testMemberEntryCameraComparison
+          if container=$(xcrun simctl get_app_container "$DEVICE" org.keepsake.local-tracking data); then
+            for trace in flight-camera.jsonl chrome-handoff.tsv; do
+              if [ -f "$container/Documents/$trace" ]; then
+                cp "$container/Documents/$trace" recordings/
+              fi
+            done
+          fi
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pictures
           path: pictures
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map-interaction-recordings
+          path: recordings
           if-no-files-found: ignore
