@@ -74,14 +74,14 @@ struct MemberActionRail: View {
         }
         .padding(.horizontal, 10)
         .padding(.bottom, bottom)
-        .background(alignment: .bottom) {
-            LinearGradient(stops: [
-                .init(color: Design.Palette.canvas.opacity(0), location: 0),
-                .init(color: Design.Palette.canvas.opacity(0.49), location: 0.49),
-                .init(color: Design.Palette.canvas, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-            .frame(height: Design.Size.railFade + bottom)
-            .allowsHitTesting(false)
+        .background {
+            Design.Palette.canvas
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [.clear, Design.Palette.canvas], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Design.Size.railFade)
+                        .offset(y: -Design.Size.railFade)
+                }
+                .allowsHitTesting(false)
         }
         .accessibilityIdentifier("member-actions")
     }

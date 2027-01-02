@@ -95,7 +95,7 @@ struct Battery: View {
                 context.fill(Path(roundedRect: CGRect(x: 24, y: 5, width: 2.5, height: 6), cornerRadius: 1), with: .color(ink))
             }
             .frame(width: 26, height: 16)
-            Text("\(percent)%").monospacedDigit().type(.caption, percent > 20 ? .ink : Design.Palette.lowBattery, wraps: false)
+            Text("\(percent)%").monospacedDigit().type(.battery, percent > 20 ? .ink : Design.Palette.lowBattery, wraps: false)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Battery \(percent) percent")

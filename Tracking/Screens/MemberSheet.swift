@@ -117,7 +117,7 @@ struct MemberSheet: View {
                         .padding(.top, 11).opacity(1 - openness)
                     Avatar(look: person.look, size: 54).padding(3)
                         .background(Design.Palette.avatarKeyline, in: .circle).raised(.float)
-                        .offset(y: -30).opacity(openness)
+                        .offset(y: -Design.Size.memberPortraitOverhang).opacity(openness)
                 }
                 .frame(width: 90, height: 44, alignment: .top)
                 .contentShape(.rect)

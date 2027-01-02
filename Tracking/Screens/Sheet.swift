@@ -79,12 +79,14 @@ struct Stage: Equatable {
     var homeRest: CGFloat { size.height * Design.Size.homeRest / Design.Size.referenceHeight }
     var homeCompact: CGFloat { size.height * Design.Size.homeCompact / Design.Size.referenceHeight }
     var homeExpanded: CGFloat { max(32, top + 18) }
-    var memberDetail: CGFloat { top + 90 }
+    var memberDetail: CGFloat {
+        max(top + 90, mapChromeTop + Design.Size.tap + Design.Size.memberPortraitOverhang + Design.Space.xs + Design.Space.xxs)
+    }
     var memberMiddle: CGFloat { max(size.height * Design.Size.memberMiddle / Design.Size.referenceHeight, memberDetail + 80) }
     var memberCard: CGFloat { max(size.height * Design.Size.memberCompact / Design.Size.referenceHeight, memberMiddle + 60) }
     var memberBar: CGFloat { 796 + drop }
     var chromeTop: CGFloat { max(42, top + 8) }
-    var centerChromeTop: CGFloat { chromeTop + Design.Space.xs }
+    var mapChromeTop: CGFloat { chromeTop + Design.Space.xs }
     var mapControlY: CGFloat { memberMiddle - 183 }
     func homeMapControlY(_ rim: CGFloat) -> CGFloat { rim - 181 }
     /// The boards are 402 wide.

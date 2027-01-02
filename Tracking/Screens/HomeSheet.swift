@@ -142,7 +142,7 @@ struct HomeSheet: View {
 
     private var segments: some View {
         HStack(spacing: Design.Size.controlGap) {
-            segment("people", "People", selected: true) {
+            segment("tab.groups", "People", selected: true) {
                 if progress < 1 { toggle() }
             }
             segment("chat", "Chat") { comesLater("Chat") }
@@ -313,7 +313,6 @@ struct GroupPicker: View {
 struct GroupTitleLabel: View {
     let name: String
     let expanded: Bool
-    var maximumWidth: CGFloat
 
     var body: some View {
         HStack(spacing: 10) {
@@ -324,8 +323,7 @@ struct GroupTitleLabel: View {
                 .layoutPriority(-1)
             Icon(expanded ? "chevron.up" : "chevron.down", 17)
         }
-        .padding(.horizontal, Design.Space.sm)
-        .frame(maxWidth: maximumWidth)
+        .padding(.horizontal, Design.Space.md)
         .frame(minHeight: Design.Size.tap)
         .contentShape(.rect)
     }

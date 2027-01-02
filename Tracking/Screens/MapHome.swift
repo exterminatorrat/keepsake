@@ -278,7 +278,7 @@ struct MapHome: View {
                 if let person, showsChrome {
                     Moving(value: memberProgress(stage)) { progress in
                         mapButtons(y: stage.mapControlY, stage: stage)
-                            .opacity(min(1, max(0, 2 - progress * 1.5)))
+                            .opacity(min(1, max(0, 2 - progress)))
                         MapStyleTokens.sheetScrim.opacity(max(0, progress - 1)).allowsHitTesting(false)
                     }
                     .allowsHitTesting(stop != .detail)
@@ -622,9 +622,9 @@ struct MapHome: View {
         let tap = Design.Size.tap, inset = Design.Size.mapInset
         let buttons = CGRect(x: stage.size.width - inset - tap, y: isMember ? stage.mapControlY : stage.homeMapControlY(floor),
                              width: tap, height: tap * 2 + Design.Size.controlGap)
-        let left = CGRect(x: inset, y: stage.chromeTop, width: tap, height: tap)
+        let left = CGRect(x: inset, y: stage.mapChromeTop, width: tap, height: tap)
         let headWidth = stage.size.width - 2 * (tap + inset + Design.Space.xs)
-        let center = CGRect(x: (stage.size.width - headWidth) / 2, y: stage.centerChromeTop, width: headWidth, height: tap)
+        let center = CGRect(x: (stage.size.width - headWidth) / 2, y: stage.mapChromeTop, width: headWidth, height: tap)
         let obstacles: [CGRect] = if isMember {
             [left] + (textSize.isAccessibilitySize ? [] : [center]) + (stop != .detail ? [buttons] : [])
         } else if !expanded {
@@ -747,7 +747,7 @@ struct MapHome: View {
                 }, choose: { setChoosing(false, picked: $0) })
                     .animation(nil, value: group.id)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, stage.centerChromeTop + Design.Size.tap + Design.Space.xxs)
+                    .padding(.top, stage.mapChromeTop + Design.Size.tap + Design.Space.xxs)
                     .background {
                         UnevenRoundedRectangle(bottomLeadingRadius: Design.Radius.picker, bottomTrailingRadius: Design.Radius.picker)
                             .fill(Color.surface).raised(.float)
@@ -776,15 +776,14 @@ struct MapHome: View {
                     }
             }
             .padding(.horizontal, Design.Size.mapInset)
-            .padding(.top, stage.chromeTop)
+            .padding(.top, stage.mapChromeTop)
             .opacity(choosing ? 0 : 1)
             .allowsHitTesting(!choosing)
             .accessibilityHidden(choosing)
             Button { setChoosing(!choosing) } label: {
-                GroupTitleLabel(name: group.name, expanded: choosing,
-                                maximumWidth: stage.size.width - 2 * (Design.Size.tap + Design.Size.mapInset + Design.Space.xs))
-                .background(Color.surface, in: .capsule)
-                .raised(.float, enabled: !choosing)
+                GroupTitleLabel(name: group.name, expanded: choosing)
+                    .background(Color.surface, in: .capsule)
+                    .raised(.float, enabled: !choosing)
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("\(group.name), choose a group")
@@ -792,8 +791,9 @@ struct MapHome: View {
             .accessibilityIdentifier("circle-menu")
             .accessibilityFocused($focusedHomeControl, equals: .group)
             .accessibilityAction(.escape) { if choosing { setChoosing(false) } }
+            .frame(maxWidth: stage.size.width - 2 * (Design.Size.tap + Design.Size.mapInset + Design.Space.xs))
             .frame(maxWidth: .infinity)
-            .padding(.top, stage.centerChromeTop)
+            .padding(.top, stage.mapChromeTop)
             .zIndex(1)
         }
         .task(id: circleConfirmation) {
@@ -964,7 +964,7 @@ struct MapHome: View {
     }
 
     private func memberTop(_ stage: Stage, person: Person, now: Date) -> some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .leading) {
             RoundButton(icon: "back", label: "Back to map", iconSize: 21, action: closeMember)
                 #if DEBUG && targetEnvironment(simulator)
                 .accessibilityIdentifier(DemoCameraTrace.isEntryComparison && chromeHandoff == nil ? "member-entry-settled" : "")
@@ -972,12 +972,13 @@ struct MapHome: View {
                 .padding(.leading, Design.Size.mapInset)
             if isConnected, !textSize.isAccessibilitySize {
                 MemberLocalTime(person: person, now: now)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .padding(.horizontal, 70)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, Design.Space.xs)
             }
         }
-        .offset(y: stage.chromeTop)
+        .offset(y: stage.mapChromeTop)
     }
 
     /// 0 at the card, 1 halfway, 2 open.

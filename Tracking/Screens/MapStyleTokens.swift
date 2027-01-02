@@ -80,7 +80,8 @@ enum Design {
         static let edgeAvatar: CGFloat = 23
         static let grip = CGSize(width: 42, height: 5)
         static let rail: CGFloat = 45
-        static let railFade: CGFloat = 114
+        static let railFade: CGFloat = 52
+        static let memberPortraitOverhang: CGFloat = 30
         static let settingsRow: CGFloat = 70
         static let settingsHeader: CGFloat = 54
         static let settingsSection: CGFloat = 32
@@ -110,7 +111,7 @@ enum Design {
     }
 
     enum TypeRole {
-        case name, heading, title, row, body, caption, tab, person, listPlace, listTime, clock, settings, button, meta, badge, section
+        case name, heading, title, row, body, caption, tab, person, listPlace, listTime, clock, settings, button, meta, badge, battery, section
 
         var spec: (size: CGFloat, line: CGFloat, weight: CGFloat, tracking: CGFloat, relativeTo: Font.TextStyle) {
             switch self {
@@ -128,7 +129,8 @@ enum Design {
             case .settings: (17, 22, 750, 0, .body)
             case .button: (15, 20, 900, 0, .callout)
             case .meta: (13, 18, 700, 0, .footnote)
-            case .badge: (10, 15, 850, 0, .caption2)
+            case .badge: (10, 15, 900, 0, .caption2)
+            case .battery: (14, 18, 900, 0, .footnote)
             case .section: (18, 23, 900, 0, .headline)
             }
         }
