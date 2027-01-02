@@ -90,12 +90,15 @@ struct HomeSheet: View {
 
     private func personRow(_ person: Person, presence: Presence) -> some View {
         let detail = presence.tag == .lastKnown && !presence.third.isEmpty ? presence.third : presence.second
+        let battery = person.sharing == .on && presence.tag == nil ? person.batteryPercent : nil
+        let spokenValue = [presence.title, detail, battery.map { "Battery \($0) percent" } ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: ", ")
         return HStack(spacing: 0) {
             Button { select(person) } label: {
                 HStack(alignment: .top, spacing: Design.Space.md) {
                     Avatar(look: person.look, size: Design.Size.portrait, square: true)
                         .overlay(alignment: .bottom) {
-                            if let percent = person.batteryPercent, person.sharing == .on, presence.tag == nil, textSize < .xxxLarge {
+                            if let percent = battery, textSize < .xxxLarge {
                                 HStack(spacing: 3) {
                                     Image(systemName: "battery.75percent")
                                         .font(.system(size: 10)).foregroundStyle(percent > 20 ? Design.Palette.batteryBar : Design.Palette.lowBattery)
@@ -112,7 +115,7 @@ struct HomeSheet: View {
                         Text(person.name).type(.person)
                         Text(presence.title).type(.listPlace, presence.tag == .paused ? Design.Palette.paused : .quiet)
                         if !detail.isEmpty { Text(detail).type(.listTime, .quiet) }
-                        if let percent = person.batteryPercent, person.sharing == .on, presence.tag == nil, textSize >= .xxxLarge {
+                        if let percent = battery, textSize >= .xxxLarge {
                             Battery(percent: percent)
                         }
                     }
@@ -124,6 +127,8 @@ struct HomeSheet: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(person.name)
+            .accessibilityValue(spokenValue)
             if !person.isYou, textSize < .accessibility1 {
                 Button { comesLater("Messages") } label: {
                     Icon("chat", 20, Design.Palette.action).frame(width: Design.Size.tap, height: Design.Size.tap)
