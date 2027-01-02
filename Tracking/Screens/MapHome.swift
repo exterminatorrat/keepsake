@@ -14,6 +14,14 @@ enum Route: Hashable {
 /// The map with everyone on it, the group's sheet over it, and one person's card when you pick them.
 struct MapHome: View {
     enum Stop: CGFloat { case card = 0, middle = 1, detail = 2 }
+    private enum ChromeHandoff: Equatable {
+        case leaving(UUID)
+        case entering(UUID)
+
+        var removesChrome: Bool {
+            if case .leaving = self { true } else { false }
+        }
+    }
 
     let tracker: TrackingService
     let activities: Activities
@@ -34,7 +42,7 @@ struct MapHome: View {
     @State private var camera = MapCameraPosition.automatic
     @State private var observedCamera: MapCamera?
     @State private var projection: MKMapRect?
-    @State private var changingChrome: UUID?
+    @State private var chromeHandoff: ChromeHandoff?
     @State private var pickerExit: UUID?
     @State private var previousMember: Person.ID?
     @State private var flying: MapFlight?
@@ -90,7 +98,7 @@ struct MapHome: View {
         .environment(\.showGroup) { id in
             setSettings(false)
             path = []
-            changingChrome = nil
+            chromeHandoff = nil
             memberID = nil
             previousMember = nil
             groupID = id
@@ -178,7 +186,8 @@ struct MapHome: View {
 
     private func screen(_ stage: Stage, members: [Person], now: Date) -> some View {
         let person = members.first { $0.id == memberID }
-        let showsHome = person == nil && changingChrome == nil
+        let showsChrome = chromeHandoff?.removesChrome != true
+        let showsHome = person == nil && showsChrome
         return ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
                 map(stage, members: members, now: now)
@@ -202,7 +211,7 @@ struct MapHome: View {
                         .offset(y: stage.tabBar)
                         .transition(chromeTransition(distance: stage.size.height - stage.tabBar))
                 }
-                if let person, changingChrome == nil {
+                if let person, showsChrome {
                     Moving(value: memberProgress(stage)) { progress in
                         mapButtons(size: 44, icon: 22, x: 20, y: stage.memberMiddle - 142, gap: 9, stage: stage)
                             .opacity(min(1, max(0, 2 - progress * 1.5)))
@@ -211,7 +220,7 @@ struct MapHome: View {
                     .allowsHitTesting(stop != .detail)
                     .accessibilityHidden(stop == .detail)
                     memberSheet(stage, person: person, members: members, now: now)
-                        .transition(chromeTransition(distance: stage.size.height - memberRim(stage, memberProgress(stage)) + 40))
+                        .transition(chromeTransition(distance: stage.size.height - memberRim(stage, memberProgress(stage))))
                     memberTop(stage, person: person, now: now)
                         .transition(.identity)
                 }
@@ -496,8 +505,10 @@ struct MapHome: View {
             }
             .mapStyle(satellite ? .hybrid(elevation: .flat) : .quiet)
             .mapControlVisibility(.hidden)
-            .safeAreaPadding(EdgeInsets(top: 0, leading: Self.sidePadding, bottom: clear.bottom + 4, trailing: Self.sidePadding))
+            .safeAreaPadding(EdgeInsets(top: 0, leading: Self.sidePadding,
+                                        bottom: chromeHandoff == nil ? clear.bottom + 4 : 0, trailing: Self.sidePadding))
             .animation(motion, value: clear.bottom)
+            .animation(nil, value: chromeHandoff != nil)
             .onMapCameraChange(frequency: .continuous) { update in
                 observedCamera = update.camera
                 projection = update.rect
@@ -779,7 +790,7 @@ struct MapHome: View {
     // MARK: One person
 
     private func select(_ person: Person) {
-        guard changingChrome == nil else { return }
+        guard chromeHandoff == nil else { return }
         previousMember = chosenMember(members)?.id
         if memberID != nil {
             resetPager()
@@ -806,7 +817,7 @@ struct MapHome: View {
     }
 
     private func closeMember() {
-        guard changingChrome == nil else { return }
+        guard chromeHandoff == nil else { return }
         handoffChrome {
             memberID = nil
             previousMember = nil
@@ -819,12 +830,14 @@ struct MapHome: View {
         guard !reduceMotion else { commit(); return }
         let token = UUID()
         withAnimation(MapStyleTokens.chromeExit, completionCriteria: .removed) {
-            changingChrome = token
+            chromeHandoff = .leaving(token)
         } completion: {
-            guard changingChrome == token else { return }
-            withAnimation(reduceMotion ? nil : MapStyleTokens.chromeEnter) {
+            guard chromeHandoff == .leaving(token) else { return }
+            withAnimation(reduceMotion ? nil : MapStyleTokens.chromeEnter, completionCriteria: .removed) {
+                chromeHandoff = .entering(token)
                 commit()
-                changingChrome = nil
+            } completion: {
+                if chromeHandoff == .entering(token) { chromeHandoff = nil }
             }
         }
     }
