@@ -63,12 +63,15 @@ struct TabPage: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tab.name).inter(28, 700, line: 34, tracking: -0.56, wraps: true).environment(\.largestText, 1.5).accessibilityAddTraits(.isHeader)
-                    Text(tab.promise ?? "").inter(17, 400, .second, line: 24, wraps: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Coming later").inter(17, 600, line: 24, wraps: true)
+                        Text(tab.promise ?? "").inter(17, 400, .second, line: 24, wraps: true)
+                    }
                 }
                 .environment(\.largestText, 2.2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .padding(.top, top + 60)
+                .padding(.top, top + 12)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { words = $0 }
                 Spacer(minLength: 24)
                 if words > 0 { TabPicture(tab: tab, scale: scale, width: size.width, you: you) }
@@ -97,7 +100,7 @@ private struct TabPicture: View {
         case .groups: 1
         case .explore: 506
         case .camera: 452
-        case .friends: 486
+        case .friends: 483
         case .memories: 452
         }
     }
@@ -143,14 +146,17 @@ private struct TabPicture: View {
     }
 
     @ViewBuilder private var friends: some View {
-        fill("M-300 640H-6C90 610 190 470 262 372C300 322 360 306 408 318H702V791H-300Z", Self.sand.mid)
-        fill("M-300 566H-6C70 540 140 436 232 424C316 414 346 528 408 552H702V791H-300Z", Self.lilac.mid)
-        fill("M-300 590H-6C40 560 90 520 140 534C196 550 230 616 408 640H702V791H-300Z", Self.coral.mid)
-        ground("M-300 660H702", Self.teal)
-        EntryFace(likeness: you, isOpen: false, closed: 1, size: 84 * scale).offset(x: left(16), y: (660 - 84 - top) * scale)
-        face("T", 2, 84, x: 111.3, foot: 660)
-        face("M", 4, 84, x: 206.7, foot: 660)
-        face("J", 3, 84, x: 302, foot: 660)
+        fill("M-300 700H40C150 700 180 510 232 430C258 390 284 376 312 376C350 376 380 408 408 440H702V791H-300Z", Self.sand.mid)
+        figure(.standing, Self.coral, x: 312, foot: 377)
+        fill("M-300 600H-6C20 560 50 480 118 480C190 480 226 580 290 630C330 660 370 670 408 676H702V791H-300Z", Self.lilac.mid)
+        figure(.cycling, Self.sand, x: 118, foot: 482)
+        fill("M-300 700H20C90 700 130 662 170 626C198 600 226 580 258 580C310 580 340 630 408 640H702V791H-300Z", Self.coral.mid)
+        figure(.walking, Self.lilac, x: 258, foot: 581)
+        ground("M-300 700H702", Self.teal)
+        EntryFace(likeness: you, isOpen: false, closed: 1, size: 84 * scale).offset(x: left(16), y: (700 - 84 - top) * scale)
+        face("T", 2, 84, x: 111.3, foot: 700)
+        face("M", 4, 84, x: 206.7, foot: 700)
+        face("J", 3, 84, x: 302, foot: 700)
     }
 
     @ViewBuilder private var memories: some View {
@@ -197,6 +203,13 @@ private struct TabPicture: View {
 
     private func face(_ letter: String, _ look: Int, _ size: CGFloat, x: CGFloat, foot: CGFloat) -> some View {
         EntryFace(likeness: Likeness(letter, look: look), isOpen: false, closed: 1, size: size * scale).offset(x: left(x), y: (foot - size - top) * scale)
+    }
+
+    /// A friend on top of a hill, in their own color.
+    private func figure(_ figure: Figure, _ color: PersonColor, x: CGFloat, foot: CGFloat) -> some View {
+        let size = 0.8 * scale
+        return FigureView(figure: figure, person: color.ink, ink: .ink).scaleEffect(size, anchor: .topLeading)
+            .offset(x: left(x) - figure.size.width / 2 * size, y: (foot - top) * scale - figure.size.height * size)
     }
 
     private func time(_ text: String, under x: CGFloat, at y: CGFloat) -> some View {

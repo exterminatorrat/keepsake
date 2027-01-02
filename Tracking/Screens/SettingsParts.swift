@@ -62,7 +62,7 @@ struct SettingsPageView<Content: View, Footer: View>: View {
             }
             .padding(.horizontal, 64)
             .frame(maxWidth: .infinity)
-            .padding(.top, subtitle == nil ? 21 : 13)
+            .padding(.top, subtitle == nil ? 23 : 16)
             HStack {
                 if let close {
                     Spacer()

@@ -106,8 +106,8 @@ struct DayCalendar: View {
     private func cell(_ week: [Date], _ column: Int, _ row: CGFloat) -> some View {
         let date = week[column], isOpen = days.isOpen(date), isShown = days.calendar.isDate(date, inSameDayAs: open.date)
         func opens(_ steps: Int) -> Bool { days.calendar.date(byAdding: .day, value: steps, to: date).map(days.isOpen) ?? false }
-        // Round where the days begin and end, straight where only the week does.
-        let start: CGFloat = opens(-1) ? 0 : 18, end: CGFloat = opens(1) ? 0 : 18
+        // Every week has a band of its own, round at both ends.
+        let start: CGFloat = column > 0 && opens(-1) ? 0 : 18, end: CGFloat = column < week.count - 1 && opens(1) ? 0 : 18
         return Button { choose(date) } label: {
             Text(date.formatted(number)).inter(17, isShown ? 600 : isOpen ? 500 : 400, isShown ? .white : isOpen ? .ink : .closed, line: 22)
                 .frame(maxWidth: .infinity)

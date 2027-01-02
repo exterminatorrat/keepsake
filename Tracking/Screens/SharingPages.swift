@@ -6,6 +6,8 @@ struct LocationSharingPage: View {
     let sharing: YourSharing
     let group: SharingGroup
     let you: Person
+    /// No other page lies over it.
+    let isFront: Bool
     @Environment(\.openRoute) private var open
     @Environment(\.startRecording) private var startRecording
 
@@ -46,6 +48,8 @@ struct LocationSharingPage: View {
             SettingsRow(plain: "iPhone location access", value: sharing.accessValue, hasLine: false) { open(.settings(.access)) }
         }
         .animation(.easeOut(duration: 0.2), value: isOn)
+        // The same as on the first page: what changes under another page is done at once.
+        .transaction(value: sharing.access) { if !isFront { $0.disablesAnimations = true } }
     }
 
     private var title: String {
@@ -169,15 +173,19 @@ struct HistoryPage: View {
     var body: some View {
         let now = sharing.activities.now, calendar = Demo.calendar ?? .current
         SettingsPageView(title: "Activity and history", subtitle: group.name) {
-            Text(SharedDays.title(today: now, calendar: calendar)).inter(22, 700, line: 28, tracking: -0.4)
+            Text(SharedDays.title(today: now, calendar: calendar)).inter(28, 700, line: 34, tracking: -0.56, wraps: true)
                 .padding(.horizontal, 16).padding(.top, 8).accessibilityAddTraits(.isHeader)
-            MarkedDays(today: now, days: days, calendar: calendar).padding(.top, 8)
+            MarkedDays(today: now, days: days, calendar: calendar).padding(.top, 14)
             DaysBar(days: days, choose: choose).padding(.horizontal, 16).padding(.top, 16)
-            SettingsNote(text: problem ?? SharedDays.line(group.name, days: days), color: problem == nil ? .second : .destructive).padding(.top, 12)
-            if days == 0 {
-                SettingsLine().padding(.top, 25)
-                SettingsRow(plain: "Location sharing", value: sharing.value(group.id), hasLine: false) { open(.settings(.sharing(group.id))) }
-            } else { today(now) }
+            VStack(alignment: .leading, spacing: 0) {
+                SettingsNote(text: problem ?? SharedDays.line(group.name, days: days), color: problem == nil ? .second : .destructive).padding(.top, 12)
+                if days == 0 {
+                    SettingsLine().padding(.top, 25)
+                    SettingsRow(plain: "Location sharing", value: sharing.value(group.id), hasLine: false) { open(.settings(.sharing(group.id))) }
+                } else { today(now) }
+            }
+            .rising(days == 0 ? "none" : "some")
+            .animation(.easeOut(duration: 0.2), value: days == 0)
         }
         .task(id: group.historyDays) { await sharing.activities.load(you, in: group.id, on: now) }
     }
@@ -281,7 +289,7 @@ struct TodayRow: Identifiable, Equatable {
     }
 }
 
-/// Five weeks that end with this one. What the group can open lies on a band.
+/// Five weeks that end with this one. What the group can open lies on a band. It looks like the calendar over the map, `DayCalendar`.
 private struct MarkedDays: View {
     let today: Date
     let days: Int?
@@ -297,23 +305,23 @@ private struct MarkedDays: View {
         _reach = State(initialValue: Self.reach(days))
     }
 
-    /// Enough to run off the first row for "All".
+    /// More than the five weeks hold, for "All".
     private static func reach(_ days: Int?) -> CGFloat { CGFloat(min(days ?? 40, 40)) }
 
     var body: some View {
         let weeks = SharedDays.weeks(today: today, calendar: calendar)
-        VStack(spacing: 6) {
+        VStack(spacing: 5) {
             HStack(spacing: 0) {
                 ForEach(Array((weeks.first ?? []).enumerated()), id: \.offset) { _, day in
                     Text(calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day) - 1])
-                        .inter(13, 500, .second, line: 18, tracking: -0.14).frame(maxWidth: .infinity)
+                        .inter(13, 500, .second, line: 18).frame(maxWidth: .infinity)
                 }
             }
-            VStack(spacing: 6) {
+            VStack(spacing: 0) {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { row, week in
                     HStack(spacing: 0) { ForEach(week, id: \.self) { day($0) } }
-                        .frame(height: 34)
-                        .background { Band(reach: reach, last: index(today, weeks) - row * 7, runsOff: row == 0).fill(PersonColor.your.avatar) }
+                        .frame(height: 44)
+                        .background { Band(reach: reach, last: index(today, weeks) - row * 7).fill(PersonColor.your.avatar).frame(height: 36) }
                 }
             }
         }
@@ -334,12 +342,12 @@ private struct MarkedDays: View {
         let ago = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: today)).day ?? 0
         let isShared = SharedDays.isShared(date, days: days, today: today, calendar: calendar), isToday = ago == 0
         return Text("\(calendar.component(.day, from: date))")
-            .inter(15, isShared || isToday ? 600 : 400, isToday && isShared ? .white : isShared || isToday ? PersonColor.your.ink : .second, line: 20, tracking: -0.17)
-            .frame(maxWidth: .infinity, minHeight: 34)
+            .inter(17, isToday ? 600 : isShared ? 500 : 400, isToday && isShared ? .white : isShared || isToday ? .ink : .closed, line: 22)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background {
                 if isToday {
-                    if isShared { Circle().fill(PersonColor.your.ink).frame(width: 34, height: 34) }
-                    else { Circle().strokeBorder(PersonColor.your.ink, lineWidth: 1.5).frame(width: 34, height: 34) }
+                    if isShared { Circle().fill(PersonColor.your.ink).frame(width: 36, height: 36) }
+                    else { Circle().strokeBorder(PersonColor.your.ink, lineWidth: 1.5).frame(width: 36, height: 36) }
                 }
             }
             // Days to come would read as shared.
@@ -361,7 +369,6 @@ private struct MarkedDays: View {
         var reach: CGFloat
         /// Where today is, counted from this row's first day.
         let last: Int
-        let runsOff: Bool
 
         nonisolated var animatableData: CGFloat {
             get { reach }
@@ -369,12 +376,10 @@ private struct MarkedDays: View {
         }
 
         func path(in rect: CGRect) -> Path {
-            let wide = rect.width / 7, end = min(6, CGFloat(last)), start = CGFloat(last) - reach + 1
-            guard end >= 0, start <= end, reach > 0 else { return Path() }
-            func x(_ day: CGFloat) -> CGFloat { rect.minX + (day + 0.5) * wide }
-            let goesOn = start < 0
-            let left = goesOn && runsOff ? rect.minX - 40 : x(max(0, start)) - 17
-            return Path(roundedRect: CGRect(x: left, y: rect.minY, width: x(end) + 17 - left, height: rect.height), cornerRadius: 17, style: .circular)
+            // Round at both ends of every week, from the edge of its first day to the edge of its last.
+            let wide = rect.width / 7, end = min(7, CGFloat(last) + 1), start = max(0, CGFloat(last) + 1 - reach)
+            guard start < end, reach > 0 else { return Path() }
+            return Path(roundedRect: CGRect(x: rect.minX + start * wide, y: rect.minY, width: (end - start) * wide, height: rect.height), cornerRadius: 18, style: .circular)
         }
     }
 }

@@ -17,7 +17,7 @@ import Testing
 
     private func box(_ pin: MapFit.Pin, _ fit: MapFit) -> CGRect {
         CGRect(x: fit.spot.x + pin.offset.width / fit.spread - pin.radius, y: fit.spot.y + pin.offset.height / fit.spread - pin.radius,
-               width: pin.radius * 2, height: pin.radius + (pin.below ?? pin.radius))
+               width: pin.radius + (pin.right ?? pin.radius), height: pin.radius + (pin.below ?? pin.radius))
     }
 
     private func holds(_ room: MapFit.Room, _ pin: MapFit.Pin, _ fit: MapFit) -> Bool {
@@ -66,5 +66,22 @@ import Testing
         let fit = MapFit.around(person, others: others, spot: spot, room: room)
         for pin in [person] + others { #expect(holds(room, pin, fit)) }
         #expect(fit.spread < 1.3)
+    }
+
+    /// The sample family on the smallest iPhone, each with a tip and a badge. Only a step back past half the scale holds them all.
+    @Test func stepsBackFartherBeforeLettingAnyoneGo() {
+        let pin = { (x: CGFloat, y: CGFloat) in MapFit.Pin(offset: CGSize(width: x, height: y), radius: 26, below: 33.2, right: 33) }
+        let person = pin(0, 0), others = [pin(17.5, -79.6), pin(169.5, 51.5), pin(213.6, 118), pin(60.3, 184)]
+        let room = MapFit.Room(free: CGRect(x: 16, y: 76, width: 343, height: 152), taken: [CGRect(x: 307, y: 124, width: 60, height: 116)])
+        let fit = MapFit.around(person, others: others, spot: CGPoint(x: 187.5, y: 156), room: room)
+        for pin in [person] + others { #expect(holds(room, pin, fit)) }
+        #expect(fit.spread > 2 && fit.spread < 3)
+    }
+
+    /// A badge counts as much as the face it is on.
+    @Test func makesRoomForABadge() {
+        let room = MapFit.Room(free: CGRect(x: 16, y: 76, width: 343, height: 300), taken: [])
+        let person = MapFit.Pin(radius: 26, below: 33.2, right: 33)
+        #expect(MapFit.around(person, others: [], spot: CGPoint(x: 330, y: 200), room: room).spot == CGPoint(x: 326, y: 200))
     }
 }

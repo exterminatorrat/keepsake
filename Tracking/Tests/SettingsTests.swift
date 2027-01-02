@@ -112,7 +112,9 @@ private func someone(_ sharing: Person.Sharing = .on) -> Person { Person(id: UUI
         #expect(weeks.count == 5 && weeks.allSatisfy { $0.count == 7 })
         #expect(calendar.component(.day, from: weeks[0][0]) == 30)
         #expect(calendar.component(.day, from: weeks[4][3]) == 31)
-        #expect(SharedDays.title(today: today, calendar: calendar) == "30 Nov to 31 Dec")
+        // The 30th of November only fills the first week.
+        #expect(SharedDays.title(today: today, calendar: calendar) == "December")
+        #expect(SharedDays.title(today: calendar.date(byAdding: .day, value: 14, to: today)!, calendar: calendar) == "December to January")
     }
 
     @Test(arguments: [(0, 0), (1, 1), (7, 7), (30, 30), (nil, 32)] as [(Int?, Int)])

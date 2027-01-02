@@ -32,7 +32,7 @@ struct DayRows: View {
     }
 
     /// From this size on the time stands over the name, where it has the whole width.
-    static func isStacked(_ scale: CGFloat) -> Bool { scale >= 1.2 }
+    nonisolated static func isStacked(_ scale: CGFloat) -> Bool { scale >= 1.2 }
 }
 
 private struct DayRow: View {

@@ -15,19 +15,32 @@ struct EntryMap: View {
     private static let calm = MapLook(style: .standard, traffic: false, places: false)
     @State private var look = MapScene(Self.calm)
     @State private var hand = MapHand()
+    /// The first real map takes a moment of everything, so it waits until the page under it has come.
+    @State private var isReady = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             town
-            if !people.isEmpty, edge > 0 { real.zIndex(1).transition(.opacity) }
+            if !people.isEmpty, isReady, hasRoom {
+                real.overlay(alignment: .top) { StatusShade(controls: stage.button, isDark: false) }.zIndex(1).transition(.opacity)
+            }
         }
         .animation(.easeOut(duration: 0.2), value: hasExamples)
         .animation(.easeOut(duration: 0.2), value: people.isEmpty)
+        .animation(.easeOut(duration: 0.3), value: isReady)
+        .animation(.easeOut(duration: 0.2), value: hasRoom)
+        .task(id: people.isEmpty) {
+            if !people.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }
+            if !Task.isCancelled { isReady = !people.isEmpty }
+        }
         .frame(width: stage.width, height: stage.size.height, alignment: .topLeading)
         .clipped()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    /// Over a tall page on a small phone there is no room for a single face, and a strip of a real map says nothing.
+    private var hasRoom: Bool { edge - stage.top > 110 }
 
     // MARK: The town
 
@@ -117,12 +130,13 @@ extension MapTarget {
         guard let first = points.first else { return (nil, []) }
         let place = MKMapPoint(first.coordinate), size = MapPin.Size.usual, top = stage.top + 4
         let others = points.dropFirst().map { pin($0, from: place) }
-        let you = MapFit.Pin(radius: size.rawValue / 2, below: size.rise)
+        let you = MapFit.Pin(radius: size.rawValue / 2, below: size.rise, right: size.reach)
         let room = MapFit.Room(free: CGRect(x: 16, y: top, width: stage.width - 32, height: max(0, edge - 8 - top)),
                                taken: [CGRect(x: 8, y: edge - 92, width: 100, height: 92)])
         var fit = MapFit.around(you, others: others, spot: CGPoint(x: stage.width / 2, y: (top + edge) / 2), room: room)
         let isClear = ([you] + others).map { fit.isClear($0, in: room) }
         fit.spot.y += size.rise
-        return (MapTarget(place: place, fit: fit), isClear)
+        // Another sheet is another place for everyone.
+        return (MapTarget(place: place, fit: fit, number: Int(edge)), isClear)
     }
 }

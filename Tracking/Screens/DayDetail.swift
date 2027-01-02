@@ -117,7 +117,7 @@ struct DayDetail: Equatable {
         case .loading: DayHeader(span, ("", ""))
         case .failed: DayHeader(span, DayHeader.failed(span, isOffline: offline != nil))
         case .nothing: DayHeader(span, DayHeader.empty(span, name: name))
-        case .closed: DayHeader(closed: DayHeader.closed(person.name, group: group.name))
+        case .closed: DayHeader(closed: person.name, isOnMap: person.position != nil)
         }
         // While a day is read, everything stays as large as it was.
         let kept = state == .loading && old?.isReady == true ? old : nil
@@ -169,8 +169,8 @@ struct DayDetail: Equatable {
             return Panel.Heights(low: top, middle: top, full: top)
         }
         switch state {
-        case .failed: return one(note + 32 + 16 + plan.button + 20)
-        case .nothing, .closed: return one(max(130, note) + 50)
+        case .failed: return one(note + 16 + plan.button + 20)
+        case .nothing, .closed: return one(note)
         case .ready where isQuiet: return one(plan.height)
         case .ready, .loading:
             return Panel.Heights(low: stage.tabBar - (max(plan.words, DayPlan.top(plan.scale) + 44 * plan.scale) + 16).rounded(),
@@ -178,8 +178,12 @@ struct DayDetail: Equatable {
         }
     }
 
-    /// Where the pale ground begins under a day that has no other.
-    var note: CGFloat { (plan.words + (state == .failed ? 24 : 32)).rounded() }
+    /// Where the sky ends under the words of a day that has no ground.
+    var note: CGFloat {
+        // The plan keeps a line for a state, which a day that has nothing to add doesn't need.
+        let spare = header.state.isEmpty ? 20 * plan.scale * CGFloat(plan.stateLines) : 0
+        return (plan.words - spare + (state == .failed ? 24 : 32)).rounded()
+    }
 
     // MARK: On the map
 
@@ -188,11 +192,8 @@ struct DayDetail: Equatable {
 
     func fit(_ leg: Int?, stage: Stage, isWhole: Bool) -> RouteFit? {
         let free = Self.free(stage, edge: heights(stage, isWhole: isWhole).middle)
-        guard isReady else {
-            // Without a day to show, the part of town they are in. Until it is known whether there is one, the map waits.
-            guard state != .loading, let place = person.position?.point else { return nil }
-            return RouteFit([[place]], in: stage.size, free: free, across: RouteFit.town)
-        }
+        // Without a day to show the map stays where it was, as it does until it is known whether there is one.
+        guard isReady else { return nil }
         guard let leg, let row = list.row(leg: leg) else { return RouteFit(list, in: stage.size, free: free, face: map.face) }
         return RouteFit(row, in: stage.size, free: free, face: map.face(on: leg))
     }

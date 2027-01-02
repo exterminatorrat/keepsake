@@ -4,6 +4,8 @@ import SwiftUI
 struct MapPin: View {
     enum Size: CGFloat, Sendable {
         case usual = 52, chosen = 84
+        /// Everyone on a small phone, where a family that lives close together would cover each other.
+        case snug = 40
         /// Everyone else while one person is open.
         case others = 36
         /// On the route of a whole day, which matters more there than the face.
@@ -13,6 +15,8 @@ struct MapPin: View {
         var scale: CGFloat { rawValue / 52 }
         /// From the middle of the circle down to the tip.
         var rise: CGFloat { self == .day ? 30 : 33.2 * scale }
+        /// From the middle of the circle to the far edge of a badge, which keeps its own size.
+        var reach: CGFloat { 20 * scale + 13 }
     }
 
     let likeness: Likeness

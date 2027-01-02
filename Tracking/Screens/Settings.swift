@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsHome: View {
     let sharing: YourSharing
     let group: SharingGroup
+    /// No other page lies over it.
+    let isFront: Bool
     let close: () -> Void
     @Environment(\.openRoute) private var open
 
@@ -49,7 +51,8 @@ struct SettingsHome: View {
                 SettingsRow("set.phone", "iPhone location access", value: sharing.accessValue, hasLine: false) { open(.settings(.access)) }
             }
         }
-        .animation(.easeOut(duration: 0.2), value: reach)
+        // A page that is covered holds its animations until someone touches it again, so what changed there has to be done at once.
+        .animation(isFront ? .easeOut(duration: 0.2) : nil, value: reach)
     }
 
     /// A long address goes on in the next line before its "@", not in the middle of a word.

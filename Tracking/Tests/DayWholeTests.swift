@@ -133,6 +133,17 @@ import Testing
         #expect(abs(back.timeIntervalSince(Day.at(12))) < 1)
     }
 
+    @Test func aLaneShowsTheWayOfSomeoneWhoJustLeft() throws {
+        // Seven minutes on the bike are only a few points wide, and the face would hide them.
+        let entries = [Day.visit(Day.at(0), Day.at(7)), Day.way(.walking, Day.at(7), Day.at(7, 20), 0, 900), Day.visit(Day.at(7, 20), Day.at(12), 900), Day.way(.cycling, Day.at(12), Day.at(12, 7), 900, 2_000)]
+        let ground = DayGround(lane: Day.list(entries, now: Day.at(12, 7)), in: frame, from: Day.at(6)), ride = try #require(ground.pieces.last)
+        #expect(ride.isCurrent && ride.way == .cycling && abs(ride.width - DayGround.behindFace) < 0.01 && abs(ride.to.x - frame.now) < 0.01)
+        #expect(abs(ground.pieces[2].to.x - ride.from.x) < 0.01 && ground.pieces[2].to.y == ride.from.y)
+        // The hours stay where they are in every other lane.
+        #expect(abs((ground.x(of: Day.at(10)) ?? 0) - frame.now * 240 / 367) < 0.01)
+        #expect(abs((ground.parts.last?.width ?? 0) - frame.now * 7 / 367) < 0.01)
+    }
+
     // MARK: The finger
 
     @Test func aFingerFindsEveryLeg() {

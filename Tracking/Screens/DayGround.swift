@@ -91,6 +91,8 @@ struct DayGround: Equatable, Sendable {
     static let stop: CGFloat = 16, gap: CGFloat = 72
     /// What has to be seen of the way behind the figure.
     static let behind: CGFloat = 44
+    /// The same in a lane, where a face stands over the end of it.
+    static let behindFace: CGFloat = 40
     /// The air between the line and the figure's back.
     static let air: CGFloat = 6
 
@@ -184,8 +186,26 @@ struct DayGround: Equatable, Sendable {
             }
             x = next
         }
+        if isLane { showLastWay() }
         finish(at: x)
         if isOpen { marks.append(Mark(date: limit, x: x)) }
+    }
+
+    /// Someone in a lane who is on the move is seen coming from behind their face, however short the way is so far.
+    /// Only the line makes room for that. The parts stay true to the clock, and so do the hours under all lanes.
+    private mutating func showLastWay() {
+        let start = frame.now - Self.behindFace
+        guard var last = pieces.last, last.isCurrent, !last.isMissing, last.way != .still, last.from.x > start else { return }
+        var before = pieces.dropLast().filter { $0.from.x < start - 1 }
+        if var piece = before.popLast() {
+            let from = piece.from.x, part = piece.width > 0 ? min(1, (start - from) / piece.width) : 1
+            piece.points = piece.points.map { CGPoint(x: from + ($0.x - from) * part, y: $0.y) }
+            last.points[0].y = piece.to.y
+            before.append(piece)
+        }
+        let steps = CGFloat(max(1, last.points.count - 1))
+        last.points = last.points.enumerated().map { CGPoint(x: start + Self.behindFace * CGFloat($0) / steps, y: $1.y) }
+        pieces = before + [last]
     }
 
     /// When the ground of a day begins, by the same rule for its person, its page and its lane.

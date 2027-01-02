@@ -51,6 +51,8 @@ struct MapHome: View {
     @State private var wantsStart = false
     /// The day that is open over the same map and in the same panel.
     @State private var open: OpenDay?
+    /// The day that was just closed, which the map still shows while the panel moves.
+    @State private var leaving: Leaving?
     @State private var everyone: EveryoneSlide
     @State private var dayShelf = DetailShelf<DayDetail.Key, DayDetail>()
 
@@ -75,6 +77,8 @@ struct MapHome: View {
         _everyone = State(initialValue: EveryoneSlide(date: everyone))
         _panel = State(initialValue: Panel(stop ?? .middle))
     }
+
+    private struct Leaving { let open: OpenDay; let detail: DayDetail }
 
     /// Someone's panel is drawn once before anyone asks for it.
     private enum Rehearsal { case waits, runs, done }
@@ -403,23 +407,26 @@ struct MapHome: View {
 
     private func locate(_ stage: Stage) {
         guard let point = you.position?.point else { openSettings([.settings(.sharing(group.id))]); return }
-        go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? .usual : .chosen, stage))))
+        go(to: MapTarget(place: MKMapPoint(point.coordinate), fit: MapFit(spot: MapTarget.tip(memberID == nil ? stage.pin : .chosen, stage))))
     }
 
     private func map(_ stage: Stage, detail: PersonDetail?, day: DayDetail?, members: [Person], now: Date) -> some View {
-        // On the map of someone's day nobody else is in the way. Of someone with private days it shows only where they are.
-        let isDay = day != nil && day?.state != .closed
+        // The map of someone's day has nobody else on it. Where they are now is no part of a day, so a private one shows nobody at all.
+        let shown: Leaving? = if let open, let day { Leaving(open: open, detail: day) } else if let leaving, leaving.open.person == memberID { leaving } else { nil }
         let marks = members.compactMap { person in
             person.position.map {
                 MapMark(person: person, point: $0.point, isLive: person.isLive(now: now),
-                        size: day != nil ? .day : memberID == nil ? .usual : person.id == memberID ? .chosen : .others)
+                        size: memberID == nil ? stage.pin : person.id == memberID ? .chosen : .others)
             }
-        }.filter { day == nil || $0.id == memberID }
-        return HomeMap(marks: isDay ? [] : marks, route: isDay ? nil : detail.flatMap(route), target: target ?? aim(stage, detail, members), look: look, scene: scene,
+        }
+        let covers = memberID == nil || shown != nil ? [] : MapTarget.covers(stage, edge: heights(stage, detail).middle, name: GroupName.width(group.name, scale: textScale))
+        return HomeMap(marks: shown == nil ? marks : [], route: shown == nil ? detail.flatMap(route) : nil, target: target ?? aim(stage, detail, members), look: look, scene: scene,
                        // Apple's words stay above the card with the styles too, so that nothing shifts when it opens.
                        bottom: max(stage.size.height - stage.home.low, 8 + MapStyleCard.usualHeight), hand: hand, stage: stage,
-                       day: isDay ? open.flatMap { open in day.map { (open, $0) } } : nil, select: { if day == nil { select($0) } },
+                       covers: covers,
+                       day: shown.flatMap { $0.detail.state == .closed ? nil : (open: $0.open, detail: $0.detail) }, select: { if day == nil { select($0) } },
                        tapped: { if day == nil, memberID != nil { showGroup() } }, go: { go(to: $0) })
+            .overlay(alignment: .top) { StatusShade(controls: stage.controls, isDark: scene.isDark) }
             .onAppear { scene.spot = CGPoint(x: stage.size.width / 2, y: (stage.controls + Stage.control + stage.home.middle) / 2) }
     }
 
@@ -471,6 +478,9 @@ struct MapHome: View {
                         members.first { $0.id == id }.map { self.detail($0, members: members, width: width, now: now) }
                     }, group: group, isSharing: people.isSharing(with: group.id), actions: actions(for: detail.person, now: now))
                     .accessibilityHidden(day != nil)
+                    // Gone once a day lies over it, or its buttons would show through wherever the day fades.
+                    .opacity(day == nil ? 1 : 0)
+                    .animation(day == nil ? nil : .linear(duration: 0.01).delay(0.35), value: day == nil)
                     // Or it would drop behind the list as soon as it leaves, and nothing would fade.
                     .zIndex(1)
                     .transition(.opacity)
@@ -481,7 +491,7 @@ struct MapHome: View {
             .animation(.easeOut(duration: 0.2), value: detail == nil)
             .animation(.easeOut(duration: 0.2), value: day == nil)
         } floating: {
-            MapButtons(style: look.style, isDark: scene.isDark, styling: styling, whole: open.map { open in (!open.isWhole, { open.chooseWhole() }) },
+            MapButtons(style: look.style, isDark: scene.isDark, styling: styling, choosing: choosing, whole: open.map { open in (!open.isWhole, { open.chooseWhole() }) },
                        locate: day == nil ? { locate(stage) } : nil, change: { styling.open(calm: reduceMotion) })
         }
         .onChange(of: heights.low == heights.full) { _, isOne in if isOne, day != nil { panel.move(to: .middle) } }
@@ -579,6 +589,7 @@ struct MapHome: View {
         guard open == nil else { return }
         let day = OpenDay(person.id, on: date)
         day.spread = hand.spread
+        leaving = nil
         styling.close()
         withAnimation(.easeOut(duration: 0.26)) { open = day }
         panel.move(to: panel.stop == .full ? .full : .middle)
@@ -588,14 +599,20 @@ struct MapHome: View {
     private func closeDay(_ stage: Stage, _ members: [Person]) {
         guard let day = open else { return }
         guard !everyone.isUnder else { return closeDayOfEveryone(stage, members) }
+        let now = activities.now, detail = members.first { $0.id == day.person }.map { self.detail($0, members: members, width: stage.size.width, now: now) }
+        leaving = detail.map { Leaving(open: day, detail: self.day(day, $0, members: members, width: stage.size.width, now: now)) }
         withAnimation(.easeOut(duration: 0.2)) { open = nil }
         panel.move(to: .middle)
-        let detail = members.first { $0.id == day.person }.map { self.detail($0, members: members, width: stage.size.width, now: activities.now) }
-        guard detail?.person.position != nil, var back = aim(stage, detail, members) else { return }
-        // As near as the map was before the day was opened.
-        if let spread = day.spread { (back.fit.spread, back.keepsZoom) = (spread, false) }
-        back.pace = 0.4
-        go(to: back)
+        Task {
+            // Taking the day off the map and putting everyone back holds up whatever moves. So the panel, the days and the buttons go first.
+            try? await Task.sleep(for: .milliseconds(240))
+            if leaving?.open === day { leaving = nil }
+            guard open == nil, memberID == day.person, detail?.person.position != nil, var back = aim(stage, detail, members) else { return }
+            // As near as the map was before the day was opened.
+            if let spread = day.spread { (back.fit.spread, back.keepsZoom) = (spread, false) }
+            back.pace = 0.4
+            go(to: back)
+        }
     }
 
     private func everyonesDay(_ stage: Stage, _ date: Date) -> some View {
@@ -680,16 +697,19 @@ struct MapHome: View {
     /// The tabs, and while a day is open the days of its week, in the same white bar.
     private func bottom(_ stage: Stage, day: DayDetail?, now: Date) -> some View {
         let isWeek = day != nil && day?.state != .closed
-        let change = AnyTransition.asymmetric(insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 6)), removal: .opacity.combined(with: .offset(y: reduceMotion ? 0 : -6)))
+        // Within the time the panel takes, both ways: one row is gone before the other comes.
+        let change = AnyTransition.asymmetric(insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 6)).animation(.easeOut(duration: 0.2).delay(0.12)),
+                                              removal: .opacity.combined(with: .offset(y: reduceMotion ? 0 : -6)).animation(.easeOut(duration: 0.12)))
         return BottomBar(height: stage.tabs) {
             if isWeek, let open, let day {
                 WeekBar(days: DaysOpen(day.person, now: now), date: open.date, color: day.person.color.ink, name: day.person.name, isOlder: open.isOlder, older: open.toggleOlder) { turn(open, to: $0, day.person) }
+                    .zIndex(1)
                     .transition(change)
             } else {
-                TabBar(chosen: tab, choose: choose).transition(change)
+                TabBar(chosen: tab, choose: choose).zIndex(0).transition(change)
             }
         }
-        .animation(.easeInOut(duration: 0.26).delay(isWeek && !reduceMotion ? 0.06 : 0), value: isWeek)
+        .animation(.easeOut(duration: 0.2), value: isWeek)
     }
 
     // MARK: Work
@@ -783,6 +803,7 @@ private struct HomeMap: View {
     let bottom: CGFloat
     let hand: MapHand
     let stage: Stage
+    let covers: [CGRect]
     let day: (open: OpenDay, detail: DayDetail)?
     let select: (Person) -> Void
     /// A tap on nobody, while no day is open.
@@ -802,7 +823,7 @@ private struct HomeMap: View {
         let aim = day.map { Aim(day: ObjectIdentifier($0.open), turns: $0.open.turns, state: $0.detail.state, leg: $0.open.aimed, stage: stage) }
         PeopleMap(marks: day.map { mark($0.detail, $0.open.leg) } ?? marks, route: route, day: day.flatMap { dress($0.detail, $0.open) },
                   title: day.map { $0.detail.person.isYou ? "Map of your day" : "Map of \($0.detail.person.name)’s day" },
-                  target: target, look: look, scene: scene, bottom: bottom, hand: hand, select: select) { leg in
+                  target: target, look: look, scene: scene, bottom: bottom, covers: covers, hand: hand, select: select) { leg in
             guard let day else { return tapped() }
             // A tap on the map is seen on the map, so nothing has to be felt.
             if day.detail.isReady, leg != nil || day.open.leg != nil { day.open.choose(leg, in: day.detail.list, isFelt: false) }

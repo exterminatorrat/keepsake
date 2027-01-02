@@ -237,7 +237,7 @@ private struct HourScale: View {
         ZStack(alignment: .topLeading) {
             ForEach(hours.marks) { mark in
                 Text(Words.recent(mark.date, now: mark.date, zone)).inter(13, 400, .second, line: 18).fixedSize()
-                    .frame(width: 0, alignment: mark.x == 0 ? .leading : .center)
+                    .frame(width: 0)
                     .offset(x: mark.x)
             }
             Text("Now").inter(13, 600, line: 18).frame(width: width, alignment: .trailing)

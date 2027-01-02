@@ -48,14 +48,17 @@ struct Face: View {
 }
 
 /// Around a face whose place is not current.
-private struct DashedRing: View {
+struct DashedRing: View {
+    /// Of the face.
     let size: CGFloat
     let color: Color
+    /// As many as look right at this size, or always the same number for a ring that changes its size.
+    var dashes: CGFloat?
 
     var body: some View {
         let radius = size / 2 + 2.25
         // Whole dashes only, so that the ring has no seam.
-        let step = 2 * .pi * radius / (size / 2 + 4).rounded()
+        let step = 2 * .pi * radius / (dashes ?? (size / 2 + 4).rounded())
         Circle().stroke(color, style: StrokeStyle(lineWidth: 1.5, dash: [step * 0.58, step * 0.42]))
             .frame(width: radius * 2, height: radius * 2)
     }
