@@ -74,9 +74,11 @@ final class DemoCameraTrace {
         let latitude: Double
         let longitude: Double
         let distance: Double
+        let source: String
 
-        init(_ camera: MapCamera, seconds: Double) {
+        init(_ camera: MapCamera, seconds: Double, source: String) {
             self.seconds = seconds
+            self.source = source
             latitude = camera.centerCoordinate.latitude
             longitude = camera.centerCoordinate.longitude
             distance = camera.distance
@@ -100,13 +102,13 @@ final class DemoCameraTrace {
               UserDefaults.standard.bool(forKey: "trace-camera") else { return }
         finish("superseded")
         start = ProcessInfo.processInfo.systemUptime
-        self.destination = Sample(destination, seconds: seconds)
-        samples = [Sample(camera, seconds: 0)]
+        self.destination = Sample(destination, seconds: seconds, source: "goal")
+        samples = [Sample(camera, seconds: 0, source: "origin")]
     }
 
-    func update(_ camera: MapCamera) {
+    func update(_ camera: MapCamera, source: String) {
         guard let start else { return }
-        samples.append(Sample(camera, seconds: ProcessInfo.processInfo.systemUptime - start))
+        samples.append(Sample(camera, seconds: ProcessInfo.processInfo.systemUptime - start, source: source))
     }
 
     func finish(_ outcome: String) {

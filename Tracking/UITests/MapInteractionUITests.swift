@@ -49,6 +49,8 @@ final class MapInteractionUITests: XCTestCase {
         XCTAssertEqual(name.label, "Leon")
         XCTAssertTrue(app.buttons["circle-menu"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["member-local-time"].exists)
+        let arrived = app.buttons.matching(identifier: "map-avatar").matching(NSPredicate(format: "label BEGINSWITH %@", "Leon")).firstMatch
+        XCTAssertTrue(arrived.waitForExistence(timeout: 8))
     }
 
     func testCircleAndSettingsOverTheSameMap() {

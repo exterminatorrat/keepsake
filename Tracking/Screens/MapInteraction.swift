@@ -42,6 +42,16 @@ struct MapFlight: Equatable {
 
     func isCurrent(_ latest: Self?, cancelled: Bool) -> Bool { !cancelled && self == latest }
 
+    static func routeFraction(at progress: Double) -> Double {
+        let ahead = pow(progress, 4)
+        return ahead / (ahead + pow(1 - progress, 4))
+    }
+
+    static func longitude(from start: Double, to end: Double, fraction: Double) -> Double {
+        let delta = (end - start).remainder(dividingBy: 360)
+        return (start + delta * fraction).remainder(dividingBy: 360)
+    }
+
     static func pinOrder(isSelected: Bool, isDeparture: Bool) -> Int {
         isSelected ? 2 : isDeparture ? 1 : 0
     }

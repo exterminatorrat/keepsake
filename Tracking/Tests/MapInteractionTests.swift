@@ -42,6 +42,11 @@ struct MapInteractionTests {
         #expect(distances[24] == 4_000)
         #expect(zip(distances[0..<12], distances[1...12]).allSatisfy { $0 < $1 })
         #expect(zip(distances[12..<24], distances[13...24]).allSatisfy { $0 > $1 })
+        #expect(MapFlight.routeFraction(at: 0) == 0)
+        #expect(MapFlight.routeFraction(at: 0.5) == 0.5)
+        #expect(MapFlight.routeFraction(at: 1) == 1)
+        #expect(abs(MapFlight.longitude(from: 178, to: -178, fraction: 0.5)) == 180)
+        #expect(MapFlight.longitude(from: 178, to: -178, fraction: 1) == -178)
     }
 
     @Test func onlyTheDestinationAndDeparturePrecedeOrdinaryPins() {

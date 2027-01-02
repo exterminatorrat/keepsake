@@ -155,7 +155,7 @@ enum MapStyleTokens {
     static let detentSnap = Animation.spring(duration: 0.38, bounce: 0.08)
     static let mapReveal = Animation.easeOut(duration: 0.2)
     static func cameraFlightTime(_ travel: Double) -> Double { 0.9 + travel * 1.55 }
-    static let cameraRetargetTime = 0.26
+    static let cameraFrameInterval: Duration = .milliseconds(33)
     static let circleOpen = Animation.easeOut(duration: 0.21)
     static let circleClose = Animation.easeOut(duration: 0.18)
     static let circleRevealOffset: CGFloat = -12
