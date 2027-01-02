@@ -69,6 +69,17 @@ enum Demo {
 #if DEBUG && targetEnvironment(simulator)
 @MainActor
 final class DemoCameraTrace {
+    enum Body: Int, CaseIterable {
+        case mapHome, chrome, memberSheet, cameraCommand, mapUpdate
+    }
+
+    static var isEntryComparison: Bool { Demo.screen?.hasPrefix("interaction-entry-") == true }
+    private static weak var activeChrome: DemoCameraTrace?
+
+    static func evaluated(_ body: Body) {
+        activeChrome?.bodyCounts[body.rawValue] += 1
+    }
+
     private struct Sample: Encodable {
         let seconds: Double
         let latitude: Double
@@ -87,6 +98,7 @@ final class DemoCameraTrace {
 
     private struct Flight: Encodable {
         let demo: String
+        let startedUptime: TimeInterval
         let plannedSeconds: Double
         let destination: Sample
         let outcome: String
@@ -96,6 +108,8 @@ final class DemoCameraTrace {
     private var start: TimeInterval?
     private var destination: Sample?
     private var samples: [Sample] = []
+    private var chromeEvents: [String] = []
+    private var bodyCounts = Body.allCases.map { _ in 0 }
 
     func begin(camera: MapCamera, destination: MapCamera, seconds: Double) {
         guard Demo.screen?.hasPrefix("interaction-") == true,
@@ -107,19 +121,42 @@ final class DemoCameraTrace {
     }
 
     func update(_ camera: MapCamera, source: String) {
+        Self.evaluated(source == "command" ? .cameraCommand : .mapUpdate)
         guard let start else { return }
         samples.append(Sample(camera, seconds: ProcessInfo.processInfo.systemUptime - start, source: source))
     }
 
     func finish(_ outcome: String) {
-        guard let destination, let demo = Demo.screen else { return }
-        start = nil
+        guard let start, let destination, let demo = Demo.screen else { return }
+        self.start = nil
         self.destination = nil
-        let flight = Flight(demo: demo, plannedSeconds: destination.seconds, destination: destination, outcome: outcome, samples: samples)
+        let flight = Flight(demo: demo, startedUptime: start, plannedSeconds: destination.seconds,
+                            destination: destination, outcome: outcome, samples: samples)
         samples = []
         guard var line = try? JSONEncoder().encode(flight) else { return }
         line.append(0x0A)
-        let file = URL.documentsDirectory.appending(path: "flight-camera.jsonl")
+        append(line, to: "flight-camera.jsonl")
+    }
+
+    func chrome(_ event: String) {
+        guard let demo = Demo.screen, demo == "interaction-map" || Self.isEntryComparison,
+              UserDefaults.standard.bool(forKey: "trace-camera") else { return }
+        if event == "exit-start" {
+            chromeEvents = []
+            bodyCounts = Body.allCases.map { _ in 0 }
+            Self.activeChrome = self
+        }
+        let counts = bodyCounts.map(String.init).joined(separator: "\t")
+        chromeEvents.append("\(ProcessInfo.processInfo.systemUptime)\t\(demo)\t\(event)\t\(counts)\n")
+        if event == "entry-end" {
+            append(Data(chromeEvents.joined().utf8), to: "chrome-handoff.tsv")
+            chromeEvents = []
+            Self.activeChrome = nil
+        }
+    }
+
+    private func append(_ line: Data, to name: String) {
+        let file = URL.documentsDirectory.appending(path: name)
         var data = (try? Data(contentsOf: file)) ?? Data()
         data.append(line)
         try? data.write(to: file, options: .atomic)

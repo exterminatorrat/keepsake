@@ -46,6 +46,9 @@ struct MemberSheet: View {
     }
 
     var body: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        let _ = DemoCameraTrace.evaluated(.memberSheet)
+        #endif
         ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
                 ForEach(pages) { item in

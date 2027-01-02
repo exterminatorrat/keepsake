@@ -81,6 +81,23 @@ final class MapInteractionUITests: XCTestCase {
         XCTAssertNotEqual(circle.label, groupLabel)
     }
 
+    func testMemberEntryCameraComparison() async throws {
+        for mode in ["centered", "flight", "flight", "centered"] {
+            let app = open("interaction-entry-\(mode)")
+            let pins = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Leon,"))
+            let atStart = pins.matching(identifier: mode == "flight" ? "edge-avatar" : "map-avatar").firstMatch
+            XCTAssertTrue(atStart.waitForExistence(timeout: 15))
+
+            app.buttons["Leon"].tap()
+            XCTAssertTrue(app.buttons["member-entry-settled"].waitForExistence(timeout: 12))
+            XCTAssertEqual(app.staticTexts["member-name"].label, "Leon")
+            XCTAssertTrue(app.buttons["circle-menu"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(pins.matching(identifier: "map-avatar").firstMatch.waitForExistence(timeout: 8))
+            try await Task.sleep(for: .milliseconds(500))
+            app.terminate()
+        }
+    }
+
     private func open(_ screen: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", screen, "-trace-camera", "YES"]
