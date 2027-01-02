@@ -17,7 +17,7 @@ struct GroupActivity: View {
                 header.padding(.top, stage.top)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
-                        Text("Today").inter(16, 680, Color(hex: 0x425350), line: 22).padding(EdgeInsets(top: 2, leading: 6, bottom: 1, trailing: 6))
+                        Text("Today").type(.row, Design.Palette.secondary).padding(EdgeInsets(top: 2, leading: 6, bottom: 1, trailing: 6))
                         if let feed {
                             ForEach(feed) { item in
                                 if case .arrived = item.kind {
@@ -43,21 +43,21 @@ struct GroupActivity: View {
             }
             .ignoresSafeArea()
         }
-        .page(Color(hex: 0xF6F7F7))
+        .page(Design.Palette.canvas)
     }
 
     private var header: some View {
         HStack(spacing: 13) {
-            RoundButton(icon: "back.activity", label: "Back", iconSize: 19, size: 44, color: Color(hex: 0x182423), fill: .white, floats: false) { dismiss() }
+            RoundButton(icon: "back.activity", label: "Back", iconSize: 19, size: 44, color: Design.Palette.ink, fill: .surface, floats: false) { dismiss() }
             VStack(alignment: .leading, spacing: 4) {
-                Text("Group activity").inter(22, 730, Color(hex: 0x182423), line: 25, tracking: -0.55).accessibilityAddTraits(.isHeader)
-                Text(group.name).inter(13, 500, Color(hex: 0x4C605D), line: 17)
+                Text("Group activity").type(.title, Design.Palette.ink).accessibilityAddTraits(.isHeader)
+                Text(group.name).type(.meta, Design.Palette.secondary)
             }
             Spacer()
         }
         .padding(EdgeInsets(top: 26, leading: 16, bottom: 14, trailing: 16))
         .frame(height: 97)
-        .overlay(alignment: .bottom) { Color(hex: 0xE0E7E5).frame(height: 1).offset(y: 1) }
+        .overlay(alignment: .bottom) { Design.Palette.divider.frame(height: 1).offset(y: 1) }
         .padding(.bottom, 1)
     }
 }
@@ -75,8 +75,8 @@ struct WeekPicker: View {
                 let isFuture = calendar.startOfDay(for: day) > now
                 Button { date = day } label: {
                     VStack(spacing: 2) {
-                        Text(label(day, .dateTime.weekday(.abbreviated))).inter(11, 550, offset == 0 ? .teal : Color(hex: 0x526162), line: 14)
-                        Text(label(day, .dateTime.day())).inter(16, offset == 0 ? 725 : 550, offset == 0 ? .teal : Color(hex: 0x19242D), line: 20)
+                        Text(label(day, .dateTime.weekday(.abbreviated))).type(.tab, offset == 0 ? .teal : Design.Palette.secondary)
+                        Text(label(day, .dateTime.day())).type(.row, offset == 0 ? .teal : Design.Palette.ink)
                     }
                     .frame(width: 45, height: 52)
                     .background(offset == 0 ? Color.mint : .clear, in: .rect(cornerRadius: 19, style: .circular))
@@ -110,7 +110,7 @@ private struct DateButton: View {
     var body: some View {
         Button { isPicking = true } label: {
             HStack(spacing: 6) {
-                Text(Words.day(date, person.timeZone)).inter(13, weight, Color(hex: 0x526162), line: 17)
+                Text(Words.day(date, person.timeZone)).type(.meta, Design.Palette.secondary)
                 if hasChevron { Icon("chevron.date", 16, .teal) }
             }
         }
@@ -145,11 +145,11 @@ struct DayHistoryScreen: View {
             let day = activities.day(person, in: group.id, on: date)
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    RoundButton(icon: "back.day", label: "Back", color: Color(hex: 0x19242D)) { dismiss() }.offset(x: 16, y: 28)
+                    RoundButton(icon: "back.day", label: "Back", color: Design.Palette.ink) { dismiss() }.offset(x: 16, y: 28)
                     HStack(spacing: 12) {
                         Avatar(look: person.look, size: 53)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(person.isYou ? "Your day" : person.name).inter(20, 725, Color(hex: 0x19242D), line: 26, tracking: -0.3)
+                            Text(person.isYou ? "Your day" : person.name).type(.title, Design.Palette.ink)
                                 .accessibilityAddTraits(.isHeader)
                             DateButton(date: $date, now: activities.now, person: person)
                         }
@@ -164,7 +164,7 @@ struct DayHistoryScreen: View {
             .padding(.top, stage.top)
             .ignoresSafeArea()
         }
-        .page(Color(hex: 0xF7F8FA))
+        .page(Design.Palette.canvas)
         .task(id: date) { await activities.load(person, in: group.id, on: date) }
     }
 
@@ -198,19 +198,19 @@ struct DayHistoryScreen: View {
         let (title, detail) = words(item, roads)
         return Button { open(.item(item.journeyAfterLeaving(in: activities.items(person, in: group.id, on: date)) ?? item)) } label: {
             HStack(spacing: 9) {
-                Text(Words.time(item.start, person.timeZone)).inter(12, 600, Color(hex: 0x526162), line: 15).frame(width: 65, alignment: .leading)
+                Text(Words.time(item.start, person.timeZone)).type(.meta, Design.Palette.secondary).frame(width: 65, alignment: .leading)
                 TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 79)
-                Icon(item.rowIcon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
-                    .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
+                Icon(item.rowIcon, 20, isTeal ? .teal : Design.Palette.ink).frame(width: 40, height: 40)
+                    .background(isTeal ? Color.mint : Design.Palette.tint, in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11, wraps: true)
-                    Text(detail).inter(12, 510, Color(hex: 0x526162), line: 15, tracking: -0.1)
+                    Text(title).type(.caption, Design.Palette.ink)
+                    Text(detail).type(.meta, Design.Palette.secondary)
                 }
                 Spacer(minLength: 0)
-                Icon("chevron.right", 16, Color(hex: 0x647773))
+                Icon("chevron.right", 16, Design.Palette.secondary)
             }
             .frame(height: 79)
-            .overlay(alignment: .bottom) { if !isLast { Color(hex: 0xE4E9E7).frame(height: 1) } }
+            .overlay(alignment: .bottom) { if !isLast { Design.Palette.divider.frame(height: 1) } }
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)
@@ -233,12 +233,12 @@ struct DayHistoryScreen: View {
 
     private var notShared: some View {
         VStack(spacing: 12) {
-            Text("History isn’t shared").inter(24, 740, Color(hex: 0x192438), line: 29, tracking: -0.3)
+            Text("History isn’t shared").type(.heading, Design.Palette.ink)
             Text("\(person.name) hasn’t shared activity for this day with \(group.name). Live location is controlled separately.")
-                .inter(14, 500, Color(hex: 0x48596A), line: 21, wraps: true).multilineTextAlignment(.center).frame(width: 298)
+                .type(.caption, Design.Palette.secondary).multilineTextAlignment(.center).frame(width: 298)
             Button { dismiss() } label: {
-                Text("Back to member").inter(14, 700, .white).frame(width: 220, height: 47)
-                    .background(Color.teal, in: .rect(cornerRadius: 14, style: .circular))
+                Text("Back to member").type(.caption, Design.Palette.onAction).frame(width: 220, height: 47)
+                    .background(Design.Palette.action, in: .rect(cornerRadius: 14, style: .circular))
             }
             .buttonStyle(PressStyle())
         }
@@ -254,11 +254,11 @@ private struct TimelineDot: View {
     let height: CGFloat
 
     var body: some View {
-        Circle().fill(isTeal ? Color.teal : Color(hex: 0x809795)).strokeBorder(.white, lineWidth: 1).frame(width: 8, height: 8)
+        Circle().fill(isTeal ? Color.teal : Design.Palette.secondary).strokeBorder(.white, lineWidth: 1).frame(width: 8, height: 8)
             .overlay {
                 VStack(spacing: 0) {
-                    Color(hex: 0xBDCDCA).opacity(isFirst ? 0 : 1)
-                    Color(hex: 0xBDCDCA).opacity(isLast ? 0 : 1)
+                    Design.Palette.divider.opacity(isFirst ? 0 : 1)
+                    Design.Palette.divider.opacity(isLast ? 0 : 1)
                 }
                 .frame(width: 1, height: height)
             }
@@ -328,11 +328,11 @@ struct GroupDayScreen: View {
             let isLoading = members.contains { activities.day($0, in: group.id, on: date) == .loading }
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    RoundButton(icon: "back.day", label: "Back", color: Color(hex: 0x19242D)) { dismiss() }.offset(x: 16, y: 28)
+                    RoundButton(icon: "back.day", label: "Back", color: Design.Palette.ink) { dismiss() }.offset(x: 16, y: 28)
                     VStack(spacing: 0) {
                         GroupMenu(group: $group, groups: activities.people.groups) { name in
                             HStack(spacing: 6) {
-                                Text(name).inter(19, 700, Color(hex: 0x19242D), line: 24, tracking: -0.15).offset(y: -1.5)
+                                Text(name).type(.title, Design.Palette.ink).offset(y: -1.5)
                                 Icon("chevron.date", 17, .teal)
                             }
                         }
@@ -340,8 +340,8 @@ struct GroupDayScreen: View {
                         HStack(spacing: -5) {
                             AvatarStack(looks: members.prefix(4).map(\.look), size: 36, step: 27, border: 2)
                             if members.count > 4 {
-                                Text("+\(members.count - 4)").inter(12, 650, Color(hex: 0x526162)).frame(width: 36, height: 36)
-                                    .background(Color(hex: 0xF0F3F2), in: .circle)
+                                Text("+\(members.count - 4)").type(.meta, Design.Palette.secondary).frame(width: 36, height: 36)
+                                    .background(Design.Palette.tint, in: .circle)
                             }
                         }
                         .padding(.top, 16)
@@ -371,7 +371,7 @@ struct GroupDayScreen: View {
             .padding(.top, stage.top)
             .ignoresSafeArea()
         }
-        .page(Color(hex: 0xF7F8FA))
+        .page(Design.Palette.canvas)
         .task(id: [group.id.uuidString, "\(date)"]) { await activities.load(members, in: group.id, on: date) }
     }
 
@@ -389,17 +389,17 @@ struct GroupDayScreen: View {
             HStack(spacing: 12) {
                 Avatar(look: item.person.look, size: 36)
                 TimelineDot(isTeal: isTeal, isFirst: isFirst, isLast: isLast, height: 77)
-                Icon(icon, 20, isTeal ? .teal : Color(hex: 0x19242D)).frame(width: 40, height: 40)
-                    .background(isTeal ? Color.mint : Color(hex: 0xF0F3F2), in: .circle)
+                Icon(icon, 20, isTeal ? .teal : Design.Palette.ink).frame(width: 40, height: 40)
+                    .background(isTeal ? Color.mint : Design.Palette.tint, in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.sentence(activities.roads)).inter(14, 670, Color(hex: 0x19242D), line: 18, tracking: -0.11, wraps: true)
-                    Text(detail).inter(12, 510, Color(hex: 0x526162), line: 15, tracking: -0.1)
+                    Text(item.sentence(activities.roads)).type(.caption, Design.Palette.ink)
+                    Text(detail).type(.meta, Design.Palette.secondary)
                 }
                 Spacer(minLength: 0)
-                Icon("chevron.right", 16, Color(hex: 0x647773))
+                Icon("chevron.right", 16, Design.Palette.secondary)
             }
             .frame(height: 77)
-            .overlay(alignment: .bottom) { if !isLast { Color(hex: 0xE4E9E7).frame(height: 1) } }
+            .overlay(alignment: .bottom) { if !isLast { Design.Palette.divider.frame(height: 1) } }
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)

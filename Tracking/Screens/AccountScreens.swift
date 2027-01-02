@@ -7,14 +7,14 @@ struct AccountScreen: View {
     @Environment(\.showGroup) private var showGroup
     @Environment(\.comesLater) private var comesLater
 
-    private let quiet = Color(hex: 0x61677A)
-    private let red = Color(hex: 0xA23F49)
+    private let quiet = Design.Palette.secondary
+    private let red = Design.Palette.destructive
 
     var body: some View {
-        TitledPage(title: "Account", fill: Color(hex: 0xF5F5F8), header: .account) {
+        TitledPage(title: "Account", fill: Design.Palette.canvas, header: .account) {
             if let you = people.account { signedIn(you) } else {
                 Text("Nobody is signed in on this iPhone. Your days are kept here and nobody else can see them.")
-                    .inter(15, 460, quiet, line: 21, wraps: true).multilineTextAlignment(.center).padding(.horizontal, 46).padding(.top, 200)
+                    .type(.body, quiet).multilineTextAlignment(.center).padding(.horizontal, 46).padding(.top, 200)
             }
         } footer: { EmptyView() }
         .asks($question)
@@ -26,16 +26,16 @@ struct AccountScreen: View {
                 HStack(spacing: 14) {
                     Avatar(look: 4, size: 82)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(you.name).inter(21, 650, line: 27, tracking: -0.44)
-                        Text(you.email).inter(14, 450, quiet, line: 20)
+                        Text(you.name).type(.title)
+                        Text(you.email).type(.caption, quiet)
                     }
                     .offset(y: 2.5)
                     Spacer(minLength: 0)
-                    Icon("chevron.settings", 15, Color(hex: 0x81869A)).offset(y: 1)
+                    Icon("chevron.settings", 15, Design.Palette.secondary).offset(y: 1)
                 }
                 .padding(.horizontal, 15)
                 .frame(height: 113)
-                .card(19, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEBEDF1))
+                .card()
             }
             .buttonStyle(PressStyle())
             .padding(.top, 19)
@@ -51,12 +51,12 @@ struct AccountScreen: View {
             } label: {
                 HStack(spacing: 16) {
                     Icon("leave", 22, red)
-                    Text("Sign out").inter(15, 580, red, line: 21)
+                    Text("Sign out").type(.body, red)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 57)
-                .background(Color(hex: 0xEEF0F4), in: .rect(cornerRadius: 18, style: .circular))
+                .background(Design.Palette.tint, in: .rect(cornerRadius: 18, style: .circular))
             }
             .buttonStyle(PressStyle())
             .padding(.top, 23)
@@ -70,19 +70,19 @@ struct AccountScreen: View {
                 Button { if name == "Edit profile" { open(.page(.name)) } else { comesLater(name) } } label: {
                     HStack(spacing: 16) {
                         Icon(icon, 22)
-                        Text(name).inter(15, 570, line: 20)
+                        Text(name).type(.body)
                         Spacer(minLength: 0)
-                        Icon("chevron.settings", 14, Color(hex: 0x81869A)).offset(y: 1.5)
+                        Icon("chevron.settings", 14, Design.Palette.secondary).offset(y: 1.5)
                     }
                     .padding(.leading, 17)
                     .padding(.trailing, 11)
                     .frame(height: 59)
-                    .overlay(alignment: .bottom) { if name != rows.last?.1 { Color(hex: 0xEBEDF1).frame(height: 1).padding(.leading, 55) } }
+                    .overlay(alignment: .bottom) { if name != rows.last?.1 { Design.Palette.divider.frame(height: 1).padding(.leading, 55) } }
                 }
                 .buttonStyle(PressStyle())
             }
         }
-        .card(19, fill: Color(hex: 0xFCFCFD), border: Color(hex: 0xEBEDF1))
+        .card()
     }
 }
 
@@ -170,7 +170,7 @@ struct SignInScreen: View {
                         code = ""
                         Task { await sendCode(form.email) }
                     } label: {
-                        Text(wait > 0 ? "Send a new email in \(wait) s" : "Send a new email").inter(15, 650, wait > 0 ? Color(hex: 0x586779) : .teal, line: 21)
+                        Text(wait > 0 ? "Send a new email in \(wait) s" : "Send a new email").type(.button, wait > 0 ? Design.Palette.secondary : .teal)
                             .frame(height: 44)
                     }
                     .buttonStyle(PressStyle())
@@ -198,8 +198,8 @@ struct PlainPage<Content: View>: View {
             ScrollView {
                 VStack(spacing: 12) {
                     Icon(icon, 37, .teal).frame(width: 92, height: 92).background(Color.mint, in: .circle)
-                    Text(title).inter(20, 650, line: 26, wraps: true).padding(.top, 12).accessibilityAddTraits(.isHeader)
-                    Text(text).inter(15, 440, Color(hex: 0x586779), line: 21, wraps: true).padding(.top, -5).padding(.bottom, 16)
+                    Text(title).type(.title).padding(.top, 12).accessibilityAddTraits(.isHeader)
+                    Text(text).type(.body, Design.Palette.secondary).padding(.top, -5).padding(.bottom, 16)
                     content
                 }
                 .multilineTextAlignment(.center)
@@ -209,11 +209,11 @@ struct PlainPage<Content: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .overlay(alignment: .topLeading) {
-                if let back { RoundButton(icon: "back.day", label: "Back", iconSize: 20, fill: .white, action: back).offset(x: 20, y: 23) }
+                if let back { RoundButton(icon: "back.day", label: "Back", iconSize: 20, fill: .surface, action: back).offset(x: 20, y: 23) }
             }
             .padding(.top, stage.top)
             .ignoresSafeArea()
         }
-        .page(Color(hex: 0xF8F9FB))
+        .page(Design.Palette.canvas)
     }
 }

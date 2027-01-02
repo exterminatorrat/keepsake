@@ -20,9 +20,8 @@ enum PageHeader {
 
     @MainActor @ViewBuilder func name(_ title: String) -> some View {
         switch self {
-        case .form: Text(title).inter(19, 650, line: 27).padding(.top, 33)
-        case .manage: Text(title).inter(19, 700, line: 25, tracking: -0.475).padding(.top, 39.5)
-        case .account: Text(title).inter(21, 650, line: 29, tracking: -0.4).padding(.top, 34)
+        case .form, .manage, .account:
+            Text(title).type(.section).multilineTextAlignment(.center).padding(.horizontal, 66).padding(.top, Design.Space.section)
         }
     }
 }
@@ -30,7 +29,7 @@ enum PageHeader {
 /// A page under a round back button and its name.
 struct TitledPage<Content: View, Footer: View>: View {
     var title = ""
-    var fill = Color(hex: 0xF8F9FB)
+    var fill = Design.Palette.canvas
     var header = PageHeader.form
     /// The space the board leaves under what stands at the end of the page.
     var end: CGFloat = 27
@@ -45,10 +44,10 @@ struct TitledPage<Content: View, Footer: View>: View {
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     header.name(title).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-                    RoundButton(icon: header.icon, label: "Back", iconSize: header == .form ? 20 : 22, fill: .white) { if let back { back() } else { dismiss() } }
+                    RoundButton(icon: header.icon, label: "Back", iconSize: header == .form ? 20 : 22) { if let back { back() } else { dismiss() } }
                         .offset(x: header.button.x, y: header.button.y)
                 }
-                .frame(height: header.height, alignment: .top)
+                .frame(minHeight: header.height, alignment: .top)
                 ScrollView {
                     content.frame(maxWidth: .infinity, alignment: .top).padding(.bottom, 20)
                 }
@@ -70,14 +69,14 @@ struct WideButton: View {
     let title: String
     var icon: String?
     var look = Look.main
-    var height: CGFloat = 53
+    var height: CGFloat = Design.Size.button
     var isWorking = false
     var isEnabled = true
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { WideLabel(title: title, icon: icon, look: look, height: height, isWorking: isWorking, isEnabled: isEnabled) }
-            .buttonStyle(PressStyle())
+        Button(action: action) { Text(title) }
+            .buttonStyle(WidePressStyle(title: title, icon: icon, look: look, height: height, isWorking: isWorking, isEnabled: isEnabled))
             .disabled(isWorking || !isEnabled)
     }
 }
@@ -87,26 +86,48 @@ struct WideLabel: View {
     let title: String
     var icon: String?
     var look = WideButton.Look.main
-    var height: CGFloat = 53
+    var height: CGFloat = Design.Size.button
     var isWorking = false
     var isEnabled = true
+    var pressed = false
 
     var body: some View {
-        let color: Color = !isEnabled ? Color(hex: 0x586779) : look == .main ? .white : look == .soft ? Color(hex: 0x145E56) : .ink
-        let fill = !isEnabled ? Color(hex: 0xDBE4E4) : look == .main ? Color.teal : look == .soft ? Color(hex: 0xE8F0EE) : Color(hex: 0xEFF2F5)
-        HStack(spacing: 10) {
-            if isWorking { ProgressView().tint(color) } else {
-                if let icon { Icon(icon, 19, color) }
-                Text(title).inter(height < 50 ? 14 : 15, height == 53 ? 640 : 700, color, line: 20)
-            }
+        let color: Color = !isEnabled ? .quiet : look == .main ? Design.Palette.onAction : .ink
+        let fill = !isEnabled ? Design.Palette.disabled : look == .main
+            ? (pressed ? Design.Palette.pressed : Design.Palette.action)
+            : (pressed || look == .soft ? Design.Palette.tint : .surface)
+        HStack(spacing: Design.Space.xs) {
+            if let icon { Icon(icon, 19, color) }
+            Text(title).type(.button, color).multilineTextAlignment(.center)
         }
+        .opacity(isWorking ? 0 : 1)
+        .overlay { if isWorking { ProgressView().tint(color).accessibilityLabel("Working") } }
+        .padding(.horizontal, Design.Space.lg)
+        .padding(.vertical, Design.Space.xs)
         .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .background(fill, in: .rect(cornerRadius: height == 53 ? 17 : 15, style: .circular))
-        .contentShape(.rect)
+        .frame(minHeight: max(Design.Size.button, height))
+        .background { Capsule().fill(fill).raised(.float, enabled: isEnabled && look == .plain && !pressed) }
+        .contentShape(.capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
+        .accessibilityValue(isWorking ? "Working" : "")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct WidePressStyle: ButtonStyle {
+    let title: String
+    let icon: String?
+    let look: WideButton.Look
+    let height: CGFloat
+    let isWorking: Bool
+    let isEnabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        WideLabel(title: title, icon: icon, look: look, height: height, isWorking: isWorking,
+                  isEnabled: isEnabled, pressed: configuration.isPressed)
+            .animation(reduceMotion ? nil : Design.Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -116,8 +137,12 @@ struct ProblemText: View {
 
     var body: some View {
         if let text {
-            Text(text).inter(13, 650, Color(hex: 0xA23F49), line: 18, wraps: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .top, spacing: Design.Space.xs) {
+                Image(systemName: "exclamationmark.circle").accessibilityHidden(true)
+                Text(text).type(.caption, Design.Palette.destructive)
+            }
+            .foregroundStyle(Design.Palette.destructive)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -129,15 +154,21 @@ struct BigField: View {
     var isWrong = false
     var clears = true
     var pastes = false
+    @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Color(hex: 0x82929D)))
-                .inter(18, 650, line: 25)
+        VStack(alignment: .leading, spacing: Design.Space.xxs) {
+            Text(prompt).type(.caption).accessibilityHidden(true)
+            HStack(spacing: Design.Space.xs) {
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.quiet))
+                .type(.body, wraps: false)
+                .focused($focused)
                 .accessibilityLabel(prompt)
             if clears, !text.isEmpty {
                 Button { text = "" } label: {
-                    Icon("close", 12, Color(hex: 0x586779)).frame(width: 22, height: 22).background(Color(hex: 0xE0E5EA), in: .circle)
+                    Icon("close", 12, .quiet).frame(width: 22, height: 22)
+                        .background(Design.Palette.tint, in: .circle)
+                        .frame(width: Design.Size.tap, height: Design.Size.tap)
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("Clear")
@@ -160,11 +191,18 @@ struct BigField: View {
                 .buttonBorderShape(.capsule)
                 .tint(.teal)
             }
+            }
+            .padding(.horizontal, Design.Space.md)
+            .frame(minHeight: Design.Size.field)
+            .card(Design.Radius.field, border: isWrong ? Design.Palette.destructive : nil)
+            .overlay {
+                if focused {
+                    RoundedRectangle(cornerRadius: Design.Radius.field + 2)
+                        .strokeBorder(Design.Palette.focus, lineWidth: 2).padding(-4)
+                        .allowsHitTesting(false)
+                }
+            }
         }
-        .padding(.leading, 17)
-        .padding(.trailing, pastes && text.isEmpty ? 11 : 17)
-        .frame(height: 60)
-        .card(15, fill: Color(hex: isWrong ? 0xFAEEF0 : 0xEFF2F5), border: Color(hex: isWrong ? 0xA23F49 : 0xCDD8DA), width: 1.5)
     }
 }
 
@@ -185,18 +223,22 @@ struct QuestionDialog: View {
     let close: () -> Void
     @State private var isWorking = false
     @State private var problem: String?
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         ZStack {
-            Color(hex: 0x17172F, 0.38).ignoresSafeArea().onTapGesture { if !isWorking { close() } }
-            VStack(spacing: 12) {
-                Icon(question.icon, 23, question.isRed ? Color(hex: 0xBA2637) : .ink).frame(width: 47, height: 47)
-                    .background(question.isRed ? Color(hex: 0xFDECEE) : .mint, in: .circle)
-                Text(question.title).inter(20, 720, line: 26, tracking: -0.36, wraps: true).multilineTextAlignment(.center)
-                Text(problem ?? question.text).inter(14, 460, Color(hex: problem == nil ? 0x656C80 : 0xA23F49), line: 18, wraps: true)
+            Design.Palette.modalScrim.ignoresSafeArea().onTapGesture { if !isWorking { close() } }.accessibilityHidden(true)
+            ScrollView {
+              VStack(spacing: Design.Space.sm) {
+                Icon(question.icon, 23, question.isRed ? Design.Palette.destructive : .ink)
+                    .frame(width: 47, height: 47).background(Design.Palette.tint, in: .circle)
+                Text(question.title).type(.title).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+                Text(problem ?? question.text).type(.body, problem == nil ? .quiet : Design.Palette.destructive)
                     .multilineTextAlignment(.center)
-                VStack(spacing: 8) {
-                    button(question.yes, .white, question.isRed ? Color(hex: 0xBA2637) : .ink) {
+                VStack(spacing: Design.Space.xs) {
+                    let fill = question.isRed ? Design.Palette.destructive : Design.Palette.action
+                    button(question.yes, Design.Palette.onAction, fill) {
                         isWorking = true
                         Task {
                             do {
@@ -206,16 +248,22 @@ struct QuestionDialog: View {
                             isWorking = false
                         }
                     }
-                    button("Cancel", .ink, Color(hex: 0xEDF0F4), action: close)
+                    button("Cancel", .ink, Design.Palette.tint, action: close)
                 }
                 .padding(.top, 5)
                 .disabled(isWorking)
                 .opacity(isWorking ? 0.6 : 1)
+              }
+              .padding(Design.Space.lg)
             }
-            .padding(EdgeInsets(top: 24, leading: 20, bottom: 18, trailing: 20))
-            .frame(width: 330)
-            .background(.white, in: .rect(cornerRadius: 23, style: .circular))
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxWidth: 330)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(Color.surface, in: .rect(cornerRadius: Design.Radius.alert))
+            .padding(Design.Space.md)
             .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape) { if !isWorking { close() } }
+            .onAppear { titleFocused = true }
         }
         // In the middle of the screen, not of what the bars leave free.
         .ignoresSafeArea()
@@ -223,8 +271,9 @@ struct QuestionDialog: View {
 
     private func button(_ title: String, _ color: Color, _ fill: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).inter(15, 650, color, line: 20).frame(maxWidth: .infinity).frame(height: 48)
-                .background(fill, in: .rect(cornerRadius: 14, style: .circular))
+            Text(title).type(.button, color).multilineTextAlignment(.center)
+                .padding(Design.Space.xs).frame(maxWidth: .infinity, minHeight: Design.Size.button)
+                .background(fill, in: .capsule)
         }
         .buttonStyle(PressStyle())
     }
@@ -232,7 +281,8 @@ struct QuestionDialog: View {
 
 extension View {
     func asks(_ question: Binding<Question?>) -> some View {
-        overlay { if let asked = question.wrappedValue { QuestionDialog(question: asked) { question.wrappedValue = nil } } }
+        accessibilityHidden(question.wrappedValue != nil)
+            .overlay { if let asked = question.wrappedValue { QuestionDialog(question: asked) { question.wrappedValue = nil } } }
     }
 }
 

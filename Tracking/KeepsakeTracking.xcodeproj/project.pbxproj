@@ -22,6 +22,7 @@
 		1F2E2487B9DD16DD1922B1DE /* SimulatorFamilyTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B3861A5A4EE4EA898A9A517 /* SimulatorFamilyTest.swift */; };
 		222272F78555D2B9885A1A18 /* SimulatedReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7F5AC0B834381E7D49A7A8 /* SimulatedReceiver.swift */; };
 		25D632A6FD878F88324B0F77 /* PilotNamespace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAA8DF67A67A13F90B29FDE /* PilotNamespace.swift */; };
+		2A33F26D1069CC7CC9A5C9E7 /* NunitoSans.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 58711734865E0EAB5B40C5E2 /* NunitoSans.ttf */; };
 		2D26FABD2237E83008AA8E74 /* MemberLocalTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FA455DF834FC5BFC1FCA443 /* MemberLocalTime.swift */; };
 		3B05B7C7ABDAAE0CB4131102 /* MapCoordinate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683308610746F8DA61C27D50 /* MapCoordinate.swift */; };
 		3D18D927FC6477A03EB6BAF8 /* RemoteDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6E4073DF05A8D837DA66DFD /* RemoteDays.swift */; };
@@ -83,7 +84,6 @@
 		C5A035A035D5AB64ECF19D88 /* TrackingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9C679AEC3EAE7662815AD9 /* TrackingStatus.swift */; };
 		C75C8A000E63EE113F379D33 /* MapInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6B1A3840756198022335A7 /* MapInteraction.swift */; };
 		CEAA8F29321DAE55712C5DF4 /* MapInteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD4AEFD8C05BF347E4C52BCA /* MapInteractionTests.swift */; };
-		D1EA62E59497382E824181C8 /* Inter.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10DF2145971F78B4782EF23D /* Inter.ttf */; };
 		D47736EE0AA01CE9B9491A6F /* RouteSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4369DA999C0EF5F65F59408 /* RouteSample.swift */; };
 		D552988C970A193569D003D0 /* PassMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8389A190DB15357AF8BED0E /* PassMarks.swift */; };
 		D60DF4EBDACD35300C7BA1EE /* AccountGroupCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF4BD8AD76382B330BC563D2 /* AccountGroupCache.swift */; };
@@ -97,7 +97,7 @@
 		EB79F3BF2809C4C0EEB6D41F /* TrackingServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE24BEFA151FCF5410B1B9E /* TrackingServiceTests.swift */; };
 		F2604384875C545389565116 /* TrackingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 861E8B9ABFB960F2154C5EC9 /* TrackingService.swift */; };
 		F4ECD5B2081D8BDC5888869F /* MemberSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B038E81B860142521A5B7914 /* MemberSheet.swift */; };
-		F5430BF4F01B3C0AC2C57DA9 /* Inter-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = B19F981E52A0B12AC8833283 /* Inter-LICENSE.txt */; };
+		F6B6A314D2DC85ADD86DE9FA /* NunitoSans-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5E0F2E6870CD8EA31EF35C43 /* NunitoSans-OFL.txt */; };
 		F6D7F29A8AC801D24A03B608 /* TrackingApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CF6DE1C62BB865C4676DC0 /* TrackingApp.swift */; };
 		F8B3AFE8C6FA408FD3C7C691 /* JoinRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1062A9FCD26C345B69DE1E3 /* JoinRoot.swift */; };
 		F93D8206E1656B1A191EA3FA /* LocalCapturePersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95897F6E081A937EEC2BE36B /* LocalCapturePersistence.swift */; };
@@ -129,7 +129,6 @@
 		08669EFF0C293B5651F20B54 /* RouteHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteHistory.swift; sourceTree = "<group>"; };
 		0AF49AA041B05C35FDE35850 /* SimulatedDays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedDays.swift; sourceTree = "<group>"; };
 		0AFEFB63EB43F12E177E5185 /* TrackingEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingEnvironment.swift; sourceTree = "<group>"; };
-		10DF2145971F78B4782EF23D /* Inter.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Inter.ttf; sourceTree = "<group>"; };
 		15F758887FD30D066A9A53A0 /* Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Demo.swift; sourceTree = "<group>"; };
 		178870698E2410BF8177B0E2 /* LocalCaptureWriteAdmission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCaptureWriteAdmission.swift; sourceTree = "<group>"; };
 		186E6933D5C42F6DAE2563FD /* RouteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteStore.swift; sourceTree = "<group>"; };
@@ -153,7 +152,9 @@
 		52689663676D8883358483E4 /* RouteMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteMap.swift; sourceTree = "<group>"; };
 		54989F7D83801E811902B82E /* Member-Time-Zones-NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Member-Time-Zones-NOTICE.txt"; sourceTree = "<group>"; };
 		55AFD365B89401774130E993 /* HomeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSheet.swift; sourceTree = "<group>"; };
+		58711734865E0EAB5B40C5E2 /* NunitoSans.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = NunitoSans.ttf; sourceTree = "<group>"; };
 		58D27DF0004B212FD8036880 /* Activity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activity.swift; sourceTree = "<group>"; };
+		5E0F2E6870CD8EA31EF35C43 /* NunitoSans-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "NunitoSans-OFL.txt"; sourceTree = "<group>"; };
 		61AEFBAF3FD28DE2FCD8C802 /* LocalCaptureLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalCaptureLifecycle.swift; sourceTree = "<group>"; };
 		683308610746F8DA61C27D50 /* MapCoordinate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapCoordinate.swift; sourceTree = "<group>"; };
 		6B3861A5A4EE4EA898A9A517 /* SimulatorFamilyTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorFamilyTest.swift; sourceTree = "<group>"; };
@@ -181,7 +182,6 @@
 		AD39B70FFF4522A7DC896E19 /* RouteStoreFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteStoreFiles.swift; sourceTree = "<group>"; };
 		AEA0694D55C291164581AC73 /* DayTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimeline.swift; sourceTree = "<group>"; };
 		B038E81B860142521A5B7914 /* MemberSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberSheet.swift; sourceTree = "<group>"; };
-		B19F981E52A0B12AC8833283 /* Inter-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Inter-LICENSE.txt"; sourceTree = "<group>"; };
 		B769ADA2F25F76ED8218E10C /* RouteRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteRepository.swift; sourceTree = "<group>"; };
 		B8389A190DB15357AF8BED0E /* PassMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassMarks.swift; sourceTree = "<group>"; };
 		BA02068F526DB08C5D9212E9 /* MapFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFitTests.swift; sourceTree = "<group>"; };
@@ -421,10 +421,10 @@
 			isa = PBXGroup;
 			children = (
 				78F0BFA799813D10EC757FDB /* Assets.xcassets */,
-				B19F981E52A0B12AC8833283 /* Inter-LICENSE.txt */,
-				10DF2145971F78B4782EF23D /* Inter.ttf */,
 				54989F7D83801E811902B82E /* Member-Time-Zones-NOTICE.txt */,
 				DBBC14514841BAB27D683B87 /* member-time-zones.json */,
+				5E0F2E6870CD8EA31EF35C43 /* NunitoSans-OFL.txt */,
+				58711734865E0EAB5B40C5E2 /* NunitoSans.ttf */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -600,9 +600,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D257687D1DF2BB9AA6F2006 /* Assets.xcassets in Resources */,
-				F5430BF4F01B3C0AC2C57DA9 /* Inter-LICENSE.txt in Resources */,
-				D1EA62E59497382E824181C8 /* Inter.ttf in Resources */,
 				C0900B67F95F3033DED30341 /* Member-Time-Zones-NOTICE.txt in Resources */,
+				F6B6A314D2DC85ADD86DE9FA /* NunitoSans-OFL.txt in Resources */,
+				2A33F26D1069CC7CC9A5C9E7 /* NunitoSans.ttf in Resources */,
 				BE9D74B6AB123333F91C2FCC /* member-time-zones.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

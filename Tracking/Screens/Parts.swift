@@ -7,22 +7,18 @@ import UIKit
 struct Avatar: View {
     let look: Int
     let size: CGFloat
-
-    private static let looks: [(UInt32, UInt32)] = [
-        (0xBFD8C9, 0x4E7C6B), (0xC9D3E3, 0x55688A), (0xE9CFC0, 0xA0654A),
-        (0xE6DDB8, 0x8A7A3C), (0xD9CCE3, 0x75608C), (0xC7DDE2, 0x47767F),
-    ]
+    var square = false
 
     var body: some View {
-        let (back, front) = Self.looks[look % Self.looks.count]
-        Canvas { context, canvas in
-            let s = canvas.width
-            context.fill(Path(ellipseIn: CGRect(x: s * 0.33, y: s * 0.2, width: s * 0.34, height: s * 0.38)), with: .color(Color(hex: front)))
-            context.fill(Path(ellipseIn: CGRect(x: s * 0.17, y: s * 0.64, width: s * 0.66, height: s * 0.7)), with: .color(Color(hex: front)))
-        }
-        .background(Color(hex: back))
+        let color = Design.Palette.memberRings[look % Design.Palette.memberRings.count]
+        Image(systemName: "person.fill")
+        .font(.system(size: size * 0.49, weight: .medium))
+        .foregroundStyle(Color.ink.opacity(0.72))
         .frame(width: size, height: size)
-        .clipShape(.circle)
+        .background(Design.Palette.tint)
+        .background(color.opacity(0.24))
+        .overlay { color.opacity(0.14).allowsHitTesting(false) }
+        .clipShape(.rect(cornerRadius: square ? Design.Radius.row : size / 2))
         .accessibilityHidden(true)
     }
 }
@@ -88,15 +84,16 @@ struct Battery: View {
     var body: some View {
         HStack(spacing: 6) {
             Canvas { context, _ in
-                let ink = Color(hex: 0x171B27)
+                let ink = Color.ink
                 context.scaleBy(x: 26 / 27, y: 1)
                 context.stroke(Path(roundedRect: CGRect(x: 1, y: 2, width: 22, height: 12), cornerRadius: 2.8), with: .color(ink), lineWidth: 2)
                 let fill = CGRect(x: 3.5, y: 4, width: max(1.5, 17 * CGFloat(percent) / 100), height: 8)
-                context.fill(Path(roundedRect: fill, cornerRadius: 1.2), with: .color(Color(hex: percent > 20 ? 0x68C584 : 0xF05147)))
+                context.fill(Path(roundedRect: fill, cornerRadius: 1.2),
+                             with: .color(percent > 20 ? Design.Palette.batteryBar : Design.Palette.lowBattery))
                 context.fill(Path(roundedRect: CGRect(x: 24, y: 5, width: 2.5, height: 6), cornerRadius: 1), with: .color(ink))
             }
             .frame(width: 26, height: 16)
-            Text("\(percent)%").inter(14.3, 730)
+            Text("\(percent)%").monospacedDigit().type(.caption, percent > 20 ? .ink : Design.Palette.lowBattery, wraps: false)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Battery \(percent) percent")
@@ -110,7 +107,7 @@ struct RoundButton: View {
     let icon: String
     let label: String
     var iconSize: CGFloat = 24
-    var size: CGFloat = 48
+    var size: CGFloat = Design.Size.tap
     var color = Color.ink
     var fill = Color.surface
     var floats = true
@@ -121,7 +118,8 @@ struct RoundButton: View {
             Icon(icon, iconSize, color)
                 .frame(width: size, height: size)
                 .background(fill, in: .circle)
-                .shade(0x1A1D2F, floats ? 0.09 : 0, y: 3, blur: 11)
+                .raised(.float, enabled: floats)
+                .frame(minWidth: Design.Size.tap, minHeight: Design.Size.tap)
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)
@@ -131,6 +129,8 @@ struct RoundButton: View {
 /// The five tabs. Only Groups is built. The others say so when tapped.
 struct TabBar: View {
     @Environment(\.comesLater) private var comesLater
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bounce = 0
     let bottom: CGFloat
     var groups: () -> Void = {}
 
@@ -140,31 +140,42 @@ struct TabBar: View {
         HStack(spacing: 0) {
             ForEach(Self.tabs, id: \.0) { icon, name in
                 let active = icon == "groups"
-                Button { if active { groups() } else { comesLater(name) } } label: {
-                    VStack(spacing: 0) {
-                        Group {
-                            if icon == "camera" {
-                                Icon("tab.camera", 24, .white).frame(width: 44, height: 42)
-                                    .background(Color(hex: 0x1C2130), in: .rect(cornerRadius: 14, style: .circular))
-                            } else {
-                                Icon("tab.\(icon)", 24, active ? .teal : Color(hex: 0x5E6577))
-                            }
+                Button {
+                    if active {
+                        groups()
+                        if !reduceMotion { bounce += 1 }
+                    } else { comesLater(name) }
+                } label: {
+                    VStack(spacing: 3) {
+                        if active {
+                            Image(systemName: "person.3.fill").font(.system(size: 24))
+                                .foregroundStyle(Design.Palette.iris)
+                                .frame(width: 27, height: 25)
+                                .keyframeAnimator(initialValue: CGFloat(0), trigger: bounce) { content, lift in
+                                    content.offset(y: -3 * lift).scaleEffect(1 + 0.12 * lift)
+                                } keyframes: { _ in
+                                    CubicKeyframe(1, duration: 0.16)
+                                    CubicKeyframe(0, duration: 0.16)
+                                }
+                                .accessibilityHidden(true)
+                        } else {
+                            Icon("tab.\(icon)", 25, .quiet)
                         }
-                        .frame(height: 47)
-                        Text(name).inter(10.8, active ? 700 : 520, active ? .teal : Color(hex: 0x62687C))
+                        Text(name).type(.tab, active ? Design.Palette.action : .quiet, wraps: false)
+                            .dynamicTypeSize(...DynamicTypeSize.large)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 61, alignment: .top)
+                    .frame(height: Design.Size.tabs)
+                    .contentShape(.rect)
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(name)
                 .accessibilityAddTraits(active ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer { Label(name, image: "tab.\(icon)") }
             }
         }
-        .padding(.top, 5)
-        .frame(height: 62 + bottom, alignment: .top)
-        .background(.white)
-        .overlay(alignment: .top) { Color(hex: 0xE8E8EE).frame(height: 1) }
+        .frame(height: Design.Size.tabs + bottom, alignment: .top)
+        .background { Color.surface.raised(.tabs) }
     }
 }
 
@@ -244,20 +255,23 @@ struct EventRow: View {
     let title: String
     let time: String
     var height: CGFloat = 65
-    var titleSize: CGFloat = 14
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 15) {
-                Text(title).inter(titleSize, 690).frame(maxWidth: .infinity, alignment: .leading)
-                Text(time).inter(12, 530, Color(hex: 0x576171))
-                Icon("chevron.right", 17, Color(hex: 0x777A8E))
+            let layout = textSize >= .xxxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Design.Space.xxs))
+                : AnyLayout(HStackLayout(spacing: Design.Space.sm))
+            layout {
+                Text(title).type(.row).frame(maxWidth: .infinity, alignment: .leading)
+                Text(time).type(.meta, .quiet)
+                Icon("chevron.right", 17, .quiet)
             }
-            .padding(.horizontal, 16)
-            .frame(height: height)
-            .card(22, border: Color(hex: 0xE0E7E5))
-            .shade(0x273738, 0.05, y: 2, blur: 7)
+            .padding(.horizontal, Design.Space.md)
+            .padding(.vertical, Design.Space.xs)
+            .frame(minHeight: height)
+            .card()
         }
         .buttonStyle(PressStyle())
     }
@@ -268,19 +282,19 @@ struct PastRow: View {
     let title: String
     let time: String
     var gap: CGFloat = 15
-    var timeColor: UInt32 = 0x777D90
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: gap) {
-                Text(title).inter(13.7, 675).frame(maxWidth: .infinity, alignment: .leading)
-                Text(time).inter(12, 520, Color(hex: timeColor))
-                Icon("chevron.right", 15, Color(hex: 0x9095A7))
+                Text(title).type(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                Text(time).type(.meta, .quiet)
+                Icon("chevron.right", 15, .quiet)
             }
             .padding(.horizontal, 15)
-            .frame(height: 45)
-            .background(Color(hex: 0xFEFEFF), in: .rect(cornerRadius: 10, style: .circular))
+            .padding(.vertical, Design.Space.xs)
+            .frame(minHeight: 45)
+            .card()
         }
         .buttonStyle(PressStyle())
     }
@@ -304,20 +318,19 @@ struct ActivityCard: View {
                 }
                 HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(title).inter(19, 750, Color(hex: 0x171523), line: 24, tracking: -0.456)
-                        Text(detail).inter(14, 450, Color(hex: 0x676172), line: 20)
+                        Text(title).type(.title)
+                        Text(detail).type(.caption, .quiet)
                     }
                     Spacer(minLength: 8)
-                    if item.isJourney { Icon("chevron.small", 15, Color(hex: 0x747085)) }
+                    if item.isJourney { Icon("chevron.small", 15, .quiet) }
                 }
                 .padding(.horizontal, 22)
-                .frame(height: item.isJourney ? 87 : 86)
+                .padding(.vertical, Design.Space.sm)
+                .frame(minHeight: 87)
             }
-            .padding(1)
-            .background(.white)
-            .clipShape(.rect(cornerRadius: 28, style: .circular))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .circular).strokeBorder(Color(hex: 0xE7E5EC)))
-            .shade(0x26213A, 0.055, y: 3, blur: 10)
+            .background(Color.surface)
+            .clipShape(.rect(cornerRadius: Design.Radius.row))
+            .raised(.row)
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .ignore)
@@ -327,14 +340,14 @@ struct ActivityCard: View {
 
     private func chip(_ journey: DayJournal.Journey) -> some View {
         HStack(spacing: 6) {
-            Icon(journey.movement.icon, 21, Color(hex: 0x182423))
-            if showsPerson { Text(item.person.name).inter(12, 700, Color(hex: 0x182423), line: 16) }
+            Icon(journey.movement.icon, 21, Design.Palette.driving)
+            if showsPerson { Text(item.person.name).type(.meta) }
         }
         .padding(.horizontal, showsPerson ? 13 : 9)
         .frame(minWidth: showsPerson ? 86 : 39, alignment: showsPerson ? .leading : .center)
-        .frame(height: 39)
-        .background(Color.white.opacity(0.96), in: .rect(cornerRadius: 14, style: .circular))
-        .shade(0x211C30, 0.125, y: 1, blur: 5)
+        .frame(minHeight: 39)
+        .background(Color.surface, in: .capsule)
+        .raised(.float)
     }
 
     private var title: String {
@@ -363,19 +376,13 @@ struct EmptyBlock: View {
     let text: String
 
     var body: some View {
-        VStack(spacing: 12) {
-            Canvas { context, _ in
-                let gray = Color(hex: 0x737F84)
-                context.stroke(Path(ellipseIn: CGRect(x: 3.7, y: 3.7, width: 22.6, height: 22.6)), with: .color(gray), lineWidth: 1.9)
-                context.stroke(Path { $0.move(to: CGPoint(x: 15, y: 8.7)); $0.addLine(to: CGPoint(x: 15, y: 15.1)); $0.addLine(to: CGPoint(x: 19.4, y: 17.6)) },
-                               with: .color(gray), style: StrokeStyle(lineWidth: 1.9, lineCap: .round, lineJoin: .round))
-            }
-            .frame(width: 30, height: 30)
-            Text(title).inter(19, 650, Color(hex: 0x15182B), line: 24, wraps: true)
-            Text(text).inter(14, 400, Color(hex: 0x626C78), line: 20, wraps: true)
+        VStack(spacing: Design.Space.sm) {
+            Icon("clock", 40, .quiet)
+            Text(title).type(.title).accessibilityAddTraits(.isHeader)
+            Text(text).type(.body, .quiet)
         }
         .multilineTextAlignment(.center)
-        .frame(width: 334)
+        .frame(maxWidth: 334).padding(.horizontal, Design.Space.xl)
     }
 }
 
@@ -386,24 +393,22 @@ struct LoadBlock: View {
     let retry: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: Design.Space.sm) {
             if let retry {
-                Icon("wifi", 30, .teal).frame(width: 64, height: 64).background(Color.mint, in: .circle)
-                Text("Couldn’t load \(what)").inter(23, 700, Color(hex: 0x19242D), line: 29, tracking: -0.4).padding(.top, 26)
-                Text("Please try again.").inter(15, 480, Color(hex: 0x647773), line: 21).padding(.top, 8)
-                Button(action: retry) {
-                    Text("Try again").inter(15, 660, .white).frame(width: 220, height: 48)
-                        .background(Color.teal, in: .rect(cornerRadius: 14, style: .circular))
-                }
-                .buttonStyle(PressStyle())
-                .padding(.top, 24)
+                Icon("wifi.off", 40, Design.Palette.offline)
+                Text("Couldn’t load \(what)").type(.title).accessibilityAddTraits(.isHeader)
+                Text("Please try again.").type(.body, .quiet)
+                WideButton(title: "Try again", action: retry).frame(maxWidth: 250)
             } else {
-                HStack(spacing: 14) {
+                HStack(spacing: Design.Space.sm) {
                     ProgressView().controlSize(.large).tint(.teal)
-                    Text("Loading \(what)…").inter(19, 660, Color(hex: 0x19242D), line: 24)
+                    Text("Loading \(what)…").type(.body)
                 }
+                .accessibilityElement(children: .combine)
+                .frame(minHeight: 120)
             }
         }
         .frame(maxWidth: .infinity)
+        .padding(.horizontal, Design.Space.lg)
     }
 }

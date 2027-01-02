@@ -31,5 +31,7 @@
     <array><string>location</string></array>
     <key>UILaunchScreen</key>
     <dict/>
+    <key>UIAppFonts</key>
+    <array><string>NunitoSans.ttf</string></array>
 </dict>
 </plist>
